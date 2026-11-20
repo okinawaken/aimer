@@ -1,0 +1,949 @@
+/* 自习室 · 运营看板页面逻辑 */
+
+function setEmpty(tbodyId, colspan, text) {
+    $('#' + tbodyId).innerHTML = `<tr><td class="empty" colspan="${colspan}">${esc(text)}</td></tr>`;
+}
+
+function setError(tbodyId, colspan, msg) {
+    $('#' + tbodyId).innerHTML = `<tr><td class="empty" colspan="${colspan}"><span class="err-line">${esc(msg)}</span></td></tr>`;
+}
+
+/* 按钮忙碌态：返回还原函数 */
+function setBusy(btn, text) {
+    if (!btn || btn.dataset.busy === '1') return () => {
+    };
+    btn.dataset.busy = '1';
+    btn.dataset.text = btn.textContent;
+    if (text) btn.textContent = text;
+    btn.disabled = true;
+    return () => {
+        btn.dataset.busy = '';
+        btn.textContent = btn.dataset.text;
+        btn.disabled = false;
+    };
+}
+
+/* ========================= 时间与统计助手 ========================= */
+
+const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const pad = n => String(n).padStart(2, '0');
+
+function dateKey(d) {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function todayKey() {
+    return dateKey(new Date());
+}
+
+function parseDateKey(s) {
+    if (!s) return null;
+    const m = String(s).match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function parseDT(s) {
+    if (!s) return null;
+    const str = String(s).trim();
+    let m = str.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+    m = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (m) {
+        const d = new Date();
+        d.setHours(Number(m[1]), Number(m[2]), Number(m[3] || 0), 0);
+        return d;
+    }
+    return null;
+}
+
+function minutesOfTime(s) {
+    const m = String(s == null ? '' : s).match(/(\d{1,2}):(\d{2})/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function timeText(s) {
+    const m = String(s == null ? '' : s).match(/(\d{1,2}:\d{2})/);
+    return m ? m[1] : (s ? String(s) : '');
+}
+
+function parseStudyMinuteStr(s) {
+    const str = String(s == null ? '' : s);
+    const h = str.match(/(\d+)\s*小时/);
+    const m = str.match(/(\d+)\s*分/);
+    return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
+}
+
+function recordMinutes(r) {
+    const inM = minutesOfTime(r.signInTimeStr);
+    if (inM == null) return parseStudyMinuteStr(r.studyMinuteStr);
+    let outM = minutesOfTime(r.signOutTimeStr);
+    if (outM == null) {
+        const d = parseDateKey(r.signDateStr);
+        if (d && dateKey(d) === todayKey()) {
+            const now = new Date();
+            outM = now.getHours() * 60 + now.getMinutes();
+            if (outM < inM) outM += 1440;
+        } else {
+            return parseStudyMinuteStr(r.studyMinuteStr);
+        }
+    }
+    let diff = outM - inM;
+    if (diff < 0) diff += 1440;
+    return Math.max(0, Math.min(diff, 1440));
+}
+
+function fmtMinutes(min) {
+    const m = Math.max(0, Math.round(min || 0));
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    if (!h) return `${r} 分钟`;
+    return r ? `${h} 小时 ${r} 分` : `${h} 小时`;
+}
+
+function maskMobile(v) {
+    return String(v == null ? '' : v).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
+}
+
+/* ========================= 状态 ========================= */
+
+let statsMemo = null;
+const state = {
+    user: null,
+    detail: null,
+    fee: null,
+    seat: null,
+    seatError: '',
+    signs: [],
+    reserves: [],
+    packages: [],
+    orders: [],
+    venueId: null,
+    range: 14,
+    signsExpanded: false
+};
+
+const SIGN_PAGE = 12;
+/* /sign/list 只返回最近一批记录，/sign/list/more 用于继续补齐历史，最多补 20 页避免无限请求 */
+const SIGN_MORE_MAX_PAGES = 20;
+
+function signRecordKey(r) {
+    if (!r) return '';
+    if (r.id !== null && r.id !== undefined) return 'id:' + r.id;
+    return ['date:' + (r.signDateStr || ''), 'in:' + (r.signInTimeStr || ''),
+        'venue:' + ((r.venue && r.venue.id) || ''), 'seat:' + ((r.venueAreaSeat && r.venueAreaSeat.seatNumber) || '')].join('|');
+}
+
+function stats() {
+    if (!statsMemo) statsMemo = computeStats();
+    return statsMemo;
+}
+
+function computeStats() {
+    const byDay = new Map();
+    const byVenue = new Map();
+    const startHours = new Map();
+    let lastDate = null;
+    for (const r of state.signs) {
+        const d = parseDateKey(r.signDateStr);
+        if (!d) continue;
+        const k = dateKey(d);
+        const mins = recordMinutes(r);
+        byDay.set(k, (byDay.get(k) || 0) + mins);
+        if (!lastDate || d > lastDate) lastDate = d;
+        const vName = (r.venue && r.venue.venueName) || '未知门店';
+        const vb = byVenue.get(vName) || {count: 0, minutes: 0};
+        vb.count += 1;
+        vb.minutes += mins;
+        byVenue.set(vName, vb);
+        const st = minutesOfTime(r.signInTimeStr);
+        if (st != null) {
+            const hh = Math.floor(st / 60);
+            startHours.set(hh, (startHours.get(hh) || 0) + 1);
+        }
+    }
+    return {byDay, byVenue, startHours, lastDate, streak: computeStreak(byDay)};
+}
+
+function computeStreak(byDay) {
+    let streak = 0;
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    if (!byDay.has(dateKey(d))) d.setDate(d.getDate() - 1);
+    while (byDay.has(dateKey(d))) {
+        streak += 1;
+        d.setDate(d.getDate() - 1);
+    }
+    return streak;
+}
+
+function seatEntries() {
+    const s = state.seat;
+    if (!s) return [];
+    if (Array.isArray(s.userSignInfoList) && s.userSignInfoList.length) return s.userSignInfoList;
+    return s.userSign ? [s.userSign] : [];
+}
+
+function isInSeatNow() {
+    if (state.seat && Number(state.seat.hasSeat) === 1) return true;
+    return !!(state.fee && Number(state.fee.userSignId) > 0);
+}
+
+/* ========================= 渲染：页头 ========================= */
+
+function renderAvatar(u) {
+    const av = $('#heroAvatar');
+    if (!av) return;
+    if (u && u.headImg) {
+        av.style.backgroundImage = `url("${encodeURI(u.headImg).replace(/"/g, '%22')}")`;
+        av.classList.add('has-img');
+        av.textContent = '';
+    } else {
+        av.style.backgroundImage = '';
+        av.classList.remove('has-img');
+        av.textContent = ((u && (u.nickName || u.userName)) || '').slice(0, 1) || '—';
+    }
+}
+
+function renderHero() {
+    const u = state.user || {};
+    const detail = state.detail || {};
+    const now = new Date();
+    const hour = now.getHours();
+    const greet = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
+    const name = u.nickName || u.userName || '自习同学';
+
+    $('#heroGreeting').textContent = state.user ? `${greet}，${name}` : '运营看板';
+    $('#heroDate').textContent = `运营看板 · ${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${WD[now.getDay()]}`;
+    $('#heroWatermark').textContent = `${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+
+    if (state.user) {
+        $('#heroStudy').textContent = u.studyTotalTimeStr || '—';
+        const last = stats().lastDate;
+        $('#heroLast').textContent = last ? `最近学习 ${dateKey(last).replace(/-/g, '.')}` : '暂无学习记录';
+
+        const inSeat = isInSeatNow();
+        const s = seatEntries()[0];
+        let sub;
+        if (inSeat) {
+            const si = (s && s.seatInfo) || {};
+            const venueName = (s && s.venue && s.venue.venueName) || '';
+            const bits = [venueName, si.areaName, si.seatNumber].filter(Boolean);
+            sub = bits.length ? `正在 ${bits.join(' · ')} 自习` : '正在自习中';
+        } else if (state.seatError) {
+            sub = '实时在座状态暂不可用，可稍后刷新';
+        } else {
+            sub = '此刻未在座，签到后开始记录本次学习';
+        }
+        $('#heroSub').textContent = sub;
+
+        const tags = [];
+        tags.push(inSeat ? '<span class="tag ok">在座</span>' : '<span class="tag pause">未在座</span>');
+        if (detail.memberCardNo) tags.push(`<span class="tag">会员卡 ${esc(detail.memberCardNo)}</span>`);
+        if (u.mobile) tags.push(`<span class="tag">${esc(maskMobile(u.mobile))}</span>`);
+        if (state.fee && Number(state.fee.hasOwnFee) === 1) tags.push('<span class="tag err">待结清费用</span>');
+        $('#heroTags').innerHTML = tags.join('');
+    }
+    renderAvatar(u);
+}
+
+function renderKpis() {
+    const u = state.user || {};
+    const st = stats();
+    $('#kSignTotal').textContent = dash(u.signTotalNum);
+    $('#kStudyDays').textContent = st.byDay.size;
+    $('#kStreak').textContent = st.streak || 0;
+    const usable = state.packages.filter(p => Number(p.canUsePay) === 1).length;
+    $('#kPackages').textContent = usable;
+    $('#kPending').textContent = state.reserves.filter(isPendingReserve).length;
+    const today = st.byDay.get(todayKey()) || 0;
+    $('#kToday').textContent = today ? fmtMinutes(today) : '0 分钟';
+}
+
+/* ========================= 渲染：当前自习与接下来 ========================= */
+
+function renderSession() {
+    const box = $('#sessionBody');
+    const s = state.seat;
+    const fee = state.fee;
+
+    if (state.seatError && !s) {
+        if (fee && Number(fee.userSignId) > 0) {
+            box.innerHTML = `<div class="empty-state">
+                <div class="t">正在自习</div>
+                <div class="d">签到 ID ${esc(fee.userSignId)}，实时座位信息暂不可用。</div>
+                <a class="btn" href="#/tpl/study/sign" data-tpl="study/sign">查看签到详情</a>
+            </div>`;
+        } else {
+            box.innerHTML = `<div class="empty-state">
+                <div class="t">实时在座状态暂不可用</div>
+                <div class="d">${esc(state.seatError)}</div>
+                <button class="btn" data-retry="seat" type="button">重新读取</button>
+            </div>`;
+        }
+        return;
+    }
+    if (!s) {
+        box.innerHTML = '<div class="loading">读取在座状态…</div>';
+        return;
+    }
+
+    const hasSeat = isInSeatNow();
+    const entries = seatEntries();
+    if (!hasSeat) {
+        box.innerHTML = `<div class="empty-state">
+            <div class="t">此刻未在座</div>
+            <div class="d">签到后这里会显示座位、已学时长与预计签退时间。</div>
+            <a class="btn primary" href="#/tpl/study/sign" data-tpl="study/sign">去签到</a>
+        </div>`;
+        return;
+    }
+    if (!entries.length) {
+        box.innerHTML = `<div class="empty-state">
+            <div class="t">正在自习</div>
+            <div class="d">已检测到在座记录，座位与时长详情暂不可用。</div>
+            <a class="btn" href="#/tpl/study/sign" data-tpl="study/sign">查看签到详情</a>
+        </div>`;
+        return;
+    }
+
+    const e = entries[0];
+    const si = e.seatInfo || {};
+    const seatNo = si.seatNumber || '—';
+    const area = si.areaName || '';
+    const venueName = (e.venue && e.venue.venueName) || '';
+    const start = parseDT(si.signInTimeStr || e.signInTimeStr);
+    const expect = parseDT(e.signOutExpectTimeStr);
+    const elapsed = start ? Math.max(0, Math.round((Date.now() - start.getTime()) / 60000)) : null;
+    let pct = null;
+    if (start && expect) {
+        const total = (expect.getTime() - start.getTime()) / 60000;
+        if (total > 0) pct = Math.max(0, Math.min(100, Math.round((elapsed || 0) / total * 100)));
+    }
+    const overdue = !!(expect && expect.getTime() < Date.now());
+    const facts = [
+        ['预计签退', timeText(e.signOutExpectTimeStr) || '—'],
+        ['结算套餐', e.packageName || '—'],
+        ['剩余时长', e.restTimeStr || '—']
+    ];
+    const extra = entries.slice(1).map(x => {
+        const xi = x.seatInfo || {};
+        return `<div class="row"><span><span class="seat-no">${esc(xi.seatNumber || '—')}</span> ${esc(xi.areaName || '')}</span><span>${esc(timeText(x.signOutExpectTimeStr) || '—')}</span></div>`;
+    }).join('');
+
+    box.innerHTML = `
+        <div class="session-main">
+            <div>
+                <div class="session-cap">座位</div>
+                <div class="session-seat">
+                    ${area ? `<span class="area">${esc(area)}</span>` : ''}
+                    <span class="no">${esc(seatNo)}</span>
+                </div>
+                <div class="session-meta">
+                    ${esc(venueName || '—')}${(si.signInTimeStr || e.signInTimeStr) ? ` · 签到 ${esc(timeText(si.signInTimeStr || e.signInTimeStr))}` : ''}
+                </div>
+            </div>
+            <div class="session-elapsed">
+                <div class="session-cap">已学</div>
+                <div class="n">${elapsed != null ? fmtMinutes(elapsed) : '—'}</div>
+            </div>
+        </div>
+        <div class="session-facts">
+            ${facts.map(([k, v]) => `<div><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')}
+        </div>
+        ${pct != null ? `<div class="progress">
+            <div class="progress-head"><span>${overdue ? '已超过预计签退' : '本次预约进度'}</span><b>${pct}%</b></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>` : ''}
+        ${extra ? `<div class="session-extra">${extra}</div>` : ''}`;
+}
+
+function renderNext() {
+    const box = $('#nextBody');
+    const s = state.seat;
+    const fee = state.fee;
+    if (!s && !state.seatError) {
+        box.innerHTML = '<div class="loading">读取预约…</div>';
+        return;
+    }
+    const owed = fee && Number(fee.hasOwnFee) === 1
+        ? '<div class="fee-alert">当前有未结清费用，签退时会一并结算。</div>' : '';
+    const n = s && s.nextReserveInfo;
+
+    if (!n) {
+        const p = nextPendingReserve();
+        if (p) {
+            const d = parseDateKey(p.reserveDateStr);
+            const week = p.reserveWeekStr || (d ? WD[d.getDay()] : '');
+            const place = [p.venueName, p.areaName, p.seatNumber].filter(Boolean).join(' · ');
+            box.innerHTML = `
+                <div class="next-main">
+                    <div class="session-cap">下一笔预约</div>
+                    <div class="next-date">${esc(p.reserveDateStr || '—')}</div>
+                    <div class="next-time">${esc(p.reserveTimeStr || '')}${week ? ` · ${esc(week)}` : ''}</div>
+                    <div class="next-desc">${esc(place || '到达预约时段后可直接签到入座。')}</div>
+                </div>${owed}`;
+            return;
+        }
+        box.innerHTML = `<div class="empty-state">
+            <div class="t">暂无待签到预约</div>
+            <div class="d">可以到门店扫码入座，或提前创建自动预约任务。</div>
+            <a class="btn" href="#/tpl/study/auto-reserve" data-tpl="study/auto-reserve">管理自动预约</a>
+        </div>${owed}`;
+        return;
+    }
+    const date = n.reserveDateStr || '—';
+    const d = parseDateKey(date);
+    const week = d ? WD[d.getDay()] : '';
+    box.innerHTML = `
+        <div class="next-main">
+            <div class="session-cap">下一笔预约</div>
+            <div class="next-date">${esc(date)}</div>
+            <div class="next-time">${esc(n.reserveTimeStr || '')}${week ? ` · ${esc(week)}` : ''}</div>
+            <div class="next-desc">${esc(n.reserveDesc || '到达预约时段后可直接签到入座。')}</div>
+        </div>${owed}`;
+}
+
+/* 签到接口未返回下一笔预约时，从我的预约里取最近一条待签到记录 */
+function nextPendingReserve() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return state.reserves
+        .filter(isPendingReserve)
+        .map(r => ({r, d: parseDateKey(r.reserveDateStr)}))
+        .filter(x => x.d && x.d >= today)
+        .sort((a, b) => a.d - b.d)
+        .map(x => x.r)[0] || null;
+}
+
+/* ========================= 渲染：图表 ========================= */
+
+function buildSeries(days) {
+    const end = new Date();
+    end.setHours(0, 0, 0, 0);
+    const out = [];
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(end);
+        d.setDate(end.getDate() - i);
+        out.push(d);
+    }
+    return out;
+}
+
+function peakHour(map) {
+    let bestH = null;
+    let best = 0;
+    for (const [h, c] of map) {
+        if (c > best) {
+            best = c;
+            bestH = h;
+        }
+    }
+    return bestH == null ? '' : `${pad(bestH)}:00–${pad((bestH + 1) % 24)}:00`;
+}
+
+function renderRhythm(st) {
+    const days = state.range;
+    const series = buildSeries(days);
+    const vals = series.map(d => st.byDay.get(dateKey(d)) || 0);
+    const max = Math.max(1, ...vals);
+    const total = vals.reduce((a, b) => a + b, 0);
+    const active = vals.filter(v => v > 0).length;
+    const peak = peakHour(st.startHours);
+
+    $('#rhythmCap').textContent = `近 ${days} 天`;
+    $('#rhythmTotal').textContent = fmtMinutes(total);
+    $('#rhythmActive').textContent = `${active} 天`;
+    $('#rhythmAvg').textContent = active ? fmtMinutes(Math.round(total / active)) : '—';
+    $('#rhythmPeak').textContent = peak || '—';
+
+    const plot = $('#rhythmChart');
+    plot.innerHTML = `<div class="chart-plot">${series.map((d, i) => {
+        const v = vals[i];
+        const h = v ? Math.max(4, Math.round(v / max * 100)) : 0;
+        const label = `${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${WD[d.getDay()]}`;
+        const showLab = days <= 14 || i % 3 === 0;
+        return `<div class="chart-col" title="${label} · ${v ? fmtMinutes(v) : '未学习'}">
+            <div class="chart-bar${v ? '' : ' zero'}" style="height:${v ? h + '%' : '2px'}"></div>
+            <span class="chart-lab">${showLab ? d.getDate() : ''}</span>
+        </div>`;
+    }).join('')}</div>`;
+    plot.setAttribute('aria-label', `近 ${days} 天每日学习时长柱状图，累计 ${fmtMinutes(total)}`);
+}
+
+function heatLevel(v) {
+    if (!v) return 0;
+    if (v <= 30) return 1;
+    if (v <= 60) return 2;
+    if (v <= 120) return 3;
+    return 4;
+}
+
+function renderHeat(st) {
+    const end = new Date();
+    end.setHours(0, 0, 0, 0);
+    const start = new Date(end);
+    start.setDate(end.getDate() - 111);
+    const dow = (start.getDay() + 6) % 7;
+    start.setDate(start.getDate() - dow);
+
+    const cells = [];
+    const cur = new Date(start);
+    while (cur <= end) {
+        const k = dateKey(cur);
+        cells.push({k, v: st.byDay.get(k) || 0});
+        cur.setDate(cur.getDate() + 1);
+    }
+    const cols = [];
+    for (let i = 0; i < cells.length; i += 7) cols.push(cells.slice(i, i + 7));
+    const weeks = cols.length;
+    const html = cols.map(col => `<div class="heat-col">${col.map(c => {
+        const lv = heatLevel(c.v);
+        const label = `${c.k} ${c.v ? fmtMinutes(c.v) : '未学习'}`;
+        return `<span class="hm-cell l${lv}" title="${label}" aria-label="${label}"></span>`;
+    }).join('')}</div>`).join('');
+
+    $('#heatWrap').innerHTML = `
+        <div class="heat-scroll">
+            <div class="heat" role="img" aria-label="近 ${weeks} 周学习日历">${html}</div>
+        </div>
+        <div class="heat-foot">
+            <span class="muted">近 ${weeks} 周 · 共学习 ${st.byDay.size} 天</span>
+            <span class="heat-legend" aria-hidden="true">
+                <span>少</span>
+                <i class="hm-cell l0"></i><i class="hm-cell l1"></i><i class="hm-cell l2"></i><i class="hm-cell l3"></i><i class="hm-cell l4"></i>
+                <span>多</span>
+            </span>
+        </div>`;
+    $('#heatCap').textContent = `近 ${weeks} 周`;
+}
+
+function renderVenue(st) {
+    const arr = Array.from(st.byVenue.entries())
+        .map(([name, v]) => ({name, ...v}))
+        .sort((a, b) => b.minutes - a.minutes)
+        .slice(0, 6);
+    $('#venueCap').textContent = arr.length ? `${st.byVenue.size} 家门店` : '';
+    if (!arr.length) {
+        $('#venueBars').innerHTML = '<div class="pkg-empty">暂无门店记录</div>';
+        return;
+    }
+    const max = Math.max(1, ...arr.map(a => a.minutes));
+    $('#venueBars').innerHTML = arr.map((a, i) => `
+        <div class="vb-row">
+            <div class="vb-top">
+                <span class="vb-name"><span class="vb-rank">${i + 1}</span>${esc(a.name)}</span>
+                <span class="vb-val">${a.count} 次 · ${fmtMinutes(a.minutes)}</span>
+            </div>
+            <div class="vb-track"><div class="vb-fill" style="width:${Math.max(4, Math.round(a.minutes / max * 100))}%"></div></div>
+        </div>`).join('');
+}
+
+function renderCharts() {
+    const st = stats();
+    renderRhythm(st);
+    renderHeat(st);
+    renderVenue(st);
+}
+
+/* ========================= 渲染：套餐与表格 ========================= */
+
+function statusClass(text) {
+    const s = String(text || '');
+    if (/待签到|待支付|未支付|待付款/.test(s)) return 'warn';
+    if (/取消|失败|过期|失效|退款|关闭/.test(s)) return 'err';
+    if (/完成|成功|已支付|已签到|在座|使用中|生效|可用/.test(s)) return 'ok';
+    return 'pause';
+}
+
+/* 预约状态枚举：与后端 StudyRoomUserReserveStatusEnum 保持一致 */
+const RESERVE_STATUS = {
+    PENDING_SIGN: '待签到',
+    SIGNED: '已签到',
+    CANCELLED: '已取消',
+    NO_SHOW_CANCELLED: '爽约系统取消'
+};
+const RESERVE_STATUS_LIST = Object.values(RESERVE_STATUS);
+
+function reserveStatusOf(r) {
+    return String((r && r.reserveStatusDesc) || '').trim();
+}
+
+function isPendingReserve(r) {
+    return reserveStatusOf(r) === RESERVE_STATUS.PENDING_SIGN;
+}
+
+function isCancelledReserve(r) {
+    const status = reserveStatusOf(r);
+    return status === RESERVE_STATUS.CANCELLED || status === RESERVE_STATUS.NO_SHOW_CANCELLED;
+}
+
+/* 未选状态时默认不展示已取消（含爽约系统取消），与下拉默认项文案一致 */
+function filteredReserves() {
+    const status = $('#reserveStatus').value;
+    return status
+        ? state.reserves.filter(r => reserveStatusOf(r) === status)
+        : state.reserves.filter(r => !isCancelledReserve(r));
+}
+
+function renderPackages() {
+    const list = state.packages;
+    $('#pkgCount').textContent = list.length ? `${list.length} 个` : '';
+    if (!list.length) {
+        $('#pkgGrid').innerHTML = '<div class="pkg-empty">暂无已购套餐</div>';
+        return;
+    }
+    $('#pkgGrid').innerHTML = list.map(p => {
+        const status = p.showStatusDesc;
+        const tag = status ? `<span class="tag ${statusClass(status)}">${esc(status)}</span>` : '';
+        return `<article class="pkg-mini">
+            <div class="pkg-mini-top">
+                <div class="pkg-mini-name">${esc(dash(p.packageName))}</div>
+                ${tag}
+            </div>
+            <div class="pkg-mini-meta">
+                <div><span class="k">剩余次数</span><span class="v">${esc(dash(p.restNum))}</span></div>
+                <div><span class="k">剩余时长</span><span class="v">${esc(dash(p.restTimeStr))}</span></div>
+                <div><span class="k">有效期至</span><span class="v">${esc(dash(p.useExpiryDate))}</span></div>
+            </div>
+        </article>`;
+    }).join('');
+}
+
+function money(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    const n = Number(v);
+    return Number.isFinite(n) ? '¥' + n.toFixed(2) : esc(v);
+}
+
+function renderOrders() {
+    const list = state.orders;
+    $('#orderCount').textContent = list.length ? `${list.length} 笔` : '';
+    if (!list.length) {
+        $('#orderGrid').innerHTML = '<div class="pkg-empty">暂无订单</div>';
+        return;
+    }
+    $('#orderGrid').innerHTML = list.map(o => {
+        const status = dash(o.payStateStr);
+        const statusTag = status === '—'
+            ? ''
+            : `<span class="tag ${statusClass(o.payStateStr)}">${esc(status)}</span>`;
+        return `<article class="pkg-card order-card">
+            <div class="pkg-head">
+                <div class="pkg-name">${esc(dash(o.packageName))}</div>
+                ${statusTag}
+            </div>
+            <div class="order-meta">
+                <div><span class="k">实付金额</span><span class="v order-money">${money(o.payRealMoney)}</span></div>
+                <div><span class="k">应付金额</span><span class="v">${money(o.payPrice)}</span></div>
+                <div><span class="k">优惠金额</span><span class="v">${money(o.discountPrice)}</span></div>
+                <div><span class="k">套餐规格</span><span class="v">${esc(dash(o.buyTimeStr))}</span></div>
+                <div><span class="k">支付方式</span><span class="v">${esc(dash(o.payTypeStr))}</span></div>
+                <div><span class="k">下单时间</span><span class="v">${esc(dash(o.createTimeStr))}</span></div>
+                <div><span class="k">支付时间</span><span class="v">${esc(dash(o.payTimeStr))}</span></div>
+            </div>
+            <div class="pkg-order">
+                <span class="k">订单号</span>
+                <span class="v mono">${esc(dash(o.orderNumber))}</span>
+            </div>
+        </article>`;
+    }).join('');
+}
+
+function renderReserveTable() {
+    const list = filteredReserves();
+    $('#reserveCount').textContent = list.length ? `${list.length} 条` : '';
+    if (!list.length) {
+        setEmpty('tbReserve', 6, $('#reserveStatus').value ? `暂无${$('#reserveStatus').value}预约` : '暂无预约');
+        return;
+    }
+    $('#tbReserve').innerHTML = list.map(r => {
+        const seatParts = [];
+        if (r.areaName) seatParts.push(`<span class="muted">${esc(r.areaName)}</span>`);
+        if (r.seatNumber) seatParts.push(`<span class="seat-no">${esc(r.seatNumber)}</span>`);
+        /* 只对「待签到」展示取消；上游 canCancel=0 时同样隐藏（如临近开始已不可取消） */
+        const cancelFlag = r.canCancel;
+        const showCancel = isPendingReserve(r)
+            && (cancelFlag === null || cancelFlag === undefined || Number(cancelFlag) === 1);
+        return `<tr>
+            <td class="nw" data-label="日期"><span class="td-val">${esc(dash(r.reserveDateStr))}<span class="muted"> ${esc(r.reserveWeekStr || '')}</span></span></td>
+            <td data-label="门店"><span class="td-val">${esc(dash(r.venueName))}</span></td>
+            <td class="nw" data-label="座位"><span class="td-val">${seatParts.length ? seatParts.join(' / ') : '—'}</span></td>
+            <td class="nw" data-label="时段"><span class="td-val">${esc(dash(r.reserveTimeStr))}</span></td>
+            <td class="nw" data-label="状态"><span class="td-val"><span class="tag ${statusClass(r.reserveStatusDesc)}">${esc(dash(r.reserveStatusDesc))}</span></span></td>
+            <td class="nw ta-right" data-label="操作"><span class="td-val">${showCancel
+            ? `<button class="btn sm danger" data-cancel="${esc(r.id)}" type="button">取消预约</button>`
+            : '<span class="muted">—</span>'}</span></td>
+        </tr>`;
+    }).join('');
+}
+
+function renderSignTable() {
+    const all = state.signs;
+    const list = state.signsExpanded ? all : all.slice(0, SIGN_PAGE);
+    $('#signCount').textContent = all.length ? `${all.length} 条` : '';
+    const toggle = $('#btnToggleSigns');
+    toggle.hidden = all.length <= SIGN_PAGE;
+    toggle.textContent = state.signsExpanded ? '收起' : `展开全部（${all.length}）`;
+    if (!list.length) {
+        setEmpty('tbSign', 7, '暂无签到记录');
+        return;
+    }
+    $('#tbSign').innerHTML = list.map(r => {
+        const vas = r.venueAreaSeat || {};
+        const seatParts = [];
+        if (vas.areaName) seatParts.push(`<span class="muted">${esc(vas.areaName)}</span>`);
+        if (vas.seatNumber) seatParts.push(`<span class="seat-no">${esc(vas.seatNumber)}</span>`);
+        const out = r.signOutTimeStr ? esc(r.signOutTimeStr) : '<span class="tag warn">在座中</span>';
+        const pay = Number(r.hasPayed) === 1
+            ? '<span class="tag ok">已扣费</span>'
+            : '<span class="tag pause">未扣费</span>';
+        return `<tr>
+            <td class="nw" data-label="日期"><span class="td-val">${esc(dash(String(r.signDateStr || '').replace(/\./g, '-')))}</span></td>
+            <td data-label="门店"><span class="td-val">${esc(dash(r.venue && r.venue.venueName))}</span></td>
+            <td class="nw" data-label="座位"><span class="td-val">${seatParts.length ? seatParts.join(' / ') : '—'}</span></td>
+            <td class="nw" data-label="签到"><span class="td-val">${esc(dash(r.signInTimeStr))}</span></td>
+            <td class="nw" data-label="签退"><span class="td-val">${out}</span></td>
+            <td class="nw" data-label="时长"><span class="td-val">${esc(dash(r.studyMinuteStr))}</span></td>
+            <td class="nw" data-label="扣费"><span class="td-val">${pay}</span></td>
+        </tr>`;
+    }).join('');
+}
+
+/* ========================= 数据加载 ========================= */
+
+/* 预约状态筛选项由本地枚举渲染，与后端 StudyRoomUserReserveStatusEnum 保持一致 */
+function initReserveStatusOptions() {
+    const sel = $('#reserveStatus');
+    const existing = new Set(Array.from(sel.options).map(o => o.value));
+    RESERVE_STATUS_LIST.forEach(status => {
+        if (existing.has(status)) return;
+        const o = document.createElement('option');
+        o.value = status;
+        o.textContent = status;
+        sel.appendChild(o);
+    });
+}
+
+async function loadProfile() {
+    const [u, detail, fee] = await Promise.allSettled([
+        api('user/index'),
+        api('user/detail'),
+        api('user/fee')
+    ]);
+    state.user = u.status === 'fulfilled' ? u.value : null;
+    state.detail = detail.status === 'fulfilled' ? detail.value : null;
+    state.fee = fee.status === 'fulfilled' ? fee.value : null;
+    renderHero();
+    renderSession();
+    renderNext();
+}
+
+async function loadSeat() {
+    try {
+        let venue = null;
+        try {
+            const sel = await api('venue/reserve/select');
+            venue = ((sel && sel.venueList) || [])[0] || null;
+        } catch (e) {
+            venue = null;
+        }
+        let lng = venue && venue.venueLng;
+        let lat = venue && venue.venueLat;
+        const vid = venue && venue.id != null ? venue.id : null;
+        if (venue && (lng == null || lat == null)) {
+            const d = await api('venue/reserve/detail', {query: {venueId: venue.id}}).catch(() => null);
+            if (d) {
+                lng = d.venueLng;
+                lat = d.venueLat;
+            }
+        }
+        if (vid != null) state.venueId = vid;
+        if (lng == null || lat == null) {
+            state.seat = null;
+            state.seatError = '未获取到门店坐标，实时在座信息暂不可用';
+        } else {
+            const info = await api('sign/index', {query: {currentLng: lng, currentLat: lat, venueId: vid}});
+            state.seat = info || null;
+            state.seatError = info ? '' : '未获取到签到信息';
+            const seatVenueId = (info && info.userSign && info.userSign.venue && info.userSign.venue.id)
+                || (info && info.seatCurrent && info.seatCurrent.venueId);
+            if (seatVenueId != null) state.venueId = seatVenueId;
+        }
+    } catch (e) {
+        state.seat = null;
+        state.seatError = e.message;
+    }
+    renderSession();
+    renderNext();
+    renderHero();
+}
+
+async function loadSigns() {
+    try {
+        const data = await api('user/sign/list', {query: {id: 0}});
+        const list = (data && data.list) || [];
+        const seen = new Set(list.map(signRecordKey));
+        /* 首屏接口只返回最近 N 条，继续调用 /more 补齐历史，学习天数、日历与门店统计才完整 */
+        for (let page = 0; page < SIGN_MORE_MAX_PAGES; page++) {
+            const more = await api('user/sign/list/more').catch(() => null);
+            const rows = (more && more.list) || [];
+            const fresh = rows.filter(r => !seen.has(signRecordKey(r)));
+            if (!fresh.length) break;
+            fresh.forEach(r => seen.add(signRecordKey(r)));
+            list.push(...fresh);
+        }
+        state.signs = list;
+        renderSignTable();
+    } catch (e) {
+        state.signs = [];
+        $('#signCount').textContent = '';
+        setError('tbSign', 7, '签到记录加载失败：' + e.message);
+    }
+    statsMemo = null;
+    renderCharts();
+    renderKpis();
+    renderHero();
+}
+
+async function loadReserves() {
+    try {
+        const data = await api('reserve/user/list');
+        state.reserves = (data && data.list) || [];
+        renderReserveTable();
+    } catch (e) {
+        state.reserves = [];
+        $('#reserveCount').textContent = '';
+        setError('tbReserve', 6, '预约加载失败：' + e.message);
+    }
+    renderKpis();
+    renderNext();
+}
+
+async function loadPackages() {
+    try {
+        const data = await api('package/user/package/list');
+        state.packages = (data && data.list) || [];
+        renderPackages();
+    } catch (e) {
+        state.packages = [];
+        $('#pkgCount').textContent = '';
+        $('#pkgGrid').innerHTML = `<div class="pkg-empty err-line">套餐加载失败：${esc(e.message)}</div>`;
+    }
+    renderKpis();
+}
+
+async function loadOrders() {
+    try {
+        const data = await api('order/user/list');
+        state.orders = (data && data.list) || [];
+        renderOrders();
+    } catch (e) {
+        state.orders = [];
+        $('#orderCount').textContent = '';
+        $('#orderGrid').innerHTML = `<div class="pkg-empty err-line">订单加载失败：${esc(e.message)}</div>`;
+    }
+}
+
+async function loadNotice() {
+    const bar = $('#noticeBar');
+    if (state.venueId == null) {
+        bar.hidden = true;
+        return;
+    }
+    try {
+        const n = await api('config/notice', {query: {venueId: state.venueId}});
+        if (n && Number(n.showFlag) === 1 && (n.title || n.noticeMsg)) {
+            const text = String(n.noticeMsg || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            bar.innerHTML = `<span class="notice-ico" aria-hidden="true">公告</span>
+                <div><b>${esc(n.title || '门店公告')}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
+            bar.hidden = false;
+        } else {
+            bar.hidden = true;
+        }
+    } catch (e) {
+        bar.hidden = true;
+    }
+}
+
+async function loadAll() {
+    const btn = $('#btnRefreshAll');
+    if (btn.disabled) return;
+    const label = $('.btn-label', btn);
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    label.textContent = '刷新中…';
+    try {
+        await Promise.allSettled([loadProfile(), loadSeat(), loadSigns(), loadReserves(), loadPackages(), loadOrders()]);
+        await loadNotice();
+    } finally {
+        btn.disabled = false;
+        btn.classList.remove('is-busy');
+        label.textContent = '刷新数据';
+    }
+}
+
+/* ========================= 交互 ========================= */
+
+async function cancelReserve(userReserveId, btn) {
+    const restore = setBusy(btn, '取消中…');
+    try {
+        const tip = await api('reserve/user/cancel/tip', {query: {userReserveId}});
+        const tipDesc = (tip && tip.tipDesc) || '确认取消该预约？';
+        if (!(await studyConfirm(tipDesc, {title: '取消预约', okText: '确认取消', danger: true}))) return;
+        await api('reserve/user/cancel', {method: 'POST', body: {userReserveId: Number(userReserveId)}});
+        toast('预约已取消');
+        loadReserves();
+    } catch (e) {
+        toast('取消失败：' + e.message, false);
+    } finally {
+        restore();
+    }
+}
+
+const REFRESH = {
+    seat: () => loadSeat().then(loadNotice),
+    sign: () => loadSigns(),
+    reserve: () => loadReserves(),
+    packages: () => loadPackages(),
+    orders: () => loadOrders()
+};
+
+$$('[data-refresh]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const fn = REFRESH[btn.dataset.refresh];
+        if (!fn) return;
+        const restore = setBusy(btn, '…');
+        Promise.resolve(fn()).finally(restore);
+    });
+});
+
+$$('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const range = Number(btn.dataset.range) || 14;
+        if (range === state.range) return;
+        state.range = range;
+        $$('.seg-btn').forEach(b => b.classList.toggle('is-on', b === btn));
+        renderRhythm(stats());
+    });
+});
+
+$('#btnRefreshAll').addEventListener('click', loadAll);
+$('#reserveStatus').addEventListener('change', loadReserves);
+$('#btnToggleSigns').addEventListener('click', () => {
+    state.signsExpanded = !state.signsExpanded;
+    renderSignTable();
+});
+$('#tbReserve').addEventListener('click', e => {
+    const btn = e.target.closest('[data-cancel]');
+    if (btn) cancelReserve(btn.dataset.cancel, btn);
+});
+$('#sessionBody').addEventListener('click', e => {
+    if (e.target.closest('[data-retry]')) loadSeat();
+});
+
+StudyTokenGuard.ensure(() => {
+    initReserveStatusOptions();
+    loadAll();
+});

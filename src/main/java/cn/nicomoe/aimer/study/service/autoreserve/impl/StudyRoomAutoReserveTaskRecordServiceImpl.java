@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.study.service.autoreserve.impl;
 
+import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.model.bo.StudyRoomAutoReserveTaskRecordDetailBO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskRecordInfoDTO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomAutoReserveTaskRecordDO;
@@ -12,13 +13,17 @@ import cn.nicomoe.aimer.util.MapstructUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import xyz.erupt.core.view.Page;
+import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
-/** 执行记录服务：任务归属单独落在 {@code task_id} 列，执行明细在 {@code detail_json}。 */
+/**
+ * 执行记录服务：任务归属单独落在 {@code task_id} 列，执行明细在 {@code detail_json}。
+ */
 @Service
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveTaskRecordServiceImpl implements StudyRoomAutoReserveTaskRecordService {
@@ -27,24 +32,22 @@ public class StudyRoomAutoReserveTaskRecordServiceImpl implements StudyRoomAutoR
     private final StudyRoomAutoReserveTaskRecordRepository recordRepository;
 
     @Override
-    public List<StudyRoomAutoReserveTaskRecordInfoDTO> list(Long userId, StudyRoomAutoReserveTaskRecordQuery query) {
-        List<StudyRoomAutoReserveTaskRecordDO> recordList = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskRecordDO.class)
+    public PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskRecordQuery query) {
+        SimplePage<StudyRoomAutoReserveTaskRecordDO> recordPage = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskRecordDO.class)
                 .eq(StudyRoomAutoReserveTaskRecordDO::getUserId, userId)
                 .eq(Objects.nonNull(query.getTaskId()), StudyRoomAutoReserveTaskRecordDO::getTaskId, query.getTaskId())
                 .eq(Objects.nonNull(query.getTriggerType()), StudyRoomAutoReserveTaskRecordDO::getTriggerType, query.getTriggerType())
                 .eq(Objects.nonNull(query.getTargetDate()), StudyRoomAutoReserveTaskRecordDO::getTargetDate, query.getTargetDate())
                 .eq(Objects.nonNull(query.getStatus()), StudyRoomAutoReserveTaskRecordDO::getStatus, query.getStatus())
-                .orderByDesc(StudyRoomAutoReserveTaskRecordDO::getCreateTime)
-                .list();
-        return recordList.stream().map(this::toInfoDTO).toList();
+                .orderByDesc(StudyRoomAutoReserveTaskRecordDO::getId)
+                .page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
+        List<StudyRoomAutoReserveTaskRecordInfoDTO> rows = recordPage.getList().stream().map(this::toInfoDTO).toList();
+        return PageResultDTO.build(recordPage.getTotal(), rows);
     }
 
     @Override
     public StudyRoomAutoReserveTaskRecordInfoDTO get(Long userId, Long id) {
-        StudyRoomAutoReserveTaskRecordDO recordDO = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskRecordDO.class)
-                .eq(StudyRoomAutoReserveTaskRecordDO::getId, id)
-                .eq(StudyRoomAutoReserveTaskRecordDO::getUserId, userId)
-                .one();
+        StudyRoomAutoReserveTaskRecordDO recordDO = recordRepository.findByIdAndUserId(id, userId);
         CheckUtils.throwIfNull(recordDO, "任务记录不存在");
         return this.toInfoDTO(recordDO);
     }
@@ -52,10 +55,7 @@ public class StudyRoomAutoReserveTaskRecordServiceImpl implements StudyRoomAutoR
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByTaskIds(Long userId, List<Long> taskIds) {
-        eruptDao.lambdaQuery(StudyRoomAutoReserveTaskRecordDO.class)
-                .eq(StudyRoomAutoReserveTaskRecordDO::getUserId, userId)
-                .in(StudyRoomAutoReserveTaskRecordDO::getTaskId, taskIds)
-                .delete();
+        recordRepository.deleteByUserIdAndTaskIdIn(userId, taskIds);
     }
 
     @Override

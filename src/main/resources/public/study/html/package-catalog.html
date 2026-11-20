@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <base href="${base}/">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>套餐中心</title>
+    <link rel="stylesheet" href="study/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/css/pages.css?v=20261222">
+    <link rel="stylesheet" href="study/css/package-catalog.css?v=20261225">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<main class="wrap" id="main">
+    <header class="page-hero" data-enter>
+        <div class="hero-watermark" id="heroWatermark" aria-hidden="true">—</div>
+        <div class="hero-main">
+            <div class="hero-id">
+                <div class="eyebrow" id="heroDate">套餐中心</div>
+                <h1 class="hero-title">套餐中心</h1>
+                <p class="hero-sub">套餐库共 <b id="headTotal">—</b>
+                    个（含下架）；当前列表默认只展示上架套餐，支持按门店、类型、名称筛选，点击「快捷下单」使用上方筛选的门店直接下单，点击「详情」可查看可用门店并选择门店下单。
+                </p>
+                <div class="hero-tags">
+                    <span class="tag ok">数据库存储</span>
+                    <span class="tag">实时门店</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-actions">
+            <button class="btn primary" id="btnBatch" type="button">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                批量生成
+            </button>
+        </div>
+    </header>
+
+    <section class="kpis ledger page-kpis" aria-label="套餐中心概览">
+        <div class="kpi">
+            <div class="k">套餐总数（含下架）</div>
+            <div class="v"><span id="statTotal">—</span><span class="unit">个</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">覆盖门店</div>
+            <div class="v"><span id="statVenues">—</span><span class="unit">家</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">套餐类型</div>
+            <div class="v"><span id="statTypes">—</span><span class="unit">类</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">当前结果</div>
+            <div class="v"><span id="statFiltered">—</span><span class="unit">条</span></div>
+        </div>
+    </section>
+
+    <div class="toolbar" role="search">
+        <div class="venue-combo" id="fVenue">
+            <input type="text" id="fVenueInput" class="filter-input combo-input" placeholder="搜索门店"
+                   autocomplete="off" role="combobox" aria-label="按门店筛选" aria-expanded="false"
+                   aria-controls="fVenueMenu" aria-autocomplete="list" maxlength="64">
+            <button class="combo-toggle" id="fVenueToggle" type="button" tabindex="-1" aria-label="展开门店列表">
+                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                    <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+            <div class="combo-menu" id="fVenueMenu" role="listbox" aria-label="门店列表" hidden></div>
+        </div>
+        <select id="fType" class="filter-select" aria-label="按套餐类型筛选">
+            <option value="">全部类型</option>
+        </select>
+        <select id="fShelfStatus" class="filter-select" aria-label="按上下架状态筛选">
+            <option value="">全部状态</option>
+            <option value="0" selected>上架</option>
+            <option value="1">下架</option>
+        </select>
+        <input type="number" id="fPackageId" class="filter-input" min="1" placeholder="套餐 ID" inputmode="numeric">
+        <input type="text" id="fPackageName" class="filter-input" placeholder="套餐名称" maxlength="128">
+        <button class="btn primary" id="btnSearch" type="button">查询</button>
+        <button class="btn ghost" id="btnReset" type="button">重置</button>
+        <span class="spacer"></span>
+        <span class="muted" id="totalText">共 0 条</span>
+    </div>
+
+    <section class="card page-card">
+        <div class="hd">
+            <h2>套餐列表</h2>
+            <span class="spacer"></span>
+            <span class="muted" id="listHint">快捷下单使用上方选择的门店</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" aria-label="套餐列表">
+                <thead>
+                <tr>
+                    <th>套餐 ID</th>
+                    <th>套餐名称</th>
+                    <th aria-sort="ascending">售价</th>
+                    <th>类型</th>
+                    <th>状态</th>
+                    <th>门店数</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="tbody">
+                <tr>
+                    <td class="empty" colspan="7">正在加载套餐数据…</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <div class="pager-info">
+                <span id="pageInfo">第 <b>1</b> / <b>1</b> 页</span>
+            </div>
+            <nav class="pager-nav" aria-label="分页导航">
+                <button class="page-btn page-arrow" id="btnPrev" type="button">上一页</button>
+                <span class="page-nums" id="pageNums"></span>
+                <button class="page-btn page-arrow" id="btnNext" type="button">下一页</button>
+            </nav>
+            <div class="pager-tools">
+                <label class="pager-size">每页
+                    <select id="pageSize">
+                        <option value="20">20</option>
+                        <option value="50" selected>50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+                <label class="pager-jump">跳至
+                    <input type="number" id="pageJump" min="1" inputmode="numeric" aria-label="跳转页码">
+                    页
+                </label>
+            </div>
+        </div>
+    </section>
+
+    <p class="hint block">
+        数据来源：自习室套餐详情接口 <code>GET /mp/buy/v2/package/detail/{packageId}</code>，由「批量生成」按套餐 ID
+        区间扫描后写入后端数据库；
+        列表与统计从数据库读取，门店筛选项与详情门店实时查询上游接口（需先绑定小程序 Token）。下单通过
+        <code>POST /erupt-api/study/order/v2/confirm</code> 使用当前登录账号绑定的小程序 Token 完成。
+    </p>
+</main>
+
+<!-- 批量生成弹窗 -->
+<div class="mask" id="batchMask">
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+        <h3 id="batchTitle">批量生成套餐记录</h3>
+        <div class="body">
+            <div class="loc-warn">
+                <span>提交后在后台异步执行：使用当前账号绑定的小程序 Token，按套餐 ID 区间逐个调用套餐详情接口并写入数据库，已存在的套餐会被覆盖更新。区间为闭区间。</span>
+            </div>
+            <div class="grid2">
+                <div class="field">
+                    <label>起始套餐 ID <span class="req">*</span></label>
+                    <input type="number" id="startPackageId" min="1" placeholder="如 1" class="w-full">
+                </div>
+                <div class="field">
+                    <label>结束套餐 ID <span class="req">*</span></label>
+                    <input type="number" id="endPackageId" min="1" placeholder="如 60000" class="w-full">
+                </div>
+            </div>
+            <div class="hint block" id="batchHint">任务执行期间请勿重复提交，生成完成后刷新列表即可看到结果。首次使用可扫描
+                1–60000 全量套餐。
+            </div>
+        </div>
+        <div class="foot">
+            <button class="btn" id="btnBatchCancel">取消</button>
+            <button class="btn primary" id="btnBatchSubmit">提交任务</button>
+        </div>
+    </div>
+</div>
+
+<div class="mask" id="detailMask">
+    <div class="modal detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle dName">
+        <header class="detail-head">
+            <div class="detail-head-main">
+                <div class="detail-eyebrow" id="detailTitle">套餐详情</div>
+                <h3 class="detail-title" id="dName">—</h3>
+                <div class="detail-badges" id="dBadges">
+                    <span id="dShelf"></span>
+                </div>
+            </div>
+            <button type="button" class="detail-close" id="btnDetailClose" aria-label="关闭套餐详情">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7"
+                          stroke-linecap="round"/>
+                </svg>
+            </button>
+        </header>
+        <div class="body">
+            <section class="detail-info" aria-label="套餐信息">
+                <div class="detail-price-row">
+                    <div class="detail-price">
+                        <span class="detail-price-label">售价</span>
+                        <div class="detail-price-value" id="dPrice">—</div>
+                    </div>
+                    <span class="detail-orig" id="dOrig"></span>
+                </div>
+
+                <div class="detail-facts">
+                    <div class="detail-fact">
+                        <span class="k">套餐 ID</span>
+                        <span class="v" id="dId">—</span>
+                    </div>
+                    <div class="detail-fact">
+                        <span class="k">类型</span>
+                        <span class="v" id="dType">—</span>
+                    </div>
+                    <div class="detail-fact">
+                        <span class="k">可用门店</span>
+                        <span class="v" id="dVenueCount">—</span>
+                    </div>
+                </div>
+
+                <div class="detail-live" id="dLive" hidden></div>
+                <div class="detail-warn" id="dLiveWarn" hidden></div>
+            </section>
+
+            <section class="detail-section" aria-label="选择下单门店">
+                <div class="detail-sec-head">
+                    <h4>可用门店<span class="venue-count" id="dVenueBadge" hidden></span></h4>
+                    <div class="venue-search">
+                        <svg class="venue-search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="8.75" cy="8.75" r="5.25" fill="none" stroke="currentColor"
+                                    stroke-width="1.6"/>
+                            <path d="m12.7 12.7 3.55 3.55" fill="none" stroke="currentColor"
+                                  stroke-width="1.6" stroke-linecap="round"/>
+                        </svg>
+                        <input type="text" id="dVenueFilter" placeholder="搜索名称、地址或区域"
+                               maxlength="64" aria-label="搜索可用门店" autocomplete="off">
+                        <button type="button" class="venue-search-clear" id="dVenueClear" aria-label="清除搜索"
+                                hidden>
+                            <svg viewBox="0 0 12 12" aria-hidden="true">
+                                <path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor"
+                                      stroke-width="1.6" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="venue-pick-list" id="dVenues" role="listbox" aria-label="选择下单门店"></div>
+                <div class="venue-meta">
+                    <span class="venue-meta-hint" id="dVenueHint">加载中…</span>
+                    <span class="venue-meta-selected is-empty" id="dVenueSelected">尚未选择门店</span>
+                </div>
+            </section>
+
+            <div class="order-result" id="dOrderResult" hidden></div>
+        </div>
+        <div class="foot detail-foot">
+            <div class="order-controls foot-order" id="dOrder">
+                <div class="order-field">
+                    <label for="dQty">购买数量</label>
+                    <div class="qty-stepper">
+                        <button type="button" class="qty-btn" id="dQtyMinus" aria-label="减少购买数量" disabled>−
+                        </button>
+                        <input type="number" id="dQty" min="1" step="1" value="1" inputmode="numeric"
+                               aria-label="购买数量">
+                        <button type="button" class="qty-btn" id="dQtyPlus" aria-label="增加购买数量">+</button>
+                    </div>
+                </div>
+                <span class="order-calc" id="dCalc"></span>
+            </div>
+            <div class="order-total">
+                <span class="order-total-label">合计</span>
+                <strong class="order-total-value" id="dTotal" aria-live="polite">—</strong>
+            </div>
+            <button class="btn ghost" type="button" id="btnCloseDetail">关闭</button>
+            <button class="btn primary" type="button" id="btnOrder">确认下单</button>
+        </div>
+    </div>
+</div>
+
+<div class="mask" id="quickOrderMask">
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="quickOrderTitle">
+        <h3 id="quickOrderTitle">快捷下单结果</h3>
+        <div class="body">
+            <div class="order-ok-title">订单已创建</div>
+            <div class="kv detail-kv" id="qoKv"></div>
+            <p class="order-tip">订单已绑定当前账号。请打开微信「时不我待」小程序，在「我的订单」中完成支付。</p>
+        </div>
+        <div class="foot">
+            <button class="btn primary" type="button" id="btnQuickOrderDone">我知道了</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="study/js/study-confirm.js?v=20261202"></script>
+<script src="study/js/study-token-guard.js?v=20261204"></script>
+<script src="study/js/study-common.js?v=20261204b"></script>
+<script src="study/js/package-catalog.js?v=20261204c"></script>
+</body>
+</html>

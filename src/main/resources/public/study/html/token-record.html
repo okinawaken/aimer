@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <base href="${base}/">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>凭证管理</title>
+    <link rel="stylesheet" href="study/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/css/pages.css?v=20261222">
+    <link rel="stylesheet" href="study/css/token-record.css?v=20261222">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<main class="wrap" id="main">
+    <header class="page-hero" data-enter>
+        <div class="hero-watermark" id="heroWatermark" aria-hidden="true">—</div>
+        <div class="hero-main">
+            <div class="hero-id">
+                <div class="eyebrow" id="heroDate">凭证管理</div>
+                <h1 class="hero-title">凭证管理</h1>
+                <p class="hero-sub">查看自习室用户的小程序 Token 与已购套餐，支持按用户 ID / 用户名 / 手机号查询</p>
+                <div class="hero-tags">
+                    <span class="tag">小程序凭据</span>
+                    <span class="tag">页码分页</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-actions">
+            <button class="btn primary" id="btnBatch" type="button">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                批量生成
+            </button>
+        </div>
+    </header>
+
+    <section class="kpis ledger page-kpis" aria-label="凭证概览">
+        <div class="kpi">
+            <div class="k">总记录数</div>
+            <div class="v"><span id="kTotal">—</span><span class="unit">条</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">总页数</div>
+            <div class="v"><span id="kPages">—</span><span class="unit">页</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">当前页</div>
+            <div class="v"><span id="kPage">—</span><span class="unit">页</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">每页条数</div>
+            <div class="v"><span id="kPageSize">—</span><span class="unit">条</span></div>
+        </div>
+    </section>
+
+    <div class="toolbar" role="search">
+        <input type="number" id="fUserId" class="filter-input" min="1" placeholder="按用户 ID 查询" inputmode="numeric">
+        <input type="text" id="fUserName" class="filter-input" placeholder="按用户名查询" maxlength="64">
+        <input type="text" id="fMobile" class="filter-input" placeholder="按手机号查询" maxlength="20"
+               inputmode="numeric">
+        <button class="btn" id="btnSearch" type="button">查询</button>
+        <button class="btn ghost" id="btnReset" type="button">重置</button>
+        <span class="spacer"></span>
+        <span class="muted" id="totalText">共 0 条</span>
+        <button class="btn" id="btnRefresh" type="button">刷新</button>
+    </div>
+
+    <section class="card page-card">
+        <div class="hd">
+            <h2>凭证管理</h2>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" aria-label="凭证列表">
+                <thead>
+                <tr>
+                    <th>用户 ID</th>
+                    <th>用户名</th>
+                    <th>手机号</th>
+                    <th>已购套餐</th>
+                    <th>更新时间</th>
+                    <th>创建时间</th>
+                    <th class="col-actions">操作</th>
+                </tr>
+                </thead>
+                <tbody id="tbody">
+                <tr>
+                    <td class="empty" colspan="7">加载中…</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pager">
+            <div class="pager-info">
+                <span id="pageInfo">第 <b>1</b> / <b>1</b> 页</span>
+            </div>
+            <nav class="pager-nav" aria-label="分页导航">
+                <button class="page-btn page-arrow" id="btnPrev" type="button">上一页</button>
+                <span class="page-nums" id="pageNums"></span>
+                <button class="page-btn page-arrow" id="btnNext" type="button">下一页</button>
+            </nav>
+            <div class="pager-tools">
+                <label class="pager-size">每页
+                    <select id="pageSize">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50" selected>50</option>
+                    </select>
+                </label>
+                <label class="pager-jump">跳至
+                    <input type="number" id="pageJump" min="1" inputmode="numeric" aria-label="跳转页码">
+                    页
+                </label>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- 批量生成弹窗 -->
+<div class="mask" id="batchMask">
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+        <h3 id="batchTitle">批量生成凭证</h3>
+        <div class="body">
+            <div class="loc-warn">
+                <span>提交后在后台异步执行：为区间内每个用户生成 Token，并拉取账号信息。区间为闭区间，已存在的用户会被覆盖更新。</span>
+            </div>
+            <div class="grid2">
+                <div class="field">
+                    <label>起始用户 ID <span class="req">*</span></label>
+                    <input type="number" id="startUserId" min="1" placeholder="如 1" class="w-full">
+                </div>
+                <div class="field">
+                    <label>结束用户 ID <span class="req">*</span></label>
+                    <input type="number" id="endUserId" min="1" placeholder="如 100" class="w-full">
+                </div>
+            </div>
+            <div class="hint block" id="batchHint">任务执行期间请勿重复提交，生成完成后刷新列表即可看到结果。</div>
+        </div>
+        <div class="foot">
+            <button class="btn" id="btnBatchCancel">取消</button>
+            <button class="btn primary" id="btnBatchSubmit">提交任务</button>
+        </div>
+    </div>
+</div>
+
+<!-- 详情抽屉 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="凭证详情">
+    <div class="head">
+        <h3>凭证详情</h3>
+        <span class="spacer"></span>
+        <button class="btn primary" id="btnUseToken" type="button" disabled
+                title="用作 bindMobile 接口返回的 Token，并同步更新当前用户绑定的 Token">设为绑定 Token
+        </button>
+        <button class="btn" id="btnDetailRefresh">刷新</button>
+        <button class="btn" id="btnCloseDrawer">关闭</button>
+    </div>
+    <div class="list detail-body">
+        <div class="info-grid">
+            <div class="item">
+                <div class="k">用户 ID</div>
+                <div class="v mono" id="dUserId">—</div>
+            </div>
+            <div class="item">
+                <div class="k">用户名</div>
+                <div class="v" id="dUserName">—</div>
+            </div>
+            <div class="item">
+                <div class="k">手机号</div>
+                <div class="v" id="dMobile">—</div>
+            </div>
+            <div class="item">
+                <div class="k">创建时间</div>
+                <div class="v" id="dCreateTime">—</div>
+            </div>
+            <div class="item">
+                <div class="k">更新时间</div>
+                <div class="v" id="dUpdateTime">—</div>
+            </div>
+        </div>
+
+        <div class="section-title">
+            小程序 Token
+            <span class="tag warn">凭据</span>
+        </div>
+        <div class="token-line">
+            <div class="token-value" id="dToken">••••••••••••</div>
+            <button class="btn" id="btnToggleToken" type="button">显示</button>
+            <button class="btn" id="btnCopyToken" type="button">复制</button>
+        </div>
+
+        <div class="section-title section-gap">
+            已购套餐
+            <span class="count" id="dPkgCount">0</span>
+        </div>
+        <div class="pkg-list" id="dPkgList">
+            <div class="pkg-empty">加载中…</div>
+        </div>
+
+        <div class="section-title section-gap">
+            最近签到
+            <span class="count" id="dSignCount">0</span>
+        </div>
+        <div class="pkg-list" id="dSignList">
+            <div class="pkg-empty">加载中…</div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="study/js/study-confirm.js"></script>
+<script src="study/js/study-common.js?v=20261204b"></script>
+<script src="study/js/token-record.js?v=20261222"></script>
+</body>
+</html>

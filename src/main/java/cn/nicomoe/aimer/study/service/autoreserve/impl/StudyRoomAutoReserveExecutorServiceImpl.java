@@ -16,7 +16,7 @@ import cn.nicomoe.aimer.study.model.event.StudyRoomBarkNotifyEvent;
 import cn.nicomoe.aimer.study.service.autoreserve.StudyRoomAutoReserveExecutorService;
 import cn.nicomoe.aimer.study.service.autoreserve.StudyRoomAutoReserveTaskRecordService;
 import cn.nicomoe.aimer.study.service.autoreserve.StudyRoomAutoReserveTaskService;
-import cn.nicomoe.aimer.study.service.client.StudyRoomReserveService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomReserveV2Service;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
 import cn.nicomoe.aimer.util.RedisLockUtils;
@@ -33,7 +33,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoReserveExecutorService {
 
-    private final StudyRoomReserveService reserveService;
+    private final StudyRoomReserveV2Service reserveV2Service;
     private final StudyRoomAutoReserveTaskService taskService;
     private final StudyRoomAutoReserveTaskRecordService recordService;
     private final StudyRoomAutoReserveFilterChain filterChain;
@@ -43,7 +43,7 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
     public void execute(Long taskId, Integer triggerType) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = taskService.getById(taskId);
 
-        String lockKey = StudyRoomCacheConstants.AUTO_RESERVE_EXECUTE_LOCK + taskId;
+        String lockKey = StudyRoomCacheConstants.Lock.AUTO_RESERVE_EXECUTE + taskId;
         if (!RedisLockUtils.Locks.tryLock(lockKey)) {
             log.error("自动预约任务正在执行中，加锁失败，忽略，taskId={}，triggerType={}", taskId, triggerType);
             return;
@@ -72,15 +72,14 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
             reqDTO.setCurrentLng(venueRespDTO.getVenueLng());
             reqDTO.setCurrentLat(venueRespDTO.getVenueLat());
             reqDTO.setReserveAnotherFlag(0);
-            StudyRoomReserveConfirmClientRespDTO reserveConfirmClientRespDTO = reserveService.reserveV2SeatConfirm(reqDTO, taskInfoDTO.getUserId());
+            StudyRoomReserveConfirmClientRespDTO reserveConfirmClientRespDTO = reserveV2Service.reserveV2SeatConfirm(reqDTO, taskInfoDTO.getUserId());
             CheckUtils.throwIfNull(reserveConfirmClientRespDTO, "提交预约返回结果为空");
             context.setReserveConfirmClientRespDTO(reserveConfirmClientRespDTO);
 
+            taskService.advanceLastMaxReserveDate(taskId, context.getTargetDate());
             StudyRoomAutoReserveTaskRecordInfoDTO taskRecordDTO = this.buildTaskRecordDTO(context, StudyRoomAutoReserveTaskRecordStatusEnum.SUCCESS, StrUtil.EMPTY);
             recordService.saveRecord(taskRecordDTO);
-            taskService.advanceLastMaxReserveDate(taskId, context.getTargetDate());
-            String successBody = StrUtil.format("日期：{}\n门店：{}\n座位：{}\n时段：{}-{}", context.getTargetDate(), taskInfoDTO.getVenueName(), seatRespDTO.getSeatNumber(), taskInfoDTO.getReserveStartTime(), taskInfoDTO.getReserveEndTime());
-            eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(taskInfoDTO.getUserId(), "自动预约成功", successBody));
+            eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(taskInfoDTO.getUserId(), "自动预约成功", StrUtil.format("日期：{}\n门店：{}\n座位：{}\n时段：{}-{}", context.getTargetDate(), taskInfoDTO.getVenueName(), seatRespDTO.getSeatNumber(), taskInfoDTO.getReserveStartTime(), taskInfoDTO.getReserveEndTime())));
         } catch (Exception e) {
             log.error("自动预约任务执行失败，taskId={}，triggerType={}, context={}", taskId, triggerType, GsonUtils.toJson(context), e);
             StudyRoomAutoReserveTaskRecordInfoDTO taskRecordDTO = this.buildTaskRecordDTO(context, StudyRoomAutoReserveTaskRecordStatusEnum.FAILED, e.getMessage());
@@ -91,7 +90,9 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
         }
     }
 
-    /** 构建执行记录响应对象。 */
+    /**
+     * 构建执行记录响应对象。
+     */
     private StudyRoomAutoReserveTaskRecordInfoDTO buildTaskRecordDTO(StudyRoomAutoReserveContext context, StudyRoomAutoReserveTaskRecordStatusEnum statusEnum, String errorMsg) {
         StudyRoomAutoReserveTaskRecordInfoDTO taskRecordDTO = new StudyRoomAutoReserveTaskRecordInfoDTO();
         taskRecordDTO.setTriggerType(context.getTriggerType());

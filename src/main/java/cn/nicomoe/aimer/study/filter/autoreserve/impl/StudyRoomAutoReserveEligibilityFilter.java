@@ -7,22 +7,24 @@ import cn.nicomoe.aimer.study.filter.autoreserve.StudyRoomAutoReserveFilter;
 import cn.nicomoe.aimer.study.model.context.StudyRoomAutoReserveContext;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveCheckClientRespDTO;
-import cn.nicomoe.aimer.study.service.client.StudyRoomReserveService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomReserveV2Service;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 预约资格校验过滤器 */
+/**
+ * 预约资格校验过滤器
+ */
 @Component
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveEligibilityFilter implements StudyRoomAutoReserveFilter {
 
-    private final StudyRoomReserveService reserveService;
+    private final StudyRoomReserveV2Service reserveV2Service;
 
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoReserveContext context) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
-        StudyRoomReserveCheckClientRespDTO reserveCheckClientRespDTO = reserveService.reserveCheck(taskInfoDTO.getUserId());
+        StudyRoomReserveCheckClientRespDTO reserveCheckClientRespDTO = reserveV2Service.reserveCheck(taskInfoDTO.getUserId());
         CheckUtils.throwIfNull(reserveCheckClientRespDTO, "预约资格返回为空");
 
         if (!StudyRoomReserveStatusEnum.isCanReserve(reserveCheckClientRespDTO.getReserveState())) {

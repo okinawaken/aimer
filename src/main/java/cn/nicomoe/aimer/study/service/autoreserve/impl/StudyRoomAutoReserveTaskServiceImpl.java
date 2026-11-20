@@ -4,13 +4,8 @@ import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.study.enums.StudyRoomAutoReserveTaskEnableStatusEnum;
 import cn.nicomoe.aimer.study.enums.StudyRoomAutoReserveTriggerTypeEnum;
 import cn.nicomoe.aimer.study.model.bo.StudyRoomAutoReserveTaskConfigBO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveSeatOptionDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskReqDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatAreaClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatMapClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatQueryClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueClientRespDTO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomAutoReserveTaskDO;
 import cn.nicomoe.aimer.study.model.event.StudyRoomAutoReserveExecuteEvent;
@@ -18,7 +13,6 @@ import cn.nicomoe.aimer.study.model.query.StudyRoomAutoReserveTaskQuery;
 import cn.nicomoe.aimer.study.repository.StudyRoomAutoReserveTaskRepository;
 import cn.nicomoe.aimer.study.service.autoreserve.StudyRoomAutoReserveTaskRecordService;
 import cn.nicomoe.aimer.study.service.autoreserve.StudyRoomAutoReserveTaskService;
-import cn.nicomoe.aimer.study.service.client.StudyRoomReserveService;
 import cn.nicomoe.aimer.study.service.client.StudyRoomVenueService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
@@ -30,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import xyz.erupt.jpa.dao.EruptDao;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -41,7 +34,6 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     private final StudyRoomAutoReserveTaskRepository taskRepository;
     private final StudyRoomAutoReserveTaskRecordService recordService;
     private final StudyRoomVenueService venueService;
-    private final StudyRoomReserveService reserveService;
     private final ApplicationEventPublisher eventPublisher;
     private final EruptDao eruptDao;
 
@@ -51,7 +43,6 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
                 .eq(StudyRoomAutoReserveTaskDO::getUserId, userId)
                 .eq(Objects.nonNull(query.getVenueId()), StudyRoomAutoReserveTaskDO::getVenueId, query.getVenueId())
                 .eq(Objects.nonNull(query.getEnableStatus()), StudyRoomAutoReserveTaskDO::getEnableStatus, query.getEnableStatus())
-                .orderByDesc(StudyRoomAutoReserveTaskDO::getId)
                 .list();
         return taskList.stream().map(this::toInfoDTO).toList();
     }
@@ -99,10 +90,7 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long userId, List<Long> ids) {
         CheckUtils.throwIfEmpty(ids, "任务 ID 不能为空");
-        eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
-                .eq(StudyRoomAutoReserveTaskDO::getUserId, userId)
-                .in(StudyRoomAutoReserveTaskDO::getId, ids)
-                .delete();
+        taskRepository.deleteByUserIdAndIdIn(userId, ids);
         recordService.deleteByTaskIds(userId, ids);
     }
 
@@ -145,35 +133,8 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
         taskRepository.advanceLastMaxReserveDate(taskId, targetDate);
     }
 
-    @Override
-    public List<StudyRoomAutoReserveSeatOptionDTO> listSeatOptions(Integer venueId) {
-        StudyRoomSeatQueryClientReqDTO seatQuery = new StudyRoomSeatQueryClientReqDTO();
-        seatQuery.setVenueId(venueId);
-        seatQuery.setReserveDateStr(LocalDate.now());
-        seatQuery.setReserveAnotherFlag(0);
-        StudyRoomSeatMapClientRespDTO seatMapDTO = reserveService.reserveV2SeatList(seatQuery);
-        CheckUtils.throwIfNull(seatMapDTO, "未查询到门店座位信息");
-        List<StudyRoomAutoReserveSeatOptionDTO> seatOptionList = new ArrayList<>();
-        for (StudyRoomSeatAreaClientRespDTO seatAreaDTO : seatMapDTO.getVenueAreaList()) {
-            for (StudyRoomSeatClientRespDTO seatDTO : seatAreaDTO.getVenueAreaSeatList()) {
-                StudyRoomAutoReserveSeatOptionDTO seatOptionDTO = new StudyRoomAutoReserveSeatOptionDTO();
-                seatOptionDTO.setAreaId(seatAreaDTO.getId());
-                seatOptionDTO.setAreaName(seatAreaDTO.getAreaName());
-                seatOptionDTO.setSeatId(seatDTO.getId());
-                seatOptionDTO.setSeatNumber(seatDTO.getSeatNumber());
-                seatOptionDTO.setSeatReserveState(seatDTO.getSeatReserveState());
-                seatOptionDTO.setSeatReserveDesc(seatDTO.getSeatReserveDesc());
-                seatOptionList.add(seatOptionDTO);
-            }
-        }
-        return seatOptionList;
-    }
-
     private StudyRoomAutoReserveTaskDO getTaskDo(Long id, Long userId) {
-        StudyRoomAutoReserveTaskDO taskDO = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
-                .eq(StudyRoomAutoReserveTaskDO::getId, id)
-                .eq(StudyRoomAutoReserveTaskDO::getUserId, userId)
-                .one();
+        StudyRoomAutoReserveTaskDO taskDO = taskRepository.findByIdAndUserId(id, userId);
         CheckUtils.throwIfNull(taskDO, "任务不存在");
         return taskDO;
     }

@@ -9,7 +9,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskRecordInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveDateClientRespDTO;
 import cn.nicomoe.aimer.study.service.autoreserve.StudyRoomAutoReserveTaskRecordService;
-import cn.nicomoe.aimer.study.service.client.StudyRoomReserveService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomReserveV2Service;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,14 +20,16 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** 计算最大可预约日期，并校验当天是否已执行、是否放出新日期。 */
+/**
+ * 计算最大可预约日期，并校验当天是否已执行、是否放出新日期。
+ */
 @Component
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserveFilter {
 
     private static final Pattern DATE_PREFIX_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}");
 
-    private final StudyRoomReserveService reserveService;
+    private final StudyRoomReserveV2Service reserveV2Service;
 
     private final StudyRoomAutoReserveTaskRecordService recordService;
 
@@ -39,7 +41,7 @@ public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserv
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoReserveContext context) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
-        StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO = reserveService.reserveDateList(taskInfoDTO.getVenueId(), taskInfoDTO.getUserId());
+        StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO = reserveV2Service.reserveDateList(taskInfoDTO.getVenueId(), taskInfoDTO.getUserId());
         CheckUtils.throwIfNull(reserveDateClientRespDTO, "预约日期返回为空");
 
         LocalDate targetDate = this.resolveMaxReserveDate(reserveDateClientRespDTO);

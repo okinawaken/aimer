@@ -1,0 +1,33 @@
+package cn.nicomoe.aimer.study.service.token;
+
+import cn.nicomoe.aimer.model.dto.PageResultDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
+import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
+import xyz.erupt.core.view.Page;
+
+/**
+ * 自习室 Token 记录服务：按自习室用户 ID 记录其关联的小程序 Token。
+ */
+public interface StudyRoomTokenRecordService {
+
+    /**
+     * 分页查询 Token 记录：按 ID 倒序，支持指定页码跳转。
+     */
+    PageResultDTO<StudyRoomTokenRecordInfoDTO> page(Page page, StudyRoomTokenRecordQuery query);
+
+    /**
+     * 查询 Token 记录详情，不存在时抛出业务异常。
+     */
+    StudyRoomTokenRecordInfoDTO get(Long id);
+
+    /**
+     * 批量生成 Token 记录（一次性任务）：校验用户 ID 区间后异步执行。
+     */
+    void batchGenerate(StudyRoomTokenRecordBatchReqDTO req);
+
+    /**
+     * 选用指定 Token 作为 bindMobile 接口的返回数据：先同步更新该用户设置中绑定的 Token，再写入 Redis 供 {@code bindMobile} 读取。
+     */
+    void applyBindMobileToken(Long id, Long userId);
+}

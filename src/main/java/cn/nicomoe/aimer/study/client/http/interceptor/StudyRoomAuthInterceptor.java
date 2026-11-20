@@ -3,7 +3,6 @@ package cn.nicomoe.aimer.study.client.http.interceptor;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.study.constant.StudyRoomApiConstants;
-import cn.nicomoe.aimer.study.model.bo.StudyRoomUserConfigBO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserConfigDTO;
 import cn.nicomoe.aimer.study.service.user.StudyRoomUserSettingService;
 import com.dtflys.forest.http.ForestRequest;
@@ -15,7 +14,9 @@ import xyz.erupt.upms.service.EruptUserService;
 
 import java.util.Objects;
 
-/** 小程序鉴权拦截器 */
+/**
+ * 小程序鉴权拦截器
+ */
 @Component
 @RequiredArgsConstructor
 public class StudyRoomAuthInterceptor implements ForestInterceptor {
@@ -32,10 +33,7 @@ public class StudyRoomAuthInterceptor implements ForestInterceptor {
             Long userId = this.resolveUserId(request);
             StudyRoomUserConfigDTO configDTO = settingService.get(userId);
             if (Objects.nonNull(configDTO)) {
-                StudyRoomUserConfigBO configBO = configDTO.getConfig();
-                if (Objects.nonNull(configBO)) {
-                    request.addHeader(StudyRoomApiConstants.Header.HEADER_TOKEN, configBO.getToken());
-                }
+                request.addHeader(StudyRoomApiConstants.Header.HEADER_TOKEN, configDTO.getToken());
             }
             if (StrUtil.isEmpty(request.getHeaderValue(StudyRoomApiConstants.Header.HEADER_TOKEN))) {
                 throw new EruptWebApiRuntimeException("未绑定小程序 token，请先前往「用户设置」绑定");

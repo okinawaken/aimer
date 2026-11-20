@@ -1,0 +1,80 @@
+package cn.nicomoe.aimer.study.model.vo;
+
+import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogInfoDTO;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import io.github.linpeilie.annotations.AutoMapper;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 自习室套餐记录响应视图（记录行 + 可用门店列表）。
+ */
+@Data
+@AutoMapper(target = StudyRoomPackageCatalogInfoDTO.class)
+public class StudyRoomPackageCatalogInfoVO {
+
+    /**
+     * 主键
+     */
+    private Long id;
+
+    /**
+     * 套餐 ID
+     */
+    private Long packageId;
+
+    /**
+     * 套餐名称
+     */
+    private String packageName;
+
+    /**
+     * 套餐类型编码
+     */
+    private Integer packageType;
+
+    /**
+     * 套餐类型名称
+     */
+    private String packageTypeStr;
+
+    /**
+     * 上下架状态：0 上架，1 下架
+     */
+    private Integer shelfStatus;
+
+    /**
+     * 实际售价（元）
+     */
+    private BigDecimal price;
+
+    /**
+     * 原价（元）
+     */
+    private BigDecimal originalPrice;
+
+    /**
+     * 可用门店数量
+     */
+    private Integer venueCount;
+
+    /**
+     * 可用门店列表（仅详情查询时返回）
+     */
+    private List<StudyRoomPackageVenueVO> venueList;
+
+    /**
+     * 创建时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime updateTime;
+}

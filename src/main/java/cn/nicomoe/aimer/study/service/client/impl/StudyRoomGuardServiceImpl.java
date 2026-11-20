@@ -1,14 +1,11 @@
 package cn.nicomoe.aimer.study.service.client.impl;
 
 import cn.nicomoe.aimer.study.client.http.v1.StudyRoomGuardClient;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomClientResult;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomGuardListClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomGuardOpenClientReqDTO;
 import cn.nicomoe.aimer.study.service.client.StudyRoomGuardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -18,11 +15,7 @@ public class StudyRoomGuardServiceImpl implements StudyRoomGuardService {
 
     @Override
     public StudyRoomGuardListClientRespDTO guardSelect(Integer venueId) {
-        StudyRoomClientResult<StudyRoomGuardListClientRespDTO> result = guardClient.guardSelect(venueId);
-        if (Objects.isNull(result)) {
-            return null;
-        }
-        return result.getData();
+        return guardClient.guardSelect(venueId).getData();
     }
 
     @Override

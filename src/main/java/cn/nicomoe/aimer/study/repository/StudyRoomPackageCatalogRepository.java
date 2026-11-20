@@ -1,0 +1,35 @@
+package cn.nicomoe.aimer.study.repository;
+
+import cn.nicomoe.aimer.study.model.entity.StudyRoomPackageCatalogDO;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+
+public interface StudyRoomPackageCatalogRepository extends JpaRepository<StudyRoomPackageCatalogDO, Long> {
+
+    /**
+     * 按套餐 ID 查询记录，不存在时返回 {@code null}。
+     */
+    StudyRoomPackageCatalogDO findByPackageId(Long packageId);
+
+    /**
+     * 按套餐 ID 集合查询已有记录（批量生成时用于覆盖更新）。
+     */
+    List<StudyRoomPackageCatalogDO> findAllByPackageIdIn(List<Long> packageIds);
+
+    /**
+     * 按套餐类型分组统计数量，按类型编码升序返回。shelfStatus 为 null 时统计全部上下架状态。
+     */
+    @Query(value = "select r.packageType, count(r) from StudyRoomPackageCatalogDO r "
+            + "where (:shelfStatus is null or r.shelfStatus = :shelfStatus) "
+            + "group by r.packageType order by r.packageType")
+    List<Object[]> countGroupByPackageType(@Param(value = "shelfStatus") Integer shelfStatus);
+
+    /**
+     * 查询各套餐类型已落库的类型名称（同一编码取任意非空值，用于覆盖历史记录缺失名称的情况）。
+     */
+    @Query(value = "select distinct r.packageType, r.packageTypeStr from StudyRoomPackageCatalogDO r where r.packageTypeStr is not null and r.packageTypeStr <> ''")
+    List<Object[]> listDistinctPackageTypeStr();
+}

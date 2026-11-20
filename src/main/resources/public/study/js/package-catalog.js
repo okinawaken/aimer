@@ -1,0 +1,1124 @@
+/* 套餐库页面逻辑：列表、门店与统计均从后端数据库读取，HTML / CSS / JS 分离 */
+const DEFAULT_PAGE_SIZE = 50;
+const VENUE_MENU_LIMIT = 100;
+/* 默认只展示上架套餐：0 上架，1 下架 */
+const DEFAULT_SHELF_STATUS = '0';
+
+const fmt = new Intl.NumberFormat('zh-CN');
+
+
+let pageIndex = 1;
+/* 显式重置，避免浏览器恢复上次选择的每页条数 */
+$('#pageSize').value = String(DEFAULT_PAGE_SIZE);
+let pageSize = DEFAULT_PAGE_SIZE;
+let total = 0;
+
+let stats = {total: 0, typeCounts: []};
+let VENUE_ITEMS = [];
+let rowsById = new Map();
+
+let venueSelected = null;
+let venueQuery = '';
+let venueMatches = [];
+let venueActive = -1;
+
+let detailRow = null;
+let detailLive = null;
+let detailDbVenues = [];
+let detailVenues = [];
+let detailVenueId = '';
+let detailRequestId = 0;
+let detailOrdering = false;
+let detailTrigger = null;
+
+
+function fmtPrice(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '—';
+    if (n === 0) return '0 元';
+    if (n === 0.01) return '0.01 元';
+    return (Math.round(n * 100) / 100) + ' 元';
+}
+
+/* 上下架状态：0 上架，1 下架 */
+function shelfBadge(status) {
+    if (status === null || status === undefined || status === '') return '<span class="muted">—</span>';
+    const offShelf = Number(status) === 1;
+    return '<span class="tag ' + (offShelf ? 'pause' : 'ok') + '">' + (offShelf ? '下架' : '上架') + '</span>';
+}
+
+function priceCell(row) {
+    const price = Number(row.price);
+    const orig = Number(row.originalPrice);
+    const origText = (Number.isFinite(orig) && orig > 0 && orig !== price)
+        ? '<span class="orig">原价 ' + esc(fmtPrice(orig)) + '</span>'
+        : '';
+    return '<span class="price-cell">' + esc(fmtPrice(price)) + origText + '</span>';
+}
+
+
+/* 按钮忙碌态：返回还原函数 */
+function setBusy(btn, text) {
+    if (!btn || btn.dataset.busy === '1') {
+        return () => {
+        };
+    }
+    btn.dataset.busy = '1';
+    btn.dataset.text = btn.textContent;
+    if (text) btn.textContent = text;
+    btn.disabled = true;
+    return () => {
+        btn.dataset.busy = '';
+        btn.textContent = btn.dataset.text;
+        btn.disabled = false;
+    };
+}
+
+/* ===== 统计 / 类型 / 门店 ===== */
+function renderTypeOptions() {
+    const typeCounts = Array.isArray(stats.typeCounts) ? stats.typeCounts : [];
+    /* 同一展示名称可能对应多个历史编码（如 1 / 5 都叫「小时」），合并为一个筛选项，值用逗号连接多个编码 */
+    const groupMap = new Map();
+    typeCounts.forEach(t => {
+        const label = t.packageTypeStr || '未知';
+        const packageType = Number(t.packageType) || 0;
+        let group = groupMap.get(label);
+        if (!group) {
+            group = {label, codes: [], count: 0, firstType: packageType};
+            groupMap.set(label, group);
+        }
+        group.codes.push(String(t.packageType));
+        group.count += Number(t.count) || 0;
+        group.firstType = Math.min(group.firstType, packageType);
+    });
+    const groups = Array.from(groupMap.values()).sort((a, b) => a.firstType - b.firstType);
+    const current = $('#fType').value;
+    /* 类型计数与当前上下架筛选保持一致，避免下拉数量与列表结果对不上 */
+    const typeTotal = typeCounts.reduce((sum, t) => sum + (Number(t.count) || 0), 0);
+    $('#fType').innerHTML = '<option value="">全部类型（' + fmt.format(typeTotal) + '）</option>'
+        + groups.map(g => '<option value="' + esc(g.codes.join(',')) + '">'
+            + esc(g.label) + '（' + fmt.format(g.count) + '）</option>').join('');
+    if (current && groups.some(g => g.codes.join(',') === current)) {
+        $('#fType').value = current;
+    }
+}
+
+async function loadStats() {
+    const data = await api('package-catalog/stats', {query: {shelfStatus: $('#fShelfStatus').value}});
+    if (data) stats = data;
+    $('#headTotal').textContent = fmt.format(stats.total || 0);
+    $('#statTotal').textContent = fmt.format(stats.total || 0);
+    $('#statTypes').textContent = Array.isArray(stats.typeCounts) ? stats.typeCounts.length : 0;
+    renderTypeOptions();
+}
+
+async function loadVenues() {
+    const list = await api('package-catalog/venues');
+    VENUE_ITEMS = (list || []).map(v => ({
+        id: String(v.venueId),
+        name: v.venueName || ('门店 #' + v.venueId),
+        count: (v.packageCount === null || v.packageCount === undefined) ? null : Number(v.packageCount)
+    }));
+    if (venueSelected && !VENUE_ITEMS.some(v => v.id === venueSelected.id)) {
+        venueSelected = null;
+        $('#fVenueInput').value = '';
+    }
+    $('#statVenues').textContent = fmt.format(VENUE_ITEMS.length);
+    $('#fVenueInput').placeholder = '搜索门店（共 ' + fmt.format(VENUE_ITEMS.length) + ' 家）';
+    renderListHint();
+}
+
+/* 列表操作区的快捷下单门店提示 */
+function renderListHint() {
+    const hint = $('#listHint');
+    if (!hint) return;
+    hint.textContent = venueSelected
+        ? '快捷下单门店：' + venueSelected.name
+        : '快捷下单前请先在上方选择门店';
+}
+
+/* ===== 列表与分页 ===== */
+async function loadList() {
+    const tbody = $('#tbody');
+    tbody.innerHTML = '<tr><td class="empty" colspan="7">正在加载套餐数据…</td></tr>';
+    try {
+        const data = await api('package-catalog', {
+            query: {
+                pageIndex,
+                pageSize,
+                venueId: venueSelected ? venueSelected.id : '',
+                packageType: $('#fType').value,
+                shelfStatus: $('#fShelfStatus').value,
+                packageId: $('#fPackageId').value.trim(),
+                packageName: $('#fPackageName').value.trim(),
+                'sort[0].field': 'price',
+                'sort[0].direction': 'ASC'
+            }
+        });
+        const rows = (data && data.rows) || [];
+        total = (data && data.total) || 0;
+        /* 筛选后当前页超出范围时回到最后一页重新加载 */
+        const pages = Math.max(1, Math.ceil(total / pageSize));
+        if (pageIndex > pages) {
+            pageIndex = pages;
+            return loadList();
+        }
+        renderRows(rows);
+        renderPager();
+    } catch (e) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="7"><span class="err-line">加载失败：'
+            + esc(e.message) + '</span></td></tr>';
+        $('#totalText').textContent = '共 0 条';
+        $('#statFiltered').textContent = '0';
+    }
+}
+
+function renderRows(rows) {
+    const tbody = $('#tbody');
+    rowsById = new Map(rows.map(row => [String(row.packageId), row]));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="7">没有匹配的套餐，试试放宽筛选条件。</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(row => {
+        return '<tr>'
+            + '<td class="mono" data-label="套餐 ID"><span class="td-val">' + row.packageId + '</span></td>'
+            + '<td class="pkg-name" data-label="套餐名称"><span class="td-val">' + esc(dash(row.packageName)) + '</span></td>'
+            + '<td data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
+            + '<td data-label="类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
+            + '<td data-label="状态"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
+            + '<td class="count-cell" data-label="门店数"><span class="td-val">' + fmt.format(row.venueCount || 0) + '</span></td>'
+            + '<td class="nw" data-label="操作"><span class="td-val"><span class="op-actions">'
+            + '<button class="btn sm primary" type="button" data-quick-order="' + row.packageId + '">快捷下单</button>'
+            + '<button class="btn sm" type="button" data-detail="' + row.packageId + '">详情</button>'
+            + '</span></span></td>'
+            + '</tr>';
+    }).join('');
+}
+
+function pageItems(current, pages) {
+    if (pages <= 7) {
+        return Array.from({length: pages}, (_, i) => i + 1);
+    }
+    if (current <= 4) {
+        return [1, 2, 3, 4, 5, '…', pages];
+    }
+    if (current >= pages - 3) {
+        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
+    }
+    return [1, '…', current - 1, current, current + 1, '…', pages];
+}
+
+function renderPager() {
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    if (pageIndex > pages) pageIndex = pages;
+    if (pageIndex < 1) pageIndex = 1;
+
+    $('#totalText').textContent = '共 ' + fmt.format(total) + ' 条';
+    $('#statFiltered').textContent = fmt.format(total);
+    $('#pageInfo').innerHTML = '第 <b>' + pageIndex + '</b> / <b>' + pages + '</b> 页';
+    $('#btnPrev').disabled = pageIndex <= 1;
+    $('#btnNext').disabled = pageIndex >= pages;
+    $('#pageNums').innerHTML = pageItems(pageIndex, pages).map(p => {
+        if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
+        const current = p === pageIndex;
+        return '<button type="button" class="page-btn page-num' + (current ? ' is-current' : '') + '"'
+            + ' data-page="' + p + '" aria-label="第 ' + p + ' 页"' + (current ? ' aria-current="page"' : '') + '>'
+            + p + '</button>';
+    }).join('');
+    const jump = $('#pageJump');
+    jump.value = '';
+    jump.max = String(pages);
+}
+
+function goToPage(p) {
+    if (!Number.isInteger(p)) return;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const target = Math.min(Math.max(1, p), pages);
+    if (target === pageIndex) return;
+    pageIndex = target;
+    loadList();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function applyFilters() {
+    pageIndex = 1;
+    loadList();
+}
+
+function reset() {
+    venueSelected = null;
+    venueQuery = '';
+    $('#fVenueInput').value = '';
+    $('#fType').value = '';
+    $('#fShelfStatus').value = DEFAULT_SHELF_STATUS;
+    $('#fPackageId').value = '';
+    $('#fPackageName').value = '';
+    $('#pageSize').value = String(DEFAULT_PAGE_SIZE);
+    pageSize = DEFAULT_PAGE_SIZE;
+    renderListHint();
+    closeVenueMenu();
+    pageIndex = 1;
+    loadStats().catch(e => toast('统计加载失败：' + e.message, false));
+    loadList();
+}
+
+/* ===== 门店下拉 ===== */
+function venueOptionHtml(item, index) {
+    const selected = venueSelected ? item.id === venueSelected.id : item.id === '';
+    const cls = 'combo-option'
+        + (index === venueActive ? ' is-active' : '')
+        + (selected ? ' is-selected' : '');
+    const count = Number.isFinite(item.count)
+        ? '<span class="count">' + fmt.format(item.count) + '</span>'
+        : '';
+    return '<button type="button" class="' + cls + '" role="option"'
+        + ' id="venueOpt' + index + '"'
+        + ' aria-selected="' + (selected ? 'true' : 'false') + '"'
+        + ' data-id="' + esc(item.id) + '" data-index="' + index + '">'
+        + '<span class="name">' + esc(item.name) + '</span>'
+        + count
+        + '</button>';
+}
+
+function renderVenueMenu() {
+    const menu = $('#fVenueMenu');
+    let items;
+    if (!venueQuery) {
+        items = [{id: '', name: '全部门店', count: stats.total || 0}].concat(VENUE_ITEMS);
+    } else {
+        const needle = venueQuery.toLowerCase();
+        items = VENUE_ITEMS.filter(item => item.name.toLowerCase().includes(needle));
+        items.sort((a, b) => {
+            const aStart = a.name.toLowerCase().startsWith(needle) ? 0 : 1;
+            const bStart = b.name.toLowerCase().startsWith(needle) ? 0 : 1;
+            return aStart - bStart || (a.count || 0) - (b.count || 0) || a.name.localeCompare(b.name, 'zh-CN');
+        });
+    }
+
+    venueMatches = items.slice(0, VENUE_MENU_LIMIT);
+    if (venueActive >= venueMatches.length) venueActive = venueMatches.length - 1;
+
+    if (!venueMatches.length) {
+        menu.innerHTML = '<div class="combo-empty">没有匹配的门店</div>';
+    } else {
+        menu.innerHTML = venueMatches.map(venueOptionHtml).join('')
+            + (items.length > VENUE_MENU_LIMIT
+                ? '<div class="combo-more">仅显示前 ' + VENUE_MENU_LIMIT + ' 个，继续输入可缩小范围</div>'
+                : '');
+    }
+
+    const input = $('#fVenueInput');
+    if (venueActive >= 0) {
+        input.setAttribute('aria-activedescendant', 'venueOpt' + venueActive);
+        const active = menu.querySelector('.is-active');
+        if (active) active.scrollIntoView({block: 'nearest'});
+    } else {
+        input.removeAttribute('aria-activedescendant');
+    }
+}
+
+function openVenueMenu() {
+    venueQuery = '';
+    $('#fVenue').classList.add('is-open');
+    $('#fVenueInput').setAttribute('aria-expanded', 'true');
+    $('#fVenueMenu').hidden = false;
+    if (venueSelected) {
+        const index = VENUE_ITEMS.findIndex(item => item.id === venueSelected.id) + 1;
+        venueActive = index > 0 && index < VENUE_MENU_LIMIT ? index : -1;
+    } else {
+        venueActive = 0;
+    }
+    renderVenueMenu();
+}
+
+function closeVenueMenu() {
+    $('#fVenue').classList.remove('is-open');
+    $('#fVenueInput').setAttribute('aria-expanded', 'false');
+    $('#fVenueMenu').hidden = true;
+    venueActive = -1;
+}
+
+function revertVenueInput() {
+    venueQuery = '';
+    $('#fVenueInput').value = venueSelected ? venueSelected.name : '';
+}
+
+function selectVenue(id) {
+    const nextId = id || '';
+    const changed = (venueSelected ? venueSelected.id : '') !== nextId;
+    venueSelected = nextId ? (VENUE_ITEMS.find(item => item.id === nextId) || null) : null;
+    revertVenueInput();
+    renderListHint();
+    closeVenueMenu();
+    if (changed) applyFilters();
+}
+
+function moveVenueActive(step) {
+    if (!venueMatches.length) return;
+    const size = venueMatches.length;
+    venueActive = venueActive < 0 ? 0 : (venueActive + step + size) % size;
+    renderVenueMenu();
+}
+
+function initVenueCombo() {
+    const input = $('#fVenueInput');
+    const menu = $('#fVenueMenu');
+    const toggle = $('#fVenueToggle');
+
+    input.placeholder = '搜索门店';
+
+    input.addEventListener('focus', () => {
+        input.select();
+        openVenueMenu();
+    });
+
+    input.addEventListener('input', () => {
+        venueQuery = input.value.trim();
+        venueActive = 0;
+        if (menu.hidden) {
+            $('#fVenue').classList.add('is-open');
+            input.setAttribute('aria-expanded', 'true');
+            menu.hidden = false;
+        }
+        renderVenueMenu();
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            revertVenueInput();
+            closeVenueMenu();
+            return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (menu.hidden) openVenueMenu();
+            else moveVenueActive(e.key === 'ArrowDown' ? 1 : -1);
+            return;
+        }
+        if (e.key === 'Enter' && !menu.hidden) {
+            const item = venueMatches[venueActive];
+            if (item) {
+                e.preventDefault();
+                selectVenue(item.id);
+            }
+        }
+    });
+
+    input.addEventListener('blur', () => {
+        revertVenueInput();
+        closeVenueMenu();
+    });
+
+    menu.addEventListener('mousedown', (e) => e.preventDefault());
+    menu.addEventListener('click', (e) => {
+        const option = e.target.closest('.combo-option');
+        if (option) selectVenue(option.dataset.id);
+    });
+    menu.addEventListener('mouseover', (e) => {
+        const option = e.target.closest('.combo-option');
+        if (!option) return;
+        const index = Number(option.dataset.index);
+        if (index === venueActive) return;
+        const prev = menu.querySelector('.combo-option.is-active');
+        if (prev) prev.classList.remove('is-active');
+        option.classList.add('is-active');
+        venueActive = index;
+        input.setAttribute('aria-activedescendant', option.id);
+    });
+
+    toggle.addEventListener('mousedown', (e) => e.preventDefault());
+    toggle.addEventListener('click', () => {
+        if (menu.hidden) input.focus();
+        else {
+            revertVenueInput();
+            closeVenueMenu();
+        }
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+        if (menu.hidden || $('#fVenue').contains(e.target)) return;
+        revertVenueInput();
+        closeVenueMenu();
+    });
+}
+
+/* ===== 详情 ===== */
+function currentVenues() {
+    if (detailLive && Array.isArray(detailLive.venueList)) {
+        const liveVenues = detailLive.venueList
+            .filter(v => v && v.id !== null && v.id !== undefined && String(v.id) !== '0')
+            .map(v => ({
+                id: String(v.id),
+                name: v.venueName || ('门店 #' + v.id),
+                address: v.venueAddress || '',
+                areas: Array.isArray(v.venueAreaList) ? v.venueAreaList : []
+            }));
+        if (liveVenues.length) return liveVenues;
+    }
+    return detailDbVenues;
+}
+
+function currentPackage() {
+    const row = detailRow || {};
+    const live = detailLive || {};
+    const hasLivePrice = live.packageAccountPriceYuan !== null && live.packageAccountPriceYuan !== undefined;
+    const hasLiveOrig = live.originalPriceYuan !== null && live.originalPriceYuan !== undefined;
+    return {
+        name: live.packageName || row.packageName || '',
+        price: hasLivePrice ? (Number(live.packageAccountPriceYuan) || 0) : (Number(row.price) || 0),
+        orig: hasLiveOrig ? (Number(live.originalPriceYuan) || 0) : (Number(row.originalPrice) || 0),
+        type: live.packageTypeStr || row.packageTypeStr || ''
+    };
+}
+
+function selectedVenue() {
+    return detailVenues.find(v => v.id === detailVenueId) || null;
+}
+
+/* 上游存在仅由分隔符组成的门店名，展示时回退为门店编号 */
+function venueName(v) {
+    const name = String((v && v.name) || '').trim();
+    return /[\p{L}\p{N}]/u.test(name) ? name : ('门店 #' + ((v && v.id) || '—'));
+}
+
+function venueAreasText(v) {
+    return (Array.isArray(v && v.areas) ? v.areas : [])
+        .map(a => a && a.areaName)
+        .filter(Boolean)
+        .join(' / ');
+}
+
+function venueSearchText(v) {
+    return [venueName(v), v.address || '', venueAreasText(v)].join(' ').toLowerCase();
+}
+
+/* 转义后高亮搜索命中片段 */
+function highlightMatch(text, needle) {
+    const value = String(text);
+    if (!needle) return esc(value);
+    const index = value.toLowerCase().indexOf(needle);
+    if (index < 0) return esc(value);
+    return esc(value.slice(0, index))
+        + '<mark>' + esc(value.slice(index, index + needle.length)) + '</mark>'
+        + esc(value.slice(index + needle.length));
+}
+
+function detailItem(k, v) {
+    const text = (v === null || v === undefined || v === '') ? '—' : v;
+    return '<div class="item"><div class="k">' + esc(k) + '</div><div class="v">' + esc(text) + '</div></div>';
+}
+
+function readQty() {
+    const qty = Math.floor(Number($('#dQty').value));
+    return Number.isFinite(qty) && qty > 0 ? qty : 1;
+}
+
+function clampQty() {
+    const input = $('#dQty');
+    const qty = readQty();
+    input.value = String(qty);
+    return qty;
+}
+
+function stepQty(delta) {
+    const input = $('#dQty');
+    input.value = String(Math.max(1, readQty() + delta));
+    updateDetailTotal();
+}
+
+function detailLongBlock(k, v) {
+    const text = String(v);
+    const collapsible = text.length > 120;
+    return '<div class="detail-long' + (collapsible ? '' : ' no-fold') + '">'
+        + '<div class="k">' + esc(k) + '</div>'
+        + '<div class="v">' + esc(text) + '</div>'
+        + (collapsible ? '<button class="detail-more" type="button">展开全部</button>' : '')
+        + '</div>';
+}
+
+function renderLiveInfo() {
+    const box = $('#dLive');
+    const live = detailLive;
+    if (!live) {
+        box.hidden = true;
+        box.innerHTML = '';
+        return;
+    }
+    const shortItems = [
+        ['有效期', live.validTimeDesc],
+        ['可用时长', live.consumeUseNumDesc],
+        ['可用时段', live.settleHourDesc],
+        ['限购', live.buyPerNumDesc]
+    ].filter(item => item[1]);
+    const longItems = [
+        ['可用区域', live.useAreasDesc],
+        ['不可用日期', live.failureDateDesc],
+        ['不可用星期', live.failureWeekdayDesc],
+        ['不可用节假日', live.failureHolidayDesc]
+    ].filter(item => item[1]);
+    const desc = live.packageDesc || live.packageTypeDesc || '';
+    if (!shortItems.length && !longItems.length && !desc) {
+        box.hidden = true;
+        box.innerHTML = '';
+        return;
+    }
+    box.hidden = false;
+    box.innerHTML = (shortItems.length
+            ? '<div class="kv detail-kv detail-live-kv">' + shortItems.map(item => detailItem(item[0], item[1])).join('') + '</div>'
+            : '')
+        + (longItems.length
+            ? '<div class="detail-long-list">' + longItems.map(item => detailLongBlock(item[0], item[1])).join('') + '</div>'
+            : '')
+        + (desc ? '<p class="detail-desc">' + esc(desc) + '</p>' : '');
+}
+
+function setDetailWarn(text, isErr) {
+    const el = $('#dLiveWarn');
+    if (!text) {
+        el.hidden = true;
+        el.textContent = '';
+        el.classList.remove('err');
+        return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    el.classList.toggle('err', !!isErr);
+}
+
+function renderDetailHeader() {
+    if (!detailRow) return;
+    const pkg = currentPackage();
+    $('#dName').textContent = pkg.name || '—';
+    $('#dId').textContent = detailRow.packageId;
+    $('#dPrice').textContent = fmtPrice(pkg.price);
+    $('#dOrig').textContent = (pkg.orig > 0 && pkg.orig !== pkg.price) ? '原价 ' + fmtPrice(pkg.orig) : '';
+    $('#dType').textContent = pkg.type || '—';
+    $('#dShelf').innerHTML = shelfBadge(detailRow.shelfStatus);
+    $('#dVenueCount').textContent = fmt.format(detailVenues.length) + ' 家';
+}
+
+function renderVenueList() {
+    if (!detailRow) return;
+    if (!detailVenues.some(v => v.id === detailVenueId)) {
+        detailVenueId = detailVenues.length ? detailVenues[0].id : '';
+    }
+    const listEl = $('#dVenues');
+    const needle = $('#dVenueFilter').value.trim().toLowerCase();
+    const list = needle
+        ? detailVenues.filter(v => venueSearchText(v).includes(needle))
+        : detailVenues;
+    const scrollTop = listEl.scrollTop;
+    $('#dVenueClear').hidden = !needle;
+    if (!list.length) {
+        listEl.innerHTML = '<div class="venue-empty">'
+            + '<svg viewBox="0 0 24 24" aria-hidden="true">'
+            + '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+            + '<path d="m15 15 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+            + '</svg>'
+            + '<p>' + (detailVenues.length
+                ? '没有匹配“' + esc(needle) + '”的门店'
+                : '暂无可下单门店')
+            + '</p>'
+            + (detailVenues.length
+                ? '<button type="button" class="venue-empty-clear" data-venue-clear>清除搜索</button>'
+                : '')
+            + '</div>';
+    } else {
+        listEl.innerHTML = list.map(v => {
+            const selected = v.id === detailVenueId;
+            const name = venueName(v);
+            const areas = venueAreasText(v);
+            return '<button type="button" class="venue-pick' + (selected ? ' is-selected' : '') + '"'
+                + ' role="option" aria-selected="' + selected + '" data-venue-id="' + esc(v.id) + '">'
+                + '<span class="pick-mark" aria-hidden="true"></span>'
+                + '<span class="pick-main">'
+                + '<span class="pick-name-row">'
+                + '<span class="pick-name">' + highlightMatch(name, needle) + '</span>'
+                + (selected ? '<span class="pick-flag">已选</span>' : '')
+                + '</span>'
+                + (v.address
+                    ? '<span class="pick-addr" title="' + esc(v.address) + '">' + highlightMatch(v.address, needle) + '</span>'
+                    : '')
+                + (areas
+                    ? '<span class="pick-areas">可用区域：' + highlightMatch(areas, needle) + '</span>'
+                    : '')
+                + '</span></button>';
+        }).join('');
+    }
+    listEl.scrollTop = scrollTop;
+    renderVenueMeta(needle, list.length);
+    updateDetailTotal();
+}
+
+function renderVenueMeta(needle, matchCount) {
+    const badge = $('#dVenueBadge');
+    const hint = $('#dVenueHint');
+    const selected = $('#dVenueSelected');
+    const totalCount = detailVenues.length;
+    if (!totalCount) {
+        badge.hidden = true;
+        hint.textContent = '暂无可下单门店';
+    } else {
+        badge.hidden = false;
+        badge.textContent = needle
+            ? '匹配 ' + fmt.format(matchCount) + ' / ' + fmt.format(totalCount) + ' 家'
+            : '共 ' + fmt.format(totalCount) + ' 家';
+        hint.textContent = '点击门店卡片即可切换下单门店';
+    }
+    const venue = selectedVenue();
+    selected.textContent = venue ? '已选：' + venueName(venue) : '尚未选择门店';
+    selected.classList.toggle('is-empty', !venue);
+}
+
+function clearVenueFilter() {
+    $('#dVenueFilter').value = '';
+    renderVenueList();
+    $('#dVenueFilter').focus();
+}
+
+function updateDetailTotal() {
+    if (!detailRow || !$('#dOrderResult').hidden) return;
+    const pkg = currentPackage();
+    const qty = readQty();
+    $('#dTotal').textContent = fmtPrice(pkg.price * qty);
+    $('#dCalc').textContent = fmtPrice(pkg.price) + ' × ' + qty;
+    $('#dQtyMinus').disabled = qty <= 1;
+    $('#btnOrder').disabled = detailOrdering || !detailVenueId;
+}
+
+function renderDetailState() {
+    renderDetailHeader();
+    renderLiveInfo();
+    renderVenueList();
+}
+
+async function openDetail(packageId) {
+    detailTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    detailRow = null;
+    detailLive = null;
+    detailDbVenues = [];
+    detailVenues = [];
+    detailVenueId = '';
+    detailOrdering = false;
+    const requestId = ++detailRequestId;
+
+    $('#dName').textContent = '—';
+    $('#dId').textContent = packageId;
+    $('#dPrice').textContent = '—';
+    $('#dOrig').textContent = '';
+    $('#dType').textContent = '—';
+    $('#dShelf').textContent = '';
+    $('#dVenueCount').textContent = '—';
+    $('#dVenueFilter').value = '';
+    $('#dQty').value = '1';
+    $('#dCalc').textContent = '';
+    $('#dTotal').textContent = '—';
+    $('#dOrder').hidden = false;
+    $('#dOrderResult').hidden = true;
+    $('#dOrderResult').innerHTML = '';
+    $('#btnOrder').hidden = false;
+    $('#dVenues').innerHTML = '<div class="combo-empty">加载中…</div>';
+    $('#dVenueBadge').hidden = true;
+    $('#dVenueClear').hidden = true;
+    $('#dVenueHint').textContent = '加载中…';
+    $('#dVenueSelected').textContent = '尚未选择门店';
+    $('#dVenueSelected').classList.add('is-empty');
+    $('#detailMask').classList.add('show');
+    $('#btnDetailClose').focus({preventScroll: true});
+    setDetailWarn('正在加载套餐详情…', false);
+
+    try {
+        const record = await api('package-catalog/' + packageId);
+        if (requestId !== detailRequestId) return;
+        if (!record) throw new Error('套餐记录不存在');
+        detailRow = record;
+        detailDbVenues = (record.venueList || [])
+            .filter(v => v && v.venueId !== null && v.venueId !== undefined)
+            .map(v => ({
+                id: String(v.venueId),
+                name: v.venueName || ('门店 #' + v.venueId),
+                address: '',
+                areas: []
+            }));
+        detailVenues = detailDbVenues;
+        detailVenueId = detailVenues.length ? detailVenues[0].id : '';
+        renderDetailState();
+        setDetailWarn('正在获取实时门店与区域信息…', false);
+
+        try {
+            const live = await api('package/v2/detail/' + packageId);
+            if (requestId !== detailRequestId) return;
+            if (live) {
+                detailLive = live;
+                detailVenues = currentVenues();
+                if (!detailVenues.some(v => v.id === detailVenueId)) {
+                    detailVenueId = detailVenues.length ? detailVenues[0].id : '';
+                }
+                renderDetailState();
+                setDetailWarn(detailVenues.length ? '' : '该套餐暂无可下单门店。', !detailVenues.length);
+            } else {
+                setDetailWarn('实时详情暂无数据，当前展示数据库中的套餐信息。', false);
+            }
+        } catch (e) {
+            if (requestId !== detailRequestId) return;
+            const hint = /token/i.test(e.message) ? '请先在「用户设置」中绑定小程序 Token。' : '';
+            setDetailWarn('获取实时门店信息失败：' + e.message + '。' + hint + '当前展示数据库中的门店信息。', true);
+        }
+    } catch (e) {
+        if (requestId !== detailRequestId) return;
+        closeDetail();
+        toast('详情加载失败：' + e.message, false);
+    }
+}
+
+function closeDetail() {
+    detailRequestId++;
+    detailOrdering = false;
+    detailRow = null;
+    $('#detailMask').classList.remove('show');
+    if (detailTrigger && document.contains(detailTrigger)) {
+        detailTrigger.focus({preventScroll: true});
+    }
+    detailTrigger = null;
+}
+
+function showOrderResult(order, venue, qty) {
+    const pkg = currentPackage();
+    const payPrice = (order.payPrice !== null && order.payPrice !== undefined)
+        ? fmtPrice(order.payPrice)
+        : fmtPrice(pkg.price * qty);
+    const result = $('#dOrderResult');
+    result.hidden = false;
+    result.innerHTML = '<div class="order-ok-title">订单已创建</div>'
+        + '<div class="kv detail-kv detail-order-kv">'
+        + detailItem('订单号', order.orderNumber || order.orderId || order.id)
+        + detailItem('套餐', order.packageName || pkg.name)
+        + detailItem('门店', venue ? venue.name : '—')
+        + detailItem('数量', qty)
+        + detailItem('应付金额', payPrice)
+        + '</div>'
+        + '<p class="order-tip">订单已绑定当前账号。请打开微信「时不我待」小程序，在「我的订单」中完成支付。</p>';
+    $('#dOrder').hidden = true;
+    $('#btnOrder').hidden = true;
+    $('#dTotal').textContent = payPrice;
+    requestAnimationFrame(() => result.scrollIntoView({behavior: 'smooth', block: 'nearest'}));
+}
+
+async function submitOrder() {
+    if (!detailRow || detailOrdering) return;
+    const venue = selectedVenue();
+    if (!venue) {
+        toast('请选择一个可用门店', false);
+        return;
+    }
+    const pkg = currentPackage();
+    const qty = clampQty();
+    const totalPrice = pkg.price * qty;
+    const message = '套餐：' + pkg.name
+        + '\n门店：' + venue.name
+        + '\n数量：' + qty
+        + '\n应付：' + fmtPrice(totalPrice)
+        + '\n\n将使用当前登录账号绑定的小程序 Token 下单。';
+    if (typeof window.studyConfirm === 'function') {
+        const ok = await window.studyConfirm(message, {title: '确认下单', okText: '确认下单'});
+        if (!ok) return;
+    }
+
+    const body = {
+        packageId: Number(detailRow.packageId),
+        venueId: Number(detailVenueId),
+        purchaseNum: qty
+    };
+
+    detailOrdering = true;
+    const restore = setBusy($('#btnOrder'), '下单中…');
+    try {
+        const order = await api('order/v2/confirm', {method: 'POST', body});
+        if (!order) throw new Error('下单接口未返回订单信息');
+        showOrderResult(order, venue, qty);
+        toast('下单成功，请在小程序中完成支付');
+    } catch (e) {
+        toast('下单失败：' + e.message, false);
+    } finally {
+        detailOrdering = false;
+        restore();
+    }
+}
+
+/* ===== 快捷下单（使用列表上方筛选选中的门店） ===== */
+function rowByPackageId(packageId) {
+    return rowsById.get(String(packageId)) || null;
+}
+
+function renderQuickOrderResult(order, pkgName, venueName, qty, totalPrice) {
+    const payPrice = (order.payPrice !== null && order.payPrice !== undefined)
+        ? fmtPrice(order.payPrice)
+        : fmtPrice(totalPrice * qty);
+    $('#qoKv').innerHTML = detailItem('订单号', order.orderNumber || order.orderId || order.id)
+        + detailItem('套餐', order.packageName || pkgName)
+        + detailItem('门店', venueName)
+        + detailItem('数量', qty)
+        + detailItem('应付金额', payPrice);
+    $('#quickOrderMask').classList.add('show');
+}
+
+function closeQuickOrderResult() {
+    $('#quickOrderMask').classList.remove('show');
+}
+
+async function quickOrder(packageId, btn) {
+    const venue = venueSelected;
+    if (!venue) {
+        toast('请先在上方门店筛选框中选择下单门店', false);
+        return;
+    }
+    if (btn && btn.dataset.busy === '1') return;
+    const row = rowByPackageId(packageId) || {};
+    const pkgName = row.packageName || ('套餐 #' + packageId);
+    const price = Number(row.price);
+    const totalPrice = Number.isFinite(price) ? price : 0;
+    const qty = 1;
+    const message = '套餐：' + pkgName
+        + '\n门店：' + venue.name
+        + '\n数量：' + qty
+        + '\n应付：' + fmtPrice(totalPrice)
+        + '\n\n将使用当前登录账号绑定的小程序 Token 下单。';
+    if (typeof window.studyConfirm === 'function') {
+        const ok = await window.studyConfirm(message, {title: '快捷下单确认', okText: '确认下单'});
+        if (!ok) return;
+    }
+
+    const restore = setBusy(btn, '下单中…');
+    try {
+        const order = await api('order/v2/confirm', {
+            method: 'POST',
+            body: {packageId: Number(packageId), venueId: Number(venue.id), purchaseNum: qty}
+        });
+        if (!order) throw new Error('下单接口未返回订单信息');
+        renderQuickOrderResult(order, pkgName, venue.name, qty, totalPrice);
+        toast('下单成功，请在小程序中完成支付');
+    } catch (e) {
+        toast('下单失败：' + e.message, false);
+    } finally {
+        restore();
+    }
+}
+
+/* ===== 批量生成 ===== */
+function openBatch() {
+    $('#startPackageId').value = '';
+    $('#endPackageId').value = '';
+    $('#batchMask').classList.add('show');
+    setTimeout(() => $('#startPackageId').focus(), 60);
+}
+
+function closeBatch() {
+    $('#batchMask').classList.remove('show');
+}
+
+async function submitBatch() {
+    const startPackageId = Number($('#startPackageId').value);
+    const endPackageId = Number($('#endPackageId').value);
+    if (!Number.isInteger(startPackageId) || startPackageId < 1) return toast('请填写正确的起始套餐 ID', false);
+    if (!Number.isInteger(endPackageId) || endPackageId < 1) return toast('请填写正确的结束套餐 ID', false);
+    if (endPackageId < startPackageId) return toast('结束套餐 ID 不能小于起始套餐 ID', false);
+
+    const count = endPackageId - startPackageId + 1;
+    if (count > 200 && typeof window.studyConfirm === 'function') {
+        const ok = await window.studyConfirm(`本次将扫描 ${count} 个套餐 ID，任务在后台执行，确认继续？`, {
+            title: '批量生成确认',
+            okText: '继续生成'
+        });
+        if (!ok) return;
+    }
+
+    const btn = $('#btnBatchSubmit');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = '提交中…';
+    try {
+        await api('package-catalog/batch', {method: 'POST', body: {startPackageId, endPackageId}});
+        toast('任务已提交，正在后台生成');
+        closeBatch();
+        setTimeout(() => {
+            loadStats().catch(() => {
+            });
+            loadVenues().catch(() => {
+            });
+            loadList();
+        }, 2000);
+    } catch (e) {
+        toast('提交失败：' + e.message, false);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+    }
+}
+
+/* ===== 事件绑定 ===== */
+$('#btnSearch').addEventListener('click', applyFilters);
+$('#btnReset').addEventListener('click', reset);
+
+$('#fType').addEventListener('change', applyFilters);
+$('#fShelfStatus').addEventListener('change', () => {
+    loadStats().catch(e => toast('统计加载失败：' + e.message, false));
+    applyFilters();
+});
+
+$('#fPackageId').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') applyFilters();
+});
+
+$('#fPackageName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') applyFilters();
+});
+
+$('#pageSize').addEventListener('change', (e) => {
+    pageSize = Number(e.target.value);
+    pageIndex = 1;
+    loadList();
+});
+
+$('#btnPrev').addEventListener('click', () => goToPage(pageIndex - 1));
+$('#btnNext').addEventListener('click', () => goToPage(pageIndex + 1));
+
+$('#pageNums').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-page]');
+    if (btn) goToPage(Number(btn.dataset.page));
+});
+
+$('#pageJump').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const p = Number(e.target.value);
+    if (Number.isInteger(p)) goToPage(p);
+});
+
+$('#tbody').addEventListener('click', (e) => {
+    const quickBtn = e.target.closest('[data-quick-order]');
+    if (quickBtn) {
+        quickOrder(quickBtn.dataset.quickOrder, quickBtn);
+        return;
+    }
+    const detailBtn = e.target.closest('[data-detail]');
+    if (detailBtn) openDetail(detailBtn.dataset.detail);
+});
+
+$('#btnCloseDetail').addEventListener('click', closeDetail);
+$('#btnDetailClose').addEventListener('click', closeDetail);
+
+$('#detailMask').addEventListener('click', (e) => {
+    if (e.target === $('#detailMask')) closeDetail();
+});
+
+$('#btnQuickOrderDone').addEventListener('click', closeQuickOrderResult);
+$('#quickOrderMask').addEventListener('click', (e) => {
+    if (e.target === $('#quickOrderMask')) closeQuickOrderResult();
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if ($('#quickOrderMask').classList.contains('show')) {
+        if ($('.confirm-mask.show')) return;
+        closeQuickOrderResult();
+        return;
+    }
+    if ($('#detailMask').classList.contains('show')) {
+        if ($('.confirm-mask.show')) return;
+        closeDetail();
+        return;
+    }
+    if ($('#batchMask').classList.contains('show')) closeBatch();
+});
+
+$('#dVenueFilter').addEventListener('input', renderVenueList);
+$('#dVenueFilter').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && e.target.value) {
+        e.stopPropagation();
+        clearVenueFilter();
+    }
+});
+$('#dVenueClear').addEventListener('click', clearVenueFilter);
+
+$('#dLive').addEventListener('click', (e) => {
+    const btn = e.target.closest('.detail-more');
+    if (!btn) return;
+    const block = btn.closest('.detail-long');
+    if (!block) return;
+    const open = block.classList.toggle('is-open');
+    btn.textContent = open ? '收起' : '展开全部';
+});
+
+$('#dVenues').addEventListener('click', (e) => {
+    if (e.target.closest('[data-venue-clear]')) {
+        clearVenueFilter();
+        return;
+    }
+    const btn = e.target.closest('[data-venue-id]');
+    if (!btn) return;
+    if (btn.dataset.venueId !== detailVenueId) {
+        detailVenueId = btn.dataset.venueId;
+        renderVenueList();
+    }
+    const selected = $('#dVenues').querySelector('[data-venue-id="' + btn.dataset.venueId + '"]');
+    if (selected) selected.focus({preventScroll: true});
+});
+
+$('#dVenues').addEventListener('keydown', (e) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const options = Array.prototype.slice.call($('#dVenues').querySelectorAll('[data-venue-id]'));
+    if (!options.length) return;
+    const current = options.indexOf(document.activeElement);
+    let next = current;
+    if (e.key === 'Home') {
+        next = 0;
+    } else if (e.key === 'End') {
+        next = options.length - 1;
+    } else if (e.key === 'ArrowDown') {
+        next = current < 0 ? 0 : Math.min(options.length - 1, current + 1);
+    } else {
+        next = current < 0 ? options.length - 1 : Math.max(0, current - 1);
+    }
+    e.preventDefault();
+    options[next].focus();
+});
+
+const qtyInput = $('#dQty');
+qtyInput.addEventListener('input', updateDetailTotal);
+qtyInput.addEventListener('change', clampQty);
+qtyInput.addEventListener('blur', clampQty);
+qtyInput.addEventListener('focus', () => setTimeout(() => qtyInput.select(), 0));
+qtyInput.addEventListener('wheel', (e) => {
+    if (document.activeElement === qtyInput) e.preventDefault();
+}, {passive: false});
+
+$('#dQtyMinus').addEventListener('mousedown', e => e.preventDefault());
+$('#dQtyPlus').addEventListener('mousedown', e => e.preventDefault());
+$('#dQtyMinus').addEventListener('click', () => stepQty(-1));
+$('#dQtyPlus').addEventListener('click', () => stepQty(1));
+
+$('#btnOrder').addEventListener('click', submitOrder);
+
+$('#btnBatch').addEventListener('click', openBatch);
+$('#btnBatchCancel').addEventListener('click', closeBatch);
+$('#btnBatchSubmit').addEventListener('click', submitBatch);
+$('#batchMask').addEventListener('click', (e) => {
+    if (e.target === $('#batchMask')) closeBatch();
+});
+
+/* 页头日期水印 */
+(function initHero() {
+    const d = new Date();
+    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+    $('#heroDate').textContent = '套餐中心 · ' + d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + wd;
+    $('#heroWatermark').textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+})();
+
+StudyTokenGuard.ensure(() => {
+    initVenueCombo();
+    loadList();
+    Promise.all([loadStats(), loadVenues()]).catch((e) => {
+        toast('初始化数据加载失败：' + e.message, false);
+    });
+});

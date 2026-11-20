@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <base href="${base}/">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>自动预约</title>
+    <link rel="stylesheet" href="study/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/css/pages.css?v=20261222">
+    <link rel="stylesheet" href="study/css/auto-reserve.css?v=20261222">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<main class="wrap" id="main">
+    <header class="page-hero" data-enter>
+        <div class="hero-watermark" id="heroWatermark" aria-hidden="true">—</div>
+        <div class="hero-main">
+            <div class="hero-id">
+                <div class="eyebrow" id="heroDate">自动预约</div>
+                <h1 class="hero-title">自动预约</h1>
+                <p class="hero-sub">按门店、时段与星期自动抢座，可随时暂停或查看执行记录</p>
+                <div class="hero-tags">
+                    <span class="tag">定时执行</span>
+                    <span class="tag">可手动触发</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-actions">
+            <button class="btn" id="btnRefresh" type="button">刷新</button>
+            <button class="btn primary" id="btnNew" type="button">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                新建任务
+            </button>
+        </div>
+    </header>
+
+    <section class="kpis ledger page-kpis" aria-label="自动预约概览（随筛选变化）">
+        <div class="kpi">
+            <div class="k">当前结果</div>
+            <div class="v"><span id="kTaskTotal">—</span><span class="unit">个</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">其中启用</div>
+            <div class="v"><span id="kTaskOn">—</span><span class="unit">个</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">其中暂停</div>
+            <div class="v"><span id="kTaskOff">—</span><span class="unit">个</span></div>
+        </div>
+        <div class="kpi">
+            <div class="k">覆盖门店</div>
+            <div class="v"><span id="kTaskVenues">—</span><span class="unit">家</span></div>
+        </div>
+    </section>
+
+    <div class="toolbar">
+        <select id="fVenue">
+            <option value="">全部门店</option>
+        </select>
+        <select id="fStatus">
+            <option value="">全部状态</option>
+            <option value="1">启用</option>
+            <option value="0">暂停</option>
+        </select>
+        <span class="muted">上方统计随筛选变化</span>
+        <span class="spacer"></span>
+        <button class="btn danger" id="btnBatchDel" type="button" disabled>批量删除</button>
+    </div>
+
+    <section class="card page-card">
+        <div class="hd">
+            <h2>任务列表</h2>
+            <span class="muted" id="taskCount"></span>
+            <span class="spacer"></span>
+            <span class="muted">勾选任务后可批量删除</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" aria-label="自动预约任务">
+                <thead>
+                <tr>
+                    <th class="col-check"><input type="checkbox" id="checkAll" aria-label="全选任务"></th>
+                    <th>门店</th>
+                    <th>区域 / 座位</th>
+                    <th>时段</th>
+                    <th>星期</th>
+                    <th>状态</th>
+                    <th>最近可约日</th>
+                    <th>创建时间</th>
+                    <th class="col-actions">操作</th>
+                </tr>
+                </thead>
+                <tbody id="tbody">
+                <tr>
+                    <td class="empty" colspan="9">加载中…</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<!-- 新建/编辑弹窗 -->
+<div class="mask" id="mask">
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h3 id="modalTitle">新建任务</h3>
+        <div class="body">
+            <input type="hidden" id="taskId">
+            <div class="field">
+                <label>门店 <span class="req">*</span></label>
+                <select id="venueId" class="w-full">
+                    <option value="">请选择门店</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>偏好区域<span class="hint">选择门店后可下拉该门店的区域</span></label>
+                <select id="areaId" class="w-full">
+                    <option value="0">不限</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>偏好座位<span class="hint">按所选区域联动，不选区域则展示该门店全部座位</span></label>
+                <select id="seatId" class="w-full">
+                    <option value="0">不限</option>
+                </select>
+            </div>
+            <div class="grid2">
+                <div class="field">
+                    <label>开始时间 <span class="req">*</span></label>
+                    <input type="time" id="reserveStartTime" step="60" class="w-full">
+                </div>
+                <div class="field">
+                    <label>结束时间 <span class="req">*</span></label>
+                    <input type="time" id="reserveEndTime" step="60" class="w-full">
+                </div>
+            </div>
+            <div class="field">
+                <label>执行星期 <span class="req">*</span></label>
+                <div class="weeks" id="weeks"></div>
+            </div>
+        </div>
+        <div class="foot">
+            <button class="btn" id="btnCancel">取消</button>
+            <button class="btn primary" id="btnSubmit">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 执行记录抽屉 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="执行记录">
+    <div class="head">
+        <h3>执行记录</h3>
+        <span class="spacer"></span>
+        <select id="recStatus">
+            <option value="">全部状态</option>
+            <option value="1">成功</option>
+            <option value="0">跳过</option>
+            <option value="2">失败</option>
+        </select>
+        <input type="date" id="recDate">
+        <span class="muted" id="recTotalText">共 0 条</span>
+        <button class="btn" id="btnCloseDrawer">关闭</button>
+    </div>
+    <div class="list">
+        <table>
+            <thead>
+            <tr>
+                <th>触发</th>
+                <th>目标日期</th>
+                <th>状态</th>
+                <th>座位</th>
+                <th>时段</th>
+                <th>说明</th>
+                <th>时间</th>
+            </tr>
+            </thead>
+            <tbody id="recBody">
+            <tr>
+                <td class="empty" colspan="7">加载中…</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="pager drawer-pager">
+        <div class="pager-info">
+            <span id="recPageInfo">第 <b>1</b> / <b>1</b> 页</span>
+        </div>
+        <nav class="pager-nav" aria-label="执行记录分页">
+            <button class="page-btn page-arrow" id="recBtnPrev" type="button">上一页</button>
+            <span class="page-nums" id="recPageNums"></span>
+            <button class="page-btn page-arrow" id="recBtnNext" type="button">下一页</button>
+        </nav>
+        <div class="pager-tools">
+            <label class="pager-size">每页
+                <select id="recPageSize">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+            </label>
+            <label class="pager-jump">跳至
+                <input type="number" id="recPageJump" min="1" inputmode="numeric" aria-label="跳转页码">
+                页
+            </label>
+        </div>
+    </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="study/js/study-confirm.js"></script>
+<script src="study/js/study-token-guard.js?v=20261204"></script>
+<script src="study/js/study-common.js?v=20261204b"></script>
+<script src="study/js/auto-reserve.js?v=20261204c"></script>
+</body>
+</html>

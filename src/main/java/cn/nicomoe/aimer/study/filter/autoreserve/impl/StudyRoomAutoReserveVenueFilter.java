@@ -7,17 +7,19 @@ import cn.nicomoe.aimer.study.filter.autoreserve.StudyRoomAutoReserveFilter;
 import cn.nicomoe.aimer.study.model.context.StudyRoomAutoReserveContext;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueClientRespDTO;
-import cn.nicomoe.aimer.study.service.client.StudyRoomVenueService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomVenueV2Service;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 查门店详情并校验是否可预约，结果写入执行上下文。 */
+/**
+ * 查门店详情并校验是否可预约，结果写入执行上下文。
+ */
 @Component
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveVenueFilter implements StudyRoomAutoReserveFilter {
 
-    private final StudyRoomVenueService venueService;
+    private final StudyRoomVenueV2Service venueV2Service;
 
     @Override
     public int getOrder() {
@@ -27,7 +29,7 @@ public class StudyRoomAutoReserveVenueFilter implements StudyRoomAutoReserveFilt
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoReserveContext context) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
-        StudyRoomVenueClientRespDTO venueClientRespDTO = venueService.reserveVenueDetail(taskInfoDTO.getVenueId(), taskInfoDTO.getUserId());
+        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2Service.reserveVenueDetail(taskInfoDTO.getVenueId(), taskInfoDTO.getUserId());
         CheckUtils.throwIfNull(venueClientRespDTO, "门店数据返回为空");
         context.setVenueClientRespDTO(venueClientRespDTO);
         if (!StudyRoomReserveStatusEnum.isCanReserve(venueClientRespDTO.getVenueReserveState())) {

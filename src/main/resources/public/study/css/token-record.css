@@ -1,0 +1,17 @@
+/* 凭证管理页面局部样式 */
+
+/* 操作列固定宽度，避免长按钮把表格撑开 */
+.data-table .col-actions {
+    width: 220px;
+}
+
+/* 凭证详情里的信息网格在窄抽屉里更紧凑 */
+.drawer .info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+    .drawer .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

@@ -10,7 +10,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveClientRespDTO;
 import cn.nicomoe.aimer.study.model.event.StudyRoomBarkNotifyEvent;
 import cn.nicomoe.aimer.study.service.autosign.StudyRoomAutoSignExecutorService;
-import cn.nicomoe.aimer.study.service.client.StudyRoomSignService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomSignV2Service;
 import cn.nicomoe.aimer.util.GsonUtils;
 import cn.nicomoe.aimer.util.RedisLockUtils;
 import lombok.RequiredArgsConstructor;
@@ -23,13 +23,13 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class StudyRoomAutoSignExecutorServiceImpl implements StudyRoomAutoSignExecutorService {
 
-    private final StudyRoomSignService signService;
+    private final StudyRoomSignV2Service signV2Service;
     private final StudyRoomAutoSignFilterChain filterChain;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public void execute(Long userId) {
-        String lockKey = StudyRoomCacheConstants.AUTO_SIGN_EXECUTE_LOCK + userId;
+        String lockKey = StudyRoomCacheConstants.Lock.AUTO_SIGN_EXECUTE + userId;
         if (!RedisLockUtils.Locks.tryLock(lockKey)) {
             log.error("自动签到正在执行中，加锁失败，忽略，userId={}", userId);
             return;
@@ -52,9 +52,8 @@ public class StudyRoomAutoSignExecutorServiceImpl implements StudyRoomAutoSignEx
             reqDTO.setVenueId(reserveRespDTO.getVenueId());
             reqDTO.setSignInUserPackageId(userPackageRespDTO.getSignInUserPackageId());
             reqDTO.setSignAnotherFlag(0);
-            signService.studySeatList(reqDTO, userId);
-            String successBody = StrUtil.format("门店：{}\n座位：{}", reserveRespDTO.getVenueName(), reserveRespDTO.getSeatNumber());
-            eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签到成功", successBody));
+            signV2Service.studySeatList(reqDTO, userId);
+            eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签到成功", StrUtil.format("门店：{}\n座位：{}", reserveRespDTO.getVenueName(), reserveRespDTO.getSeatNumber())));
         } catch (Exception e) {
             log.error("自动签到执行失败，userId={}，context={}", userId, GsonUtils.toJson(context), e);
             eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签到失败", e.getMessage()));

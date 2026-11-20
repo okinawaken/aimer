@@ -10,7 +10,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomSignOutClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueClientRespDTO;
 import cn.nicomoe.aimer.study.model.event.StudyRoomBarkNotifyEvent;
 import cn.nicomoe.aimer.study.service.autosignout.StudyRoomAutoSignOutExecutorService;
-import cn.nicomoe.aimer.study.service.client.StudyRoomSignService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomSignV2Service;
 import cn.nicomoe.aimer.util.GsonUtils;
 import cn.nicomoe.aimer.util.RedisLockUtils;
 import lombok.RequiredArgsConstructor;
@@ -18,19 +18,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
-/** 按过滤器链给出的会话逐条签退；单条失败不影响其余记录。 */
+/**
+ * 按过滤器链给出的会话逐条签退；单条失败不影响其余记录。
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class StudyRoomAutoSignOutExecutorServiceImpl implements StudyRoomAutoSignOutExecutorService {
 
-    private final StudyRoomSignService signService;
+    private final StudyRoomSignV2Service signV2Service;
     private final StudyRoomAutoSignOutFilterChain filterChain;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public void execute(Long userId) {
-        String lockKey = StudyRoomCacheConstants.AUTO_SIGN_OUT_EXECUTE_LOCK + userId;
+        String lockKey = StudyRoomCacheConstants.Lock.AUTO_SIGN_OUT_EXECUTE + userId;
         if (!RedisLockUtils.Locks.tryLock(lockKey)) {
             log.error("自动签退正在执行中，加锁失败，忽略，userId={}", userId);
             return;
@@ -54,9 +56,8 @@ public class StudyRoomAutoSignOutExecutorServiceImpl implements StudyRoomAutoSig
             reqDTO.setCurrentLat(venueClientRespDTO.getVenueLat());
             reqDTO.setSettleUserPackageId(indexClientRespDTO.getSignInUserPackage().getSignInUserPackageId());
             reqDTO.setUserSignId(indexClientRespDTO.getUserSignId());
-            signService.studySignOut(reqDTO, userId);
-            String successBody = StrUtil.format("门店：{}", venueClientRespDTO.getVenueName());
-            eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签退成功", successBody));
+            signV2Service.studySignOut(reqDTO, userId);
+            eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签退成功", StrUtil.format("门店：{}", venueClientRespDTO.getVenueName())));
         } catch (Exception e) {
             log.error("自动签退执行失败，userId={}，context={}", userId, GsonUtils.toJson(context), e);
             eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签退失败", e.getMessage()));

@@ -9,17 +9,19 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueClientRespDTO;
-import cn.nicomoe.aimer.study.service.client.StudyRoomSignService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomSignV2Service;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 按待签到预约的门店查签到首页，取 {@code signInUserPackage.signInUserPackageId} 作为扣费套餐。 */
+/**
+ * 按待签到预约的门店查签到首页，取 {@code signInUserPackage.signInUserPackageId} 作为扣费套餐。
+ */
 @Component
 @RequiredArgsConstructor
 public class StudyRoomAutoSignPackageFilter implements StudyRoomAutoSignFilter {
 
-    private final StudyRoomSignService signService;
+    private final StudyRoomSignV2Service signV2Service;
 
     @Override
     public int getOrder() {
@@ -35,7 +37,7 @@ public class StudyRoomAutoSignPackageFilter implements StudyRoomAutoSignFilter {
         form.setCurrentLng(venueClientRespDTO.getVenueLng());
         form.setCurrentLat(venueClientRespDTO.getVenueLat());
         form.setVenueId(reserveClientRespDTO.getVenueId());
-        StudyRoomIndexClientRespDTO indexClientRespDTO = signService.studyIndex(form, context.getUserId());
+        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2Service.studyIndex(form, context.getUserId());
         CheckUtils.throwIfNull(indexClientRespDTO, "签到首页返回为空");
 
         StudyRoomUserPackageClientRespDTO userPackageClientRespDTO = indexClientRespDTO.getSignInUserPackage();

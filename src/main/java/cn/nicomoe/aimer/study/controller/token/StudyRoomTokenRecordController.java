@@ -1,0 +1,79 @@
+package cn.nicomoe.aimer.study.controller.token;
+
+import cn.nicomoe.aimer.model.dto.PageResultDTO;
+import cn.nicomoe.aimer.model.vo.PageResultVO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
+import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomTokenRecordInfoVO;
+import cn.nicomoe.aimer.study.service.token.StudyRoomTokenRecordService;
+import cn.nicomoe.aimer.util.MapstructUtils;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import xyz.erupt.core.annotation.EruptRouter;
+import xyz.erupt.core.constant.EruptRestPath;
+import xyz.erupt.core.view.Page;
+import xyz.erupt.core.view.R;
+import xyz.erupt.upms.service.EruptUserService;
+
+/**
+ * 自习室 Token 记录 API：分页查询、详情与一次性批量生成。
+ */
+@Validated
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(value = EruptRestPath.ERUPT_API + "/study/token/record")
+public class StudyRoomTokenRecordController {
+
+    private final StudyRoomTokenRecordService tokenRecordService;
+    private final EruptUserService eruptUserService;
+
+    /**
+     * 分页查询 Token 记录：按 ID 倒序，{@code pageIndex} 为页码（从 1 开始），支持跳转任意页。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping
+    public R<PageResultVO<StudyRoomTokenRecordInfoVO>> page(Page page, StudyRoomTokenRecordQuery query) {
+        PageResultDTO<StudyRoomTokenRecordInfoDTO> recordPage = tokenRecordService.page(page, query);
+        return R.ok(recordPage.toVO(StudyRoomTokenRecordInfoVO.class));
+    }
+
+    /**
+     * 查询 Token 记录详情。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/{id}")
+    public R<StudyRoomTokenRecordInfoVO> get(@PathVariable(value = "id") Long id) {
+        StudyRoomTokenRecordInfoDTO recordInfoDTO = tokenRecordService.get(id);
+        StudyRoomTokenRecordInfoVO recordInfoVO = MapstructUtils.convert(recordInfoDTO, StudyRoomTokenRecordInfoVO.class);
+        return R.ok(recordInfoVO);
+    }
+
+    /**
+     * 批量生成 Token 记录（一次性任务）：提交后异步为区间内每个用户生成 Token 并保存用户数据。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @PostMapping(value = "/batch")
+    public R<Void> batch(@Valid @RequestBody StudyRoomTokenRecordBatchReqDTO req) {
+        tokenRecordService.batchGenerate(req);
+        return R.ok();
+    }
+
+    /**
+     * 选用指定 Token 作为 bindMobile 接口的返回数据，并同步更新当前登录用户绑定的 Token。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @PostMapping(value = "/{id}/use-bind-mobile")
+    public R<Void> applyBindMobileToken(@PathVariable(value = "id") Long id) {
+        Long currentUid = eruptUserService.getCurrentUid();
+        tokenRecordService.applyBindMobileToken(id, currentUid);
+        return R.ok();
+    }
+}

@@ -27,17 +27,13 @@ public class StudyRoomBarkNotifyServiceImpl implements StudyRoomBarkNotifyServic
     @Override
     public void send(Long userId, String title, String body) {
         StudyRoomUserConfigDTO configDTO = settingService.get(userId);
-        String barkUrl = Optional.ofNullable(configDTO).map(StudyRoomUserConfigDTO::getConfig)
-                .map(StudyRoomUserConfigBO::getBarkUrl)
-                .orElse(null);
-        if (StrUtil.isEmpty(barkUrl)) {
-            return;
+        String barkUrl = Optional.ofNullable(configDTO).map(StudyRoomUserConfigDTO::getConfig).map(StudyRoomUserConfigBO::getBarkUrl).orElse(null);
+        if (StrUtil.isNotEmpty(barkUrl)) {
+            BarkPushReqDTO payload = new BarkPushReqDTO();
+            payload.setTitle(title);
+            payload.setBody(body);
+            payload.setGroup(DEFAULT_GROUP);
+            barkService.push(barkUrl, payload);
         }
-
-        BarkPushReqDTO payload = new BarkPushReqDTO();
-        payload.setTitle(title);
-        payload.setBody(body);
-        payload.setGroup(DEFAULT_GROUP);
-        this.barkService.push(barkUrl, payload);
     }
 }

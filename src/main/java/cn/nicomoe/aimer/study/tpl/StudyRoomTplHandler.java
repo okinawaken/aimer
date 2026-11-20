@@ -9,32 +9,58 @@ import xyz.erupt.tpl.annotation.TplAction;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 自习室自定义页面处理器（Native 引擎）。 引擎只输出静态 HTML 并替换 {@code ${base}}，页面数据由前端 fetch {@code /erupt-api/study/**} 获取； 方法上的 {@code @TplAction} 只为登记路由与权限键，返回值不被消费。 */
+/**
+ * 自习室自定义页面处理器（Native 引擎）。 引擎只输出静态 HTML 并替换 {@code ${base}}，页面数据由前端 fetch {@code /erupt-api/study/**} 获取； 方法上的 {@code @TplAction} 只为登记路由与权限键，返回值不被消费。
+ */
 @Component
 @EruptTpl(engine = Tpl.Engine.Native)
 public class StudyRoomTplHandler {
 
-    /** 运营看板。 返回：空模型（Native 不使用） */
-    @TplAction(value = StudyRoomTplConstants.DASHBOARD, path = "/tpl/study/dashboard.html")
+    /**
+     * 运营看板。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.DASHBOARD, path = "/public/study/html/dashboard.html")
     public Map<String, Object> dashboard() {
         return new HashMap<>();
     }
 
-    /** 自动预约任务管理。 返回：空模型（Native 不使用） */
-    @TplAction(value = StudyRoomTplConstants.AUTO_RESERVE, path = "/tpl/study/auto-reserve.html")
+    /**
+     * 自动预约任务管理。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.AUTO_RESERVE, path = "/public/study/html/auto-reserve.html")
     public Map<String, Object> autoReserve() {
         return new HashMap<>();
     }
 
-    /** 用户设置。 返回：空模型（Native 不使用） */
-    @TplAction(value = StudyRoomTplConstants.USER_SETTING, path = "/tpl/study/user-setting.html")
-    public Map<String, Object> userSetting() {
+    /**
+     * 签到签退。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.SIGN, path = "/public/study/html/sign.html")
+    public Map<String, Object> sign() {
         return new HashMap<>();
     }
 
-    /** 签到签退。 返回：空模型（Native 不使用） */
-    @TplAction(value = StudyRoomTplConstants.SIGN, path = "/tpl/study/sign.html")
-    public Map<String, Object> sign() {
+    /**
+     * 套餐库（套餐中心）。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.PACKAGE_CATALOG, path = "/public/study/html/package-catalog.html")
+    public Map<String, Object> packageCatalog() {
+        return new HashMap<>();
+    }
+
+    /**
+     * 凭证管理。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.TOKEN_RECORD, path = "/public/study/html/token-record.html")
+    public Map<String, Object> tokenRecord() {
+        return new HashMap<>();
+    }
+
+    /**
+     * 用户设置。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.USER_SETTING, path = "/public/study/html/user-setting.html")
+    public Map<String, Object> userSetting() {
         return new HashMap<>();
     }
 }
