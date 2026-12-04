@@ -31,7 +31,7 @@ public interface StudyRoomVenueClient extends StudyRoomBaseClient {
      * 门店详情
      */
     @Get(url = "/mp/reserve/venue/detail")
-    StudyRoomClientResult<StudyRoomVenueClientRespDTO> reserveVenueDetail(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomVenueClientRespDTO> reserveVenueDetail(@Query(value = "venueId") Long venueId);
 
     /**
      * 预约首页（banner + 门店列表 + 区域筛选），channelBili 为渠道标识。

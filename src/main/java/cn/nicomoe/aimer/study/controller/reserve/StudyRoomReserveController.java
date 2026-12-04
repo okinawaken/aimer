@@ -93,7 +93,7 @@ public class StudyRoomReserveController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/v2/date/select")
-    public R<StudyRoomReserveDateVO> reserveDateList(@RequestParam(value = "venueId") Integer venueId) {
+    public R<StudyRoomReserveDateVO> reserveDateList(@RequestParam(value = "venueId") Long venueId) {
         StudyRoomReserveDateClientRespDTO reserveDateDTO = reserveService.reserveDateList(venueId);
         StudyRoomReserveDateVO reserveDateVO = MapstructUtils.convert(reserveDateDTO, StudyRoomReserveDateVO.class);
         return R.ok(reserveDateVO);
@@ -115,7 +115,7 @@ public class StudyRoomReserveController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/seat/options")
-    public R<List<StudyRoomSeatOptionVO>> seatOptions(@RequestParam(value = "venueId") Integer venueId) {
+    public R<List<StudyRoomSeatOptionVO>> seatOptions(@RequestParam(value = "venueId") Long venueId) {
         List<StudyRoomSeatOptionDTO> seatOptionListDTO = reserveService.listSeatOptions(venueId);
         List<StudyRoomSeatOptionVO> seatOptionListVO = MapstructUtils.convert(seatOptionListDTO, StudyRoomSeatOptionVO.class);
         return R.ok(seatOptionListVO);

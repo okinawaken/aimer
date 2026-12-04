@@ -1,5 +1,7 @@
 package cn.nicomoe.aimer.study.controller.autoreserve;
 
+import cn.nicomoe.aimer.model.dto.PageResultDTO;
+import cn.nicomoe.aimer.model.vo.PageResultVO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskReqDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomAutoReserveTaskQuery;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
+import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.R;
 import xyz.erupt.upms.service.EruptUserService;
 
@@ -34,15 +37,14 @@ public class StudyRoomAutoReserveTaskController {
     private final EruptUserService eruptUserService;
 
     /**
-     * 查询任务列表。
+     * 分页查询任务列表。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping
-    public R<List<StudyRoomAutoReserveTaskInfoVO>> list(StudyRoomAutoReserveTaskQuery query) {
+    public R<PageResultVO<StudyRoomAutoReserveTaskInfoVO>> page(Page page, StudyRoomAutoReserveTaskQuery query) {
         Long currentUid = eruptUserService.getCurrentUid();
-        List<StudyRoomAutoReserveTaskInfoDTO> taskInfoListDTO = taskService.list(currentUid, query);
-        List<StudyRoomAutoReserveTaskInfoVO> taskInfoListVO = MapstructUtils.convert(taskInfoListDTO, StudyRoomAutoReserveTaskInfoVO.class);
-        return R.ok(taskInfoListVO);
+        PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> taskPage = taskService.page(page, currentUid, query);
+        return R.ok(taskPage.toVO(StudyRoomAutoReserveTaskInfoVO.class));
     }
 
     /**

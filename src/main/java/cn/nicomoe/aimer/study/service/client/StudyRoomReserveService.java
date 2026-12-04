@@ -26,7 +26,7 @@ public interface StudyRoomReserveService {
     /**
      * 可预约日期列表。
      */
-    StudyRoomReserveDateClientRespDTO reserveDateList(Integer venueId);
+    StudyRoomReserveDateClientRespDTO reserveDateList(Long venueId);
 
     /**
      * 座位图（v2）。
@@ -36,7 +36,7 @@ public interface StudyRoomReserveService {
     /**
      * 查询指定门店的区域 / 座位下拉选项，由今日座位图展平而来。
      */
-    List<StudyRoomSeatOptionDTO> listSeatOptions(Integer venueId);
+    List<StudyRoomSeatOptionDTO> listSeatOptions(Long venueId);
 
     /**
      * 提交预约（v2）。

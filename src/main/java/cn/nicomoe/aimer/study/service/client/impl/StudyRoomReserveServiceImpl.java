@@ -37,7 +37,7 @@ public class StudyRoomReserveServiceImpl implements StudyRoomReserveService {
     }
 
     @Override
-    public StudyRoomReserveDateClientRespDTO reserveDateList(Integer venueId) {
+    public StudyRoomReserveDateClientRespDTO reserveDateList(Long venueId) {
         return reserveClient.reserveDateList(venueId).getData();
     }
 
@@ -47,7 +47,7 @@ public class StudyRoomReserveServiceImpl implements StudyRoomReserveService {
     }
 
     @Override
-    public List<StudyRoomSeatOptionDTO> listSeatOptions(Integer venueId) {
+    public List<StudyRoomSeatOptionDTO> listSeatOptions(Long venueId) {
         StudyRoomSeatQueryClientReqDTO seatQuery = new StudyRoomSeatQueryClientReqDTO();
         seatQuery.setVenueId(venueId);
         seatQuery.setReserveDateStr(LocalDate.now());

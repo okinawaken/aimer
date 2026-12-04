@@ -16,7 +16,7 @@ public class StudyRoomBuyV2PackageConfirmClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 当前经度

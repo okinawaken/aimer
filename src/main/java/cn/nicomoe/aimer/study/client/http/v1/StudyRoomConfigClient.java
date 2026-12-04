@@ -22,6 +22,6 @@ public interface StudyRoomConfigClient extends StudyRoomBaseClient {
      * 公告栏。小程序传 {@code venueId=0} 表示不区分门店
      */
     @Get(url = "/mp/notice/board/info")
-    StudyRoomClientResult<StudyRoomNoticeClientRespDTO> noticeBoard(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomNoticeClientRespDTO> noticeBoard(@Query(value = "venueId") Long venueId);
 
 }

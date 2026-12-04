@@ -8,5 +8,5 @@ public interface StudyRoomUserSettingRepository extends JpaRepository<StudyRoomU
     /**
      * 按用户 ID 查询配置。 返回：用户配置，不存在时返回 {@code null}
      */
-    StudyRoomUserSettingDO findFirstByUserId(Long userId);
+    StudyRoomUserSettingDO findByUserId(Long userId);
 }

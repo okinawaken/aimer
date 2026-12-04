@@ -9,6 +9,15 @@ function weekText(arr) {
 /* ===== 页面逻辑 ===== */
 let venueList = [];
 let seatOptions = [];
+
+/* 任务列表分页状态 */
+const DEFAULT_PAGE_SIZE = 10;
+
+let pageIndex = 1;
+/* 显式重置，避免浏览器恢复上次选择的每页条数 */
+$('#pageSize').value = String(DEFAULT_PAGE_SIZE);
+let pageSize = DEFAULT_PAGE_SIZE;
+let total = 0;
 let rows = [];
 
 function initWeeks() {
@@ -72,31 +81,39 @@ async function loadTasks() {
     const tbody = $('#tbody');
     tbody.innerHTML = '<tr><td class="empty" colspan="9">加载中…</td></tr>';
     try {
-        rows = await api('auto-reserve/task', {
+        const data = await api('auto-reserve/task', {
             query: {
+                pageIndex,
+                pageSize,
                 venueId: $('#fVenue').value,
                 enableStatus: $('#fStatus').value
             }
-        }) || [];
+        });
+        rows = (data && data.rows) || [];
+        total = (data && data.total) || 0;
+        /* 筛选或删除后当前页超出范围时回到最后一页重新加载 */
+        const pages = Math.max(1, Math.ceil(total / pageSize));
+        if (pageIndex > pages) {
+            pageIndex = pages;
+            return loadTasks();
+        }
         renderTasks();
     } catch (e) {
+        rows = [];
+        total = 0;
         tbody.innerHTML = `<tr><td class="empty" colspan="9">加载失败：${esc(e.message)}</td></tr>`;
     }
+    renderPager();
 }
 
 function renderTasks() {
     const tbody = $('#tbody');
     /* 列表重绘后行勾选全部丢失，同步复位全选框，避免出现“全选已勾但实际未选中”的假状态 */
     $('#checkAll').checked = false;
-    const on = rows.filter(t => t.enableStatus === 1).length;
-    const venues = new Set(rows.map(t => t.venueName).filter(Boolean));
-    $('#kTaskTotal').textContent = rows.length;
-    $('#kTaskOn').textContent = on;
-    $('#kTaskOff').textContent = rows.length - on;
-    $('#kTaskVenues').textContent = venues.size;
-    $('#taskCount').textContent = rows.length ? `${rows.length} 个` : '';
+    $('#taskCount').textContent = total ? `${total} 个` : '';
     if (!rows.length) {
         tbody.innerHTML = '<tr><td class="empty" colspan="9">暂无任务</td></tr>';
+        syncBatchBtn();
         return;
     }
     tbody.innerHTML = rows.map(t => {
@@ -109,7 +126,7 @@ function renderTasks() {
         const seat = seatParts.length ? seatParts.join(' / ') : '—';
         const time = `${dash(t.reserveStartTime)} - ${dash(t.reserveEndTime)}`;
         return `<tr>
-  <td data-label="选择"><span class="td-val"><input type="checkbox" class="rowCheck" value="${t.id}" aria-label="选择 ${esc(t.venueName)} 的任务"></span></td>
+  <td data-label="选择"><span class="td-val"><label class="check-hit"><input type="checkbox" class="rowCheck" value="${t.id}" aria-label="选择 ${esc(t.venueName)} 的任务"></label></span></td>
   <td data-label="门店"><span class="td-val">${esc(t.venueName)}</span></td>
   <td data-label="区域 / 座位"><span class="td-val">${seat}</span></td>
   <td data-label="时段"><span class="td-val">${esc(time)}</span></td>
@@ -129,6 +146,58 @@ function renderTasks() {
 </tr>`;
     }).join('');
     syncBatchBtn();
+}
+
+/* ---- 任务列表分页 ---- */
+/* 页码序列：总页数少时全展示，多时保留首尾并在当前页附近展开 */
+function pageItems(current, pages) {
+    if (pages <= 7) {
+        return Array.from({length: pages}, (_, i) => i + 1);
+    }
+    if (current <= 4) {
+        return [1, 2, 3, 4, 5, '…', pages];
+    }
+    if (current >= pages - 3) {
+        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
+    }
+    return [1, '…', current - 1, current, current + 1, '…', pages];
+}
+
+function renderPager() {
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    if (pageIndex > pages) pageIndex = pages;
+    if (pageIndex < 1) pageIndex = 1;
+    $('#kTotal').textContent = total;
+    $('#kPages').textContent = pages;
+    $('#kPage').textContent = pageIndex;
+    $('#kPageSize').textContent = pageSize;
+    $('#pageInfo').innerHTML = `第 <b>${pageIndex}</b> / <b>${pages}</b> 页`;
+    $('#btnPrev').disabled = pageIndex <= 1;
+    $('#btnNext').disabled = pageIndex >= pages;
+    $('#pageNums').innerHTML = pageItems(pageIndex, pages).map(p => {
+        if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
+        const current = p === pageIndex;
+        return `<button type="button" class="page-btn page-num${current ? ' is-current' : ''}"`
+            + ` data-page="${p}" aria-label="第 ${p} 页"${current ? ' aria-current="page"' : ''}>${p}</button>`;
+    }).join('');
+    const jump = $('#pageJump');
+    jump.value = '';
+    jump.max = String(pages);
+}
+
+function goToPage(p) {
+    if (!Number.isInteger(p)) return;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const target = Math.min(Math.max(1, p), pages);
+    if (target === pageIndex) return;
+    pageIndex = target;
+    loadTasks();
+}
+
+/* 筛选条件变化后回到第一页 */
+function searchTasks() {
+    pageIndex = 1;
+    loadTasks();
 }
 
 function selectedIds() {
@@ -306,20 +375,6 @@ function renderRecords() {
     }).join('');
 }
 
-/* 页码序列：总页数少时全展示，多时保留首尾并在当前页附近展开 */
-function recPageItems(current, pages) {
-    if (pages <= 7) {
-        return Array.from({length: pages}, (_, i) => i + 1);
-    }
-    if (current <= 4) {
-        return [1, 2, 3, 4, 5, '…', pages];
-    }
-    if (current >= pages - 3) {
-        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
-    }
-    return [1, '…', current - 1, current, current + 1, '…', pages];
-}
-
 function renderRecPager() {
     const pages = Math.max(1, Math.ceil(recTotal / recPageSize));
     if (recPageIndex > pages) recPageIndex = pages;
@@ -328,7 +383,7 @@ function renderRecPager() {
     $('#recPageInfo').innerHTML = `第 <b>${recPageIndex}</b> / <b>${pages}</b> 页`;
     $('#recBtnPrev').disabled = recPageIndex <= 1;
     $('#recBtnNext').disabled = recPageIndex >= pages;
-    $('#recPageNums').innerHTML = recPageItems(recPageIndex, pages).map(p => {
+    $('#recPageNums').innerHTML = pageItems(recPageIndex, pages).map(p => {
         if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
         const current = p === recPageIndex;
         return `<button type="button" class="page-btn page-num${current ? ' is-current' : ''}"`
@@ -362,8 +417,24 @@ function searchRecords() {
 })();
 initWeeks();
 $('#btnRefresh').addEventListener('click', loadTasks);
-$('#fVenue').addEventListener('change', loadTasks);
-$('#fStatus').addEventListener('change', loadTasks);
+$('#fVenue').addEventListener('change', searchTasks);
+$('#fStatus').addEventListener('change', searchTasks);
+$('#pageSize').addEventListener('change', () => {
+    pageSize = Number($('#pageSize').value) || DEFAULT_PAGE_SIZE;
+    pageIndex = 1;
+    loadTasks();
+});
+$('#btnPrev').addEventListener('click', () => goToPage(pageIndex - 1));
+$('#btnNext').addEventListener('click', () => goToPage(pageIndex + 1));
+$('#pageNums').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-page]');
+    if (btn) goToPage(Number(btn.dataset.page));
+});
+$('#pageJump').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const p = Number($('#pageJump').value);
+    if (Number.isInteger(p) && p >= 1) goToPage(p);
+});
 $('#btnNew').addEventListener('click', () => openModal(null));
 $('#venueId').addEventListener('change', () => loadSeatOptions($('#venueId').value));
 $('#areaId').addEventListener('change', () => renderSeatOptions(0));

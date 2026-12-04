@@ -41,7 +41,7 @@ public class StudyRoomPackageServiceImpl implements StudyRoomPackageService {
     }
 
     @Override
-    public StudyRoomBuyV2PackageLabelClientRespDTO buyV2PackageLabelList(Integer venueId) {
+    public StudyRoomBuyV2PackageLabelClientRespDTO buyV2PackageLabelList(Long venueId) {
         return packageClient.buyV2PackageLabelList(venueId).getData();
     }
 

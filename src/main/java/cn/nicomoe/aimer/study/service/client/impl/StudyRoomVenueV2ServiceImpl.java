@@ -16,7 +16,7 @@ public class StudyRoomVenueV2ServiceImpl implements StudyRoomVenueV2Service {
     private final StudyRoomVenueV2Client venueV2Client;
 
     @Override
-    public StudyRoomVenueClientRespDTO reserveVenueDetail(Integer venueId, Long userId) {
+    public StudyRoomVenueClientRespDTO reserveVenueDetail(Long venueId, Long userId) {
         return venueV2Client.reserveVenueDetail(venueId, userId).getData();
     }
 }

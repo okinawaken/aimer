@@ -69,7 +69,7 @@ public class StudyRoomUserPackageVO {
     /**
      * 适用门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 订单号

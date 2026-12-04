@@ -54,7 +54,7 @@ public class StudyRoomVenueController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/reserve/detail")
-    public R<StudyRoomVenueVO> reserveVenueDetail(@RequestParam(value = "venueId") Integer venueId) {
+    public R<StudyRoomVenueVO> reserveVenueDetail(@RequestParam(value = "venueId") Long venueId) {
         StudyRoomVenueClientRespDTO venueDTO = venueService.reserveVenueDetail(venueId);
         StudyRoomVenueVO venueVO = MapstructUtils.convert(venueDTO, StudyRoomVenueVO.class);
         return R.ok(venueVO);

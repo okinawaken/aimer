@@ -32,6 +32,11 @@ public class StudyRoomTokenRecordInfoVO {
     private String userName;
 
     /**
+     * 昵称
+     */
+    private String nickname;
+
+    /**
      * 手机号
      */
     private String mobile;

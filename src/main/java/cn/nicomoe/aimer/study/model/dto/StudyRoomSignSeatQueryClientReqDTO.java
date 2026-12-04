@@ -16,7 +16,7 @@ public class StudyRoomSignSeatQueryClientReqDTO {
     /**
      * 门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 签到扣费套餐ID（用户套餐ID）

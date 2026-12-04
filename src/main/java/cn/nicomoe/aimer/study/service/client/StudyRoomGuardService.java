@@ -8,7 +8,7 @@ public interface StudyRoomGuardService {
     /**
      * 门店门禁区域列表。
      */
-    StudyRoomGuardListClientRespDTO guardSelect(Integer venueId);
+    StudyRoomGuardListClientRespDTO guardSelect(Long venueId);
 
     /**
      * 门禁开门。

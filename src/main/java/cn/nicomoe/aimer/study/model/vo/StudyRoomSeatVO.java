@@ -24,7 +24,7 @@ public class StudyRoomSeatVO {
     /**
      * 门店ID（/mp/study/index 的 seatCurrent 返回，签退选套餐时用于定位门店）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 灯控绑定状态：0 未绑定灯控（/mp/study/index 的 seatCurrent 返回，前端据此显示灯控入口）

@@ -156,7 +156,7 @@
 
 .op-actions .btn.primary {
     background: var(--accent-soft);
-    border-color: transparent;
+    border-color: var(--accent);
     color: var(--accent-ink);
     box-shadow: none;
 }
@@ -1147,5 +1147,14 @@
 
     .order-result .detail-kv {
         grid-template-columns: 1fr;
+    }
+}
+
+/* 手机端：门店下拉箭头按钮达到 44px 触摸尺寸 */
+@media (max-width: 560px) {
+    #fVenue .combo-toggle {
+        top: 0;
+        bottom: 0;
+        width: 44px;
     }
 }

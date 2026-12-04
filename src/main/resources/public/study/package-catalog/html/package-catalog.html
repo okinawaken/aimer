@@ -6,9 +6,9 @@
     <meta http-equiv="Cache-Control" content="no-store">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>套餐中心</title>
-    <link rel="stylesheet" href="study/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/css/pages.css?v=20261222">
-    <link rel="stylesheet" href="study/css/package-catalog.css?v=20261225">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261222">
+    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261225">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -29,6 +29,13 @@
             </div>
         </div>
         <div class="hero-actions">
+            <button class="btn" id="btnSync" type="button">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                    <path d="M21 3v5h-5"/>
+                </svg>
+                同步新套餐
+            </button>
             <button class="btn primary" id="btnBatch" type="button">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 5v14M5 12h14"/>
@@ -57,29 +64,46 @@
         </div>
     </section>
 
-    <div class="toolbar" role="search">
-        <div class="venue-combo" id="fVenue">
-            <input type="text" id="fVenueInput" class="filter-input combo-input" placeholder="搜索门店"
-                   autocomplete="off" role="combobox" aria-label="按门店筛选" aria-expanded="false"
-                   aria-controls="fVenueMenu" aria-autocomplete="list" maxlength="64">
-            <button class="combo-toggle" id="fVenueToggle" type="button" tabindex="-1" aria-label="展开门店列表">
-                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-                    <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"
-                          stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
-            <div class="combo-menu" id="fVenueMenu" role="listbox" aria-label="门店列表" hidden></div>
+    <div class="toolbar has-labels" role="search">
+        <div class="filter-field">
+            <label class="filter-label" for="fVenueInput">门店</label>
+            <div class="venue-combo" id="fVenue">
+                <input type="text" id="fVenueInput" class="filter-input combo-input" placeholder="搜索门店"
+                       autocomplete="off" role="combobox" aria-label="按门店筛选" aria-expanded="false"
+                       aria-controls="fVenueMenu" aria-autocomplete="list" maxlength="64">
+                <button class="combo-toggle" id="fVenueToggle" type="button" tabindex="-1" aria-label="展开门店列表">
+                    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <div class="combo-menu" id="fVenueMenu" role="listbox" aria-label="门店列表" hidden></div>
+            </div>
         </div>
-        <select id="fType" class="filter-select" aria-label="按套餐类型筛选">
-            <option value="">全部类型</option>
-        </select>
-        <select id="fShelfStatus" class="filter-select" aria-label="按上下架状态筛选">
-            <option value="">全部状态</option>
-            <option value="0" selected>上架</option>
-            <option value="1">下架</option>
-        </select>
-        <input type="number" id="fPackageId" class="filter-input" min="1" placeholder="套餐 ID" inputmode="numeric">
-        <input type="text" id="fPackageName" class="filter-input" placeholder="套餐名称" maxlength="128">
+        <label class="filter-field">
+            <span class="filter-label">类型</span>
+            <select id="fType" class="filter-select" aria-label="按套餐类型筛选">
+                <option value="">全部类型</option>
+            </select>
+        </label>
+        <label class="filter-field">
+            <span class="filter-label">状态</span>
+            <select id="fShelfStatus" class="filter-select" aria-label="按上下架状态筛选">
+                <option value="">全部状态</option>
+                <option value="0" selected>上架</option>
+                <option value="1">下架</option>
+            </select>
+        </label>
+        <label class="filter-field">
+            <span class="filter-label">套餐 ID</span>
+            <input type="number" id="fPackageId" class="filter-input" min="1" placeholder="套餐 ID"
+                   aria-label="按套餐 ID 筛选" inputmode="numeric">
+        </label>
+        <label class="filter-field">
+            <span class="filter-label">套餐名称</span>
+            <input type="text" id="fPackageName" class="filter-input" placeholder="套餐名称"
+                   aria-label="按套餐名称筛选" maxlength="128">
+        </label>
         <button class="btn primary" id="btnSearch" type="button">查询</button>
         <button class="btn ghost" id="btnReset" type="button">重置</button>
         <span class="spacer"></span>
@@ -291,9 +315,9 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="study/js/study-confirm.js?v=20261202"></script>
-<script src="study/js/study-token-guard.js?v=20261204"></script>
-<script src="study/js/study-common.js?v=20261204b"></script>
-<script src="study/js/package-catalog.js?v=20261204c"></script>
+<script src="study/shared/js/study-confirm.js?v=20261202"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
+<script src="study/shared/js/study-common.js?v=20261204b"></script>
+<script src="study/package-catalog/js/package-catalog.js?v=20261205a"></script>
 </body>
 </html>

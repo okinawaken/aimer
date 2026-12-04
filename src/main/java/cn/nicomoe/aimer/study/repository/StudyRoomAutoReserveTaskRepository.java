@@ -26,9 +26,9 @@ public interface StudyRoomAutoReserveTaskRepository extends JpaRepository<StudyR
      * 删除指定用户下的指定任务。
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
+    @Modifying
     @Query(value = "delete from StudyRoomAutoReserveTaskDO t where t.userId = :userId and t.id in :ids")
-    int deleteByUserIdAndIdIn(@Param(value = "userId") Long userId, @Param(value = "ids") List<Long> ids);
+    void deleteByUserIdAndIdIn(@Param(value = "userId") Long userId, @Param(value = "ids") List<Long> ids);
 
     /**
      * 条件推进放号基线日期，仅当目标日期大于当前基线时才更新。

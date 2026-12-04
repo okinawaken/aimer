@@ -11,7 +11,7 @@ public class StudyRoomDouYinVerifyClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 券码（必填）

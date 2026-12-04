@@ -106,7 +106,7 @@ public class StudyRoomSignController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/another/check")
-    public R<StudyRoomSignAnotherCheckVO> studySignAnotherCheck(@RequestParam(value = "venueId") Integer venueId) {
+    public R<StudyRoomSignAnotherCheckVO> studySignAnotherCheck(@RequestParam(value = "venueId") Long venueId) {
         StudyRoomSignAnotherCheckClientRespDTO anotherCheckDTO = signService.studySignAnotherCheck(venueId);
         StudyRoomSignAnotherCheckVO anotherCheckVO = MapstructUtils.convert(anotherCheckDTO, StudyRoomSignAnotherCheckVO.class);
         return R.ok(anotherCheckVO);

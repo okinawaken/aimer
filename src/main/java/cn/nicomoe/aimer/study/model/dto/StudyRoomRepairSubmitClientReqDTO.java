@@ -13,7 +13,7 @@ public class StudyRoomRepairSubmitClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 问题描述（必填）

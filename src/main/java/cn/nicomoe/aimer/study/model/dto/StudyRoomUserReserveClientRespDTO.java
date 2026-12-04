@@ -21,7 +21,7 @@ public class StudyRoomUserReserveClientRespDTO {
     /**
      * 门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 门店名称

@@ -1,8 +1,10 @@
 package cn.nicomoe.aimer.study.service.autoreserve;
 
+import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskReqDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomAutoReserveTaskQuery;
+import xyz.erupt.core.view.Page;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,9 +15,9 @@ import java.util.List;
 public interface StudyRoomAutoReserveTaskService {
 
     /**
-     * 查询指定用户的任务列表。
+     * 分页查询指定用户的任务列表，分页参数使用 Erupt 的 {@link Page}，结果返回 {@link PageResultDTO}。
      */
-    List<StudyRoomAutoReserveTaskInfoDTO> list(Long userId, StudyRoomAutoReserveTaskQuery query);
+    PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskQuery query);
 
     /**
      * 查询指定用户的任务详情。

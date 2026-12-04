@@ -14,7 +14,7 @@ public class StudyRoomSeatQueryV1ClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 预约开始时间，格式必须是 yyyy-MM-dd HH:mm（实测传 HH:mm 会报 Parse error）（必填）

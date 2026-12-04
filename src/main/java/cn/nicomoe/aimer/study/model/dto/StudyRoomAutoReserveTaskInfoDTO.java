@@ -29,7 +29,7 @@ public class StudyRoomAutoReserveTaskInfoDTO {
     /**
      * 门店 ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 门店名称

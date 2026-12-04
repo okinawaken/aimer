@@ -15,7 +15,7 @@ public class StudyRoomSeatQueryClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 预约日期 yyyy-MM-dd（必填）

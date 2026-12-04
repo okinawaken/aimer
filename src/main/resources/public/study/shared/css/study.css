@@ -523,6 +523,17 @@ th input[type=checkbox],
     cursor: pointer;
 }
 
+/* 复选框的可点区域：手机上扩大到 44px，勾选框本身保持 15px */
+.check-hit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 28px;
+    min-height: 28px;
+    cursor: pointer;
+}
+
 tr:last-child td {
     border-bottom: none;
 }
@@ -923,6 +934,31 @@ select {
     flex: 1;
 }
 
+/* 带可见标签的筛选字段：标签在上，控件在下，按钮与输入框底边对齐 */
+.toolbar.has-labels {
+    align-items: flex-end;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.filter-field > label,
+.filter-field > .filter-label {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.check-text {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
 .loc-warn {
     display: flex;
     align-items: center;
@@ -1171,6 +1207,15 @@ select {
 
 .drawer .head .spacer {
     flex: 1;
+}
+
+.drawer .head .drawer-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .drawer .list {
@@ -2462,8 +2507,26 @@ td .avatar {
         height: 44px;
     }
 
-    .btn.sm {
-        height: 34px;
+    .btn.sm,
+    .page-btn,
+    .pager-tools select,
+    .pager-jump input,
+    .card .hd > select,
+    .inline .btn {
+        height: 44px;
+    }
+
+    .page-btn {
+        min-width: 44px;
+    }
+
+    .check-hit {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .filter-field {
+        flex: 1 1 100%;
     }
 
     input[type=text], input[type=number], input[type=time], input[type=date],

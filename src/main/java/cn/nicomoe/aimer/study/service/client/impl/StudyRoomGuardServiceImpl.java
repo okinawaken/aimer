@@ -14,7 +14,7 @@ public class StudyRoomGuardServiceImpl implements StudyRoomGuardService {
     private final StudyRoomGuardClient guardClient;
 
     @Override
-    public StudyRoomGuardListClientRespDTO guardSelect(Integer venueId) {
+    public StudyRoomGuardListClientRespDTO guardSelect(Long venueId) {
         return guardClient.guardSelect(venueId).getData();
     }
 

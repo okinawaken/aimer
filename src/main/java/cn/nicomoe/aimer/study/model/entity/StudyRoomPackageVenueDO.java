@@ -1,7 +1,5 @@
 package cn.nicomoe.aimer.study.model.entity;
 
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -28,10 +26,6 @@ import java.io.Serial;
                 @Index(name = "idx_venue_id_package_id", columnList = "venue_id,package_id")
         })
 @Comment(value = "自习室套餐可用门店关联表")
-@AttributeOverrides(value = {
-        @AttributeOverride(name = "createTime", column = @Column(name = "create_time", nullable = false)),
-        @AttributeOverride(name = "updateTime", column = @Column(name = "update_time", nullable = false))
-})
 public class StudyRoomPackageVenueDO extends MetaModel {
 
     @Serial

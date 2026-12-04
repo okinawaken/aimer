@@ -114,10 +114,7 @@
     gap: 6px;
     flex-wrap: wrap;
     margin-top: 12px;
-}
-
-.hero-tags:empty {
-    display: none;
+    min-height: 25px;
 }
 
 .hero-side {
@@ -329,7 +326,9 @@
     text-decoration: none;
 }
 
-.dash-card .hd .muted {
+.dash-card .hd .muted,
+.dash-card .hd .hd-label {
+    color: var(--muted);
     font-size: 12px;
     white-space: nowrap;
 }
@@ -544,6 +543,7 @@
 }
 
 .seg-btn {
+    position: relative;
     height: 28px;
     padding: 0 13px;
     border: 0;
@@ -565,6 +565,7 @@
 
 .seg-btn.is-on {
     background: var(--surface);
+    border: 1px solid var(--line-strong);
     color: var(--accent-ink);
     box-shadow: 0 1px 2px rgba(20, 32, 24, .1);
 }
@@ -1126,6 +1127,7 @@
 
     .dash-table .td-val {
         min-width: 0;
+        text-align: right;
     }
 
     .dash-table td.ta-right .td-val {
@@ -1134,5 +1136,34 @@
 
     .dash-table tbody tr:hover td {
         background: transparent;
+    }
+}
+
+/* 手机端：分段控件的点击区扩到 44px */
+@media (max-width: 560px) {
+    .seg {
+        gap: 4px;
+    }
+
+    .seg-btn::after {
+        content: "";
+        position: absolute;
+        inset: -8px 0;
+    }
+}
+
+/* 桌面端给「当前自习 / 接下来」预留行高，避免数据加载后把下方内容顶下去 */
+@media (min-width: 981px) {
+    .dash-grid.split {
+        min-height: 380px;
+    }
+
+    .dash-grid.split > .dash-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dash-grid.split > .dash-card > .bd {
+        flex: 1 1 auto;
     }
 }

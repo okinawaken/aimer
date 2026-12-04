@@ -19,7 +19,7 @@ public class StudyRoomTplHandler {
     /**
      * 运营看板。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.DASHBOARD, path = "/public/study/html/dashboard.html")
+    @TplAction(value = StudyRoomTplConstants.DASHBOARD, path = "/public/study/dashboard/html/dashboard.html")
     public Map<String, Object> dashboard() {
         return new HashMap<>();
     }
@@ -27,7 +27,7 @@ public class StudyRoomTplHandler {
     /**
      * 自动预约任务管理。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.AUTO_RESERVE, path = "/public/study/html/auto-reserve.html")
+    @TplAction(value = StudyRoomTplConstants.AUTO_RESERVE, path = "/public/study/auto-reserve/html/auto-reserve.html")
     public Map<String, Object> autoReserve() {
         return new HashMap<>();
     }
@@ -35,7 +35,7 @@ public class StudyRoomTplHandler {
     /**
      * 签到签退。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.SIGN, path = "/public/study/html/sign.html")
+    @TplAction(value = StudyRoomTplConstants.SIGN, path = "/public/study/sign/html/sign.html")
     public Map<String, Object> sign() {
         return new HashMap<>();
     }
@@ -43,7 +43,7 @@ public class StudyRoomTplHandler {
     /**
      * 套餐库（套餐中心）。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.PACKAGE_CATALOG, path = "/public/study/html/package-catalog.html")
+    @TplAction(value = StudyRoomTplConstants.PACKAGE_CATALOG, path = "/public/study/package-catalog/html/package-catalog.html")
     public Map<String, Object> packageCatalog() {
         return new HashMap<>();
     }
@@ -51,7 +51,7 @@ public class StudyRoomTplHandler {
     /**
      * 凭证管理。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.TOKEN_RECORD, path = "/public/study/html/token-record.html")
+    @TplAction(value = StudyRoomTplConstants.TOKEN_RECORD, path = "/public/study/token-record/html/token-record.html")
     public Map<String, Object> tokenRecord() {
         return new HashMap<>();
     }
@@ -59,7 +59,7 @@ public class StudyRoomTplHandler {
     /**
      * 用户设置。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.USER_SETTING, path = "/public/study/html/user-setting.html")
+    @TplAction(value = StudyRoomTplConstants.USER_SETTING, path = "/public/study/user-setting/html/user-setting.html")
     public Map<String, Object> userSetting() {
         return new HashMap<>();
     }

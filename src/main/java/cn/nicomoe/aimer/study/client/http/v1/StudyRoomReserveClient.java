@@ -34,7 +34,7 @@ public interface StudyRoomReserveClient extends StudyRoomBaseClient {
      * 可预约日期列表（默认返回今天起 N 天，N 由 sysConfig.reserveMaxDays 决定）
      */
     @Get(url = "/mp/reserve/v2/date/select")
-    StudyRoomClientResult<StudyRoomReserveDateClientRespDTO> reserveDateList(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomReserveDateClientRespDTO> reserveDateList(@Query(value = "venueId") Long venueId);
 
     /**
      * 座位图（v2，推荐）：按日期 + 时间段查询门店全部座位。时间段传空串表示查全天

@@ -24,7 +24,7 @@ public class StudyRoomIndexClientReqDTO {
     /**
      * 门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * BSSID

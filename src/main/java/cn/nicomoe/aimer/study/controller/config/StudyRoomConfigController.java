@@ -41,7 +41,7 @@ public class StudyRoomConfigController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/notice")
     public R<StudyRoomNoticeVO> noticeBoard(
-            @RequestParam(value = "venueId") Integer venueId) {
+            @RequestParam(value = "venueId") Long venueId) {
         StudyRoomNoticeClientRespDTO noticeDTO = configService.noticeBoard(venueId);
         StudyRoomNoticeVO noticeVO = MapstructUtils.convert(noticeDTO, StudyRoomNoticeVO.class);
         return R.ok(noticeVO);

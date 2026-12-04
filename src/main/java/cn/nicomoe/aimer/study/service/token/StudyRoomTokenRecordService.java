@@ -27,6 +27,11 @@ public interface StudyRoomTokenRecordService {
     void batchGenerate(StudyRoomTokenRecordBatchReqDTO req);
 
     /**
+     * 同步新增用户 Token 记录（每日任务）：从已同步的最大用户 ID 起顺序探测，为新用户补充记录。
+     */
+    void syncNewUsers();
+
+    /**
      * 选用指定 Token 作为 bindMobile 接口的返回数据：先同步更新该用户设置中绑定的 Token，再写入 Redis 供 {@code bindMobile} 读取。
      */
     void applyBindMobileToken(Long id, Long userId);

@@ -67,6 +67,16 @@ public class StudyRoomTokenRecordController {
     }
 
     /**
+     * 主动同步新增用户 Token 记录：从库中最大用户 ID 开始向上探测，为新用户补充记录。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @PostMapping(value = "/sync")
+    public R<Void> sync() {
+        tokenRecordService.syncNewUsers();
+        return R.ok();
+    }
+
+    /**
      * 选用指定 Token 作为 bindMobile 接口的返回数据，并同步更新当前登录用户绑定的 Token。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)

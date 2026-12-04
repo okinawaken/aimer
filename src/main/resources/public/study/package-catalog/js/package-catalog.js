@@ -150,9 +150,7 @@ async function loadList() {
                 packageType: $('#fType').value,
                 shelfStatus: $('#fShelfStatus').value,
                 packageId: $('#fPackageId').value.trim(),
-                packageName: $('#fPackageName').value.trim(),
-                'sort[0].field': 'price',
-                'sort[0].direction': 'ASC'
+                packageName: $('#fPackageName').value.trim()
             }
         });
         const rows = (data && data.rows) || [];
@@ -792,7 +790,7 @@ function showOrderResult(order, venue, qty) {
     result.hidden = false;
     result.innerHTML = '<div class="order-ok-title">订单已创建</div>'
         + '<div class="kv detail-kv detail-order-kv">'
-        + detailItem('订单号', order.orderNumber || order.orderId || order.id)
+        + detailItem('订单号', order.orderNumber || order.userOrderId || order.orderId || order.id)
         + detailItem('套餐', order.packageName || pkg.name)
         + detailItem('门店', venue ? venue.name : '—')
         + detailItem('数量', qty)
@@ -855,7 +853,7 @@ function renderQuickOrderResult(order, pkgName, venueName, qty, totalPrice) {
     const payPrice = (order.payPrice !== null && order.payPrice !== undefined)
         ? fmtPrice(order.payPrice)
         : fmtPrice(totalPrice * qty);
-    $('#qoKv').innerHTML = detailItem('订单号', order.orderNumber || order.orderId || order.id)
+    $('#qoKv').innerHTML = detailItem('订单号', order.orderNumber || order.userOrderId || order.orderId || order.id)
         + detailItem('套餐', order.packageName || pkgName)
         + detailItem('门店', venueName)
         + detailItem('数量', qty)
@@ -954,6 +952,42 @@ async function submitBatch() {
     } finally {
         btn.disabled = false;
         btn.textContent = label;
+    }
+}
+
+/* ===== 主动同步新增套餐 ===== */
+async function syncNewPackages() {
+    if (typeof window.studyConfirm === 'function') {
+        const ok = await window.studyConfirm('将从库中最大套餐 ID 开始向上探测，同步上游新增套餐。任务在后台异步执行，确认继续？', {
+            title: '同步新套餐',
+            okText: '开始同步'
+        });
+        if (!ok) return;
+    }
+
+    const btn = $('#btnSync');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const label = btn.innerHTML;
+    /* 锁住当前宽度，避免文案切换时按钮收窄导致旁边的批量生成按钮位移 */
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    btn.textContent = '同步中…';
+    try {
+        await api('package-catalog/sync', {method: 'POST'});
+        toast('同步任务已提交，正在后台执行');
+        setTimeout(() => {
+            loadStats().catch(() => {
+            });
+            loadVenues().catch(() => {
+            });
+            loadList();
+        }, 2000);
+    } catch (e) {
+        toast('同步失败：' + e.message, false);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = label;
+        btn.style.minWidth = '';
     }
 }
 
@@ -1100,6 +1134,7 @@ $('#dQtyPlus').addEventListener('click', () => stepQty(1));
 
 $('#btnOrder').addEventListener('click', submitOrder);
 
+$('#btnSync').addEventListener('click', syncNewPackages);
 $('#btnBatch').addEventListener('click', openBatch);
 $('#btnBatchCancel').addEventListener('click', closeBatch);
 $('#btnBatchSubmit').addEventListener('click', submitBatch);

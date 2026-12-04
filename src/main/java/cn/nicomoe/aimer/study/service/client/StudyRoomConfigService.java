@@ -13,5 +13,5 @@ public interface StudyRoomConfigService {
     /**
      * 公告栏。
      */
-    StudyRoomNoticeClientRespDTO noticeBoard(Integer venueId);
+    StudyRoomNoticeClientRespDTO noticeBoard(Long venueId);
 }

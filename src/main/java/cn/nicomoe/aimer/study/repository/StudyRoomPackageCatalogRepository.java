@@ -15,9 +15,10 @@ public interface StudyRoomPackageCatalogRepository extends JpaRepository<StudyRo
     StudyRoomPackageCatalogDO findByPackageId(Long packageId);
 
     /**
-     * 按套餐 ID 集合查询已有记录（批量生成时用于覆盖更新）。
+     * 查询当前已落库的最大套餐 ID，表为空时返回 {@code null}。
      */
-    List<StudyRoomPackageCatalogDO> findAllByPackageIdIn(List<Long> packageIds);
+    @Query("select max(r.packageId) from StudyRoomPackageCatalogDO r")
+    Long findMaxPackageId();
 
     /**
      * 按套餐类型分组统计数量，按类型编码升序返回。shelfStatus 为 null 时统计全部上下架状态。

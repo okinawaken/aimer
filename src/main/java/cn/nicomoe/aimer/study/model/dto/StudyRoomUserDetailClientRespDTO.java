@@ -53,7 +53,7 @@ public class StudyRoomUserDetailClientRespDTO {
     /**
      * 所属门店ID，0 表示未固定
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 累计学习分钟数

@@ -57,7 +57,7 @@ public class StudyRoomSignServiceImpl implements StudyRoomSignService {
     }
 
     @Override
-    public StudyRoomSignAnotherCheckClientRespDTO studySignAnotherCheck(Integer venueId) {
+    public StudyRoomSignAnotherCheckClientRespDTO studySignAnotherCheck(Long venueId) {
         return signClient.studySignAnotherCheck(venueId).getData();
     }
 

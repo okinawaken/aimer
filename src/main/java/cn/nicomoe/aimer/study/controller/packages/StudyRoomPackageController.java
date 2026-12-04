@@ -77,7 +77,7 @@ public class StudyRoomPackageController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/v2/label/select-list")
-    public R<StudyRoomBuyV2PackageLabelVO> buyV2PackageLabelList(@RequestParam(value = "venueId") Integer venueId) {
+    public R<StudyRoomBuyV2PackageLabelVO> buyV2PackageLabelList(@RequestParam(value = "venueId") Long venueId) {
         StudyRoomBuyV2PackageLabelClientRespDTO packageLabelDTO = packageService.buyV2PackageLabelList(venueId);
         StudyRoomBuyV2PackageLabelVO packageLabelVO = MapstructUtils.convert(packageLabelDTO, StudyRoomBuyV2PackageLabelVO.class);
         return R.ok(packageLabelVO);

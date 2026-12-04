@@ -10,5 +10,5 @@ public interface StudyRoomVenueV2Service {
     /**
      * 门店详情（指定用户）。
      */
-    StudyRoomVenueClientRespDTO reserveVenueDetail(Integer venueId, Long userId);
+    StudyRoomVenueClientRespDTO reserveVenueDetail(Long venueId, Long userId);
 }

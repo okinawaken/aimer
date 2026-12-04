@@ -3,8 +3,6 @@ package cn.nicomoe.aimer.study.model.entity;
 import cn.nicomoe.aimer.study.enums.StudyRoomPackageShelfStatusEnum;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogInfoDTO;
 import io.github.linpeilie.annotations.AutoMapper;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -36,10 +34,6 @@ import java.math.BigDecimal;
                 @Index(name = "idx_package_type", columnList = "package_type")
         })
 @Comment(value = "自习室套餐记录表")
-@AttributeOverrides(value = {
-        @AttributeOverride(name = "createTime", column = @Column(name = "create_time", nullable = false)),
-        @AttributeOverride(name = "updateTime", column = @Column(name = "update_time", nullable = false))
-})
 public class StudyRoomPackageCatalogDO extends MetaModel {
 
     @Serial

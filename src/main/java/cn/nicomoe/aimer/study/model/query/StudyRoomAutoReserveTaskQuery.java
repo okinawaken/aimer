@@ -17,7 +17,7 @@ public class StudyRoomAutoReserveTaskQuery implements Serializable {
     /**
      * 门店 ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 启用状态：0 暂停，1 启用

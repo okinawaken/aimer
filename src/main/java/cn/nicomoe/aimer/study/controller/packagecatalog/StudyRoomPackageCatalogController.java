@@ -84,6 +84,16 @@ public class StudyRoomPackageCatalogController {
     }
 
     /**
+     * 主动同步新增套餐：从库中最大套餐 ID 开始向上逐个探测，同步上游新增套餐。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @PostMapping(value = "/sync")
+    public R<Void> sync() {
+        packageCatalogService.syncNewPackages();
+        return R.ok();
+    }
+
+    /**
      * 批量生成套餐记录（一次性任务）：提交后异步扫描区间内每个套餐 ID 的详情并落库。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)

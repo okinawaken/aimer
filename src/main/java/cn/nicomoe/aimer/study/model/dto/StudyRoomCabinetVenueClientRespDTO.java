@@ -25,7 +25,7 @@ public class StudyRoomCabinetVenueClientRespDTO {
     /**
      * 门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 在售格口数

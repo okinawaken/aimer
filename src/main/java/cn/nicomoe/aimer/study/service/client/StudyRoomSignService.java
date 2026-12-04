@@ -50,7 +50,7 @@ public interface StudyRoomSignService {
     /**
      * 是否可再签一个座位。
      */
-    StudyRoomSignAnotherCheckClientRespDTO studySignAnotherCheck(Integer venueId);
+    StudyRoomSignAnotherCheckClientRespDTO studySignAnotherCheck(Long venueId);
 
     /**
      * 签退。

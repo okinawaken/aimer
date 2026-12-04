@@ -55,7 +55,7 @@ public class StudyRoomCabinetServiceImpl implements StudyRoomCabinetService {
     }
 
     @Override
-    public StudyRoomCabinetVenueListClientRespDTO cabinetVenueList(Integer venueId) {
+    public StudyRoomCabinetVenueListClientRespDTO cabinetVenueList(Long venueId) {
         return cabinetClient.cabinetVenueList(venueId).getData();
     }
 
@@ -65,7 +65,7 @@ public class StudyRoomCabinetServiceImpl implements StudyRoomCabinetService {
     }
 
     @Override
-    public StudyRoomCabinetUserGridListClientRespDTO cabinetUserGridList(Integer venueId) {
+    public StudyRoomCabinetUserGridListClientRespDTO cabinetUserGridList(Long venueId) {
         return cabinetClient.cabinetUserGridList(venueId).getData();
     }
 

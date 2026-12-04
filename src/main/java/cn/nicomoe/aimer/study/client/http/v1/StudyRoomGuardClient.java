@@ -18,7 +18,7 @@ public interface StudyRoomGuardClient extends StudyRoomBaseClient {
      * 门店门禁区域列表
      */
     @Get(url = "/mp/guard/select")
-    StudyRoomClientResult<StudyRoomGuardListClientRespDTO> guardSelect(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomGuardListClientRespDTO> guardSelect(@Query(value = "venueId") Long venueId);
 
     /**
      * 门禁开门（服务端校验/记录；物理开锁需客户端 BLE）

@@ -21,7 +21,7 @@ public interface StudyRoomReserveV2Service {
     /**
      * 可预约日期列表（指定用户）。
      */
-    StudyRoomReserveDateClientRespDTO reserveDateList(Integer venueId, Long userId);
+    StudyRoomReserveDateClientRespDTO reserveDateList(Long venueId, Long userId);
 
     /**
      * 座位图（v2，指定用户）。

@@ -9,8 +9,8 @@
     <meta name="description" content="自习室运营看板：当前在座、学习节奏、学习日历、常去门店、套餐、预约与签到记录。">
     <meta name="theme-color" content="#eff1ec">
     <title>运营看板 · 自习室</title>
-    <link rel="stylesheet" href="study/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/css/dashboard.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/dashboard/css/dashboard.css?v=20261222">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -180,6 +180,7 @@
             <h2>我的预约</h2>
             <span class="muted" id="reserveCount"></span>
             <span class="spacer"></span>
+            <label class="hd-label" for="reserveStatus">状态</label>
             <select id="reserveStatus" aria-label="预约状态筛选">
                 <option value="">全部（不含已取消）</option>
             </select>
@@ -231,9 +232,9 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="study/js/study-confirm.js"></script>
-<script src="study/js/study-token-guard.js?v=20261204"></script>
-<script src="study/js/study-common.js?v=20261204b"></script>
-<script src="study/js/dashboard.js?v=20261204c"></script>
+<script src="study/shared/js/study-confirm.js"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
+<script src="study/shared/js/study-common.js?v=20261204b"></script>
+<script src="study/dashboard/js/dashboard.js?v=20261204c"></script>
 </body>
 </html>

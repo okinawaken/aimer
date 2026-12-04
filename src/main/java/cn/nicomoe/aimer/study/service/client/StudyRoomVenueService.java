@@ -22,7 +22,7 @@ public interface StudyRoomVenueService {
     /**
      * 门店详情。
      */
-    StudyRoomVenueClientRespDTO reserveVenueDetail(Integer venueId);
+    StudyRoomVenueClientRespDTO reserveVenueDetail(Long venueId);
 
     /**
      * 预约首页。

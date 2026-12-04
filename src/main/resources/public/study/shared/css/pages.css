@@ -429,6 +429,7 @@
 
     .data-table .td-val {
         min-width: 0;
+        text-align: right;
     }
 
     .data-table td.nw .td-val {
@@ -447,7 +448,7 @@
     }
 
     .data-table td .row-actions .btn {
-        height: 40px;
+        height: 44px;
     }
 
     .data-table td[data-label="选择"] .td-val {

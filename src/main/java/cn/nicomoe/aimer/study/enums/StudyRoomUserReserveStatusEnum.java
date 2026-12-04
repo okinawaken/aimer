@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.Objects;
 
 /**
- * 我的预约状态（{@code /mp/user/userReserve/list} 的 {@code reserveStatusDesc}）。 上游只给描述文本、不给状态码，枚举值就是文本本身。 前端 {@code study/js/dashboard.js} 中的 {@code RESERVE_STATUS} 与此保持一致。
+ * 我的预约状态（{@code /mp/user/userReserve/list} 的 {@code reserveStatusDesc}）。 上游只给描述文本、不给状态码，枚举值就是文本本身。 前端 {@code study/dashboard/js/dashboard.js} 中的 {@code RESERVE_STATUS} 与此保持一致。
  */
 @Getter
 @RequiredArgsConstructor

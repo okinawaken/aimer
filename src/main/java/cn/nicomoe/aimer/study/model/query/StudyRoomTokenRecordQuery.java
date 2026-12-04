@@ -25,6 +25,11 @@ public class StudyRoomTokenRecordQuery implements Serializable {
     private String userName;
 
     /**
+     * 昵称（模糊匹配）
+     */
+    private String nickname;
+
+    /**
      * 手机号（模糊匹配）
      */
     private String mobile;

@@ -4,8 +4,6 @@ import cn.nicomoe.aimer.study.enums.StudyRoomAutoReserveTaskEnableStatusEnum;
 import cn.nicomoe.aimer.study.model.bo.StudyRoomAutoReserveTaskConfigBO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
 import io.github.linpeilie.annotations.AutoMapper;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -35,10 +33,6 @@ import java.time.LocalDate;
                 @Index(name = "idx_user_id", columnList = "user_id")
         })
 @Comment(value = "自动预约任务表")
-@AttributeOverrides(value = {
-        @AttributeOverride(name = "createTime", column = @Column(name = "create_time", nullable = false)),
-        @AttributeOverride(name = "updateTime", column = @Column(name = "update_time", nullable = false))
-})
 public class StudyRoomAutoReserveTaskDO extends MetaModel {
 
     @Serial
@@ -56,7 +50,7 @@ public class StudyRoomAutoReserveTaskDO extends MetaModel {
      */
     @Column(name = "venue_id", nullable = false)
     @Comment(value = "门店 ID")
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 门店名称（冗余，避免列表页反复调上游）

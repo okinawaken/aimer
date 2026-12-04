@@ -18,25 +18,25 @@ public final class StudyRoomCacheConstants {
         /**
          * 自动预约执行锁前缀，完整 key：前缀 + taskId
          */
-        public static final String AUTO_RESERVE_EXECUTE = "study:auto_reserve:execute:";
+        public static final String AUTO_RESERVE_EXECUTE = "study:auto_reserve:execute:lock:";
 
         /**
          * 自动签到执行锁前缀，完整 key：前缀 + userId
          */
-        public static final String AUTO_SIGN_EXECUTE = "study:auto_sign:execute:";
+        public static final String AUTO_SIGN_EXECUTE = "study:auto_sign:execute:lock:";
 
         /**
          * 自动签退执行锁前缀，完整 key：前缀 + userId
          */
-        public static final String AUTO_SIGN_OUT_EXECUTE = "study:auto_sign_out:execute:";
+        public static final String AUTO_SIGN_OUT_EXECUTE = "study:auto_sign_out:execute:lock:";
 
         /**
-         * Token 记录批量生成任务锁（一次性任务，全局唯一）
+         * Token 记录生成任务锁（批量生成、每日同步共用，全局唯一）
          */
         public static final String TOKEN_RECORD_BATCH_GENERATE = "study:token_record:batch_generate:lock";
 
         /**
-         * 套餐记录批量生成任务锁（一次性任务，全局唯一）
+         * 套餐记录生成/同步任务锁（手工批量生成与每日新增同步共用，全局唯一）
          */
         public static final String PACKAGE_CATALOG_BATCH_GENERATE = "study:package_catalog:batch_generate:lock";
 

@@ -39,7 +39,7 @@ public interface StudyRoomSignClient extends StudyRoomBaseClient {
      * 签到首页：当前签到信息、附近门店、可选套餐
      */
     @Get(url = "/mp/study/index")
-    StudyRoomClientResult<StudyRoomIndexClientRespDTO> studyIndex(@Query(value = "currentLng") Double currentLng, @Query(value = "currentLat") Double currentLat, @Query(value = "venueId") Integer venueId, @Query(value = "bssid") String bssid, @Query(value = "ssid") String ssid);
+    StudyRoomClientResult<StudyRoomIndexClientRespDTO> studyIndex(@Query(value = "currentLng") Double currentLng, @Query(value = "currentLat") Double currentLat, @Query(value = "venueId") Long venueId, @Query(value = "bssid") String bssid, @Query(value = "ssid") String ssid);
 
     /**
      * 签到选座。该接口有两种响应：普通用户返回座位图（{@code code=200}），存在待签到预约的用户由上游直接完成签到，返回 {@code code=SV0001} + 「预约座位XXX签到成功！」文案（{@code data=1}），两种形态由 {@link StudyRoomSignSeatListClientRespDTO} 统一承接。
@@ -63,7 +63,7 @@ public interface StudyRoomSignClient extends StudyRoomBaseClient {
      * 是否可再签一个座位
      */
     @Get(url = "/mp/study/signAnother/check")
-    StudyRoomClientResult<StudyRoomSignAnotherCheckClientRespDTO> studySignAnotherCheck(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomSignAnotherCheckClientRespDTO> studySignAnotherCheck(@Query(value = "venueId") Long venueId);
 
     /**
      * 签退（扫码签退），返回结算结果

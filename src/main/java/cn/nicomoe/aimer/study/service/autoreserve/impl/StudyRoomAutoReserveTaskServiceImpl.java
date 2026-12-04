@@ -1,6 +1,7 @@
 package cn.nicomoe.aimer.study.service.autoreserve.impl;
 
 import cn.hutool.core.util.StrUtil;
+import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.enums.StudyRoomAutoReserveTaskEnableStatusEnum;
 import cn.nicomoe.aimer.study.enums.StudyRoomAutoReserveTriggerTypeEnum;
 import cn.nicomoe.aimer.study.model.bo.StudyRoomAutoReserveTaskConfigBO;
@@ -21,6 +22,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import xyz.erupt.core.view.Page;
+import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 
 import java.time.LocalDate;
@@ -38,13 +41,15 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     private final EruptDao eruptDao;
 
     @Override
-    public List<StudyRoomAutoReserveTaskInfoDTO> list(Long userId, StudyRoomAutoReserveTaskQuery query) {
-        List<StudyRoomAutoReserveTaskDO> taskList = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
+    public PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskQuery query) {
+        SimplePage<StudyRoomAutoReserveTaskDO> taskPage = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
                 .eq(StudyRoomAutoReserveTaskDO::getUserId, userId)
                 .eq(Objects.nonNull(query.getVenueId()), StudyRoomAutoReserveTaskDO::getVenueId, query.getVenueId())
                 .eq(Objects.nonNull(query.getEnableStatus()), StudyRoomAutoReserveTaskDO::getEnableStatus, query.getEnableStatus())
-                .list();
-        return taskList.stream().map(this::toInfoDTO).toList();
+                .orderByDesc(StudyRoomAutoReserveTaskDO::getId)
+                .page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
+        List<StudyRoomAutoReserveTaskInfoDTO> rows = taskPage.getList().stream().map(this::toInfoDTO).toList();
+        return PageResultDTO.build(taskPage.getTotal(), rows);
     }
 
     @Override

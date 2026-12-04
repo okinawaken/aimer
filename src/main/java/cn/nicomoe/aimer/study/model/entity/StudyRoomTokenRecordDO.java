@@ -2,8 +2,6 @@ package cn.nicomoe.aimer.study.model.entity;
 
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
 import io.github.linpeilie.annotations.AutoMapper;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -36,10 +34,6 @@ import java.io.Serial;
                 @Index(name = "idx_mobile", columnList = "mobile")
         })
 @Comment(value = "自习室 Token 记录表")
-@AttributeOverrides(value = {
-        @AttributeOverride(name = "createTime", column = @Column(name = "create_time", nullable = false)),
-        @AttributeOverride(name = "updateTime", column = @Column(name = "update_time", nullable = false))
-})
 public class StudyRoomTokenRecordDO extends MetaModel {
 
     @Serial
@@ -60,6 +54,14 @@ public class StudyRoomTokenRecordDO extends MetaModel {
     @Column(name = "user_name", length = 64)
     @Comment(value = "用户名")
     private String userName;
+
+    /**
+     * 昵称
+     */
+    @EruptField(views = @View(title = "昵称"))
+    @Column(name = "nickname", length = 64)
+    @Comment(value = "昵称")
+    private String nickname;
 
     /**
      * 手机号

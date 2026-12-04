@@ -51,9 +51,20 @@
             if (e.key === 'Escape') {
                 e.preventDefault();
                 close(false);
-            } else if (e.key === 'Enter') {
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            /* 焦点陷阱：Tab / Shift+Tab 在弹窗按钮间循环，不逃到背景页面 */
+            const buttons = Array.from(mask.querySelectorAll('button[data-act]'));
+            if (!buttons.length) return;
+            const first = buttons[0];
+            const last = buttons[buttons.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
                 e.preventDefault();
-                close(true);
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
             }
         });
     }

@@ -112,7 +112,7 @@ public class StudyRoomCabinetController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/venue/list")
-    public R<StudyRoomCabinetVenueListVO> cabinetVenueList(@RequestParam(value = "venueId") Integer venueId) {
+    public R<StudyRoomCabinetVenueListVO> cabinetVenueList(@RequestParam(value = "venueId") Long venueId) {
         StudyRoomCabinetVenueListClientRespDTO cabinetVenueListDTO = cabinetService.cabinetVenueList(venueId);
         StudyRoomCabinetVenueListVO cabinetVenueListVO = MapstructUtils.convert(cabinetVenueListDTO, StudyRoomCabinetVenueListVO.class);
         return R.ok(cabinetVenueListVO);
@@ -134,7 +134,7 @@ public class StudyRoomCabinetController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/user/grid/list")
-    public R<StudyRoomCabinetUserGridListVO> cabinetUserGridList(@RequestParam(value = "venueId") Integer venueId) {
+    public R<StudyRoomCabinetUserGridListVO> cabinetUserGridList(@RequestParam(value = "venueId") Long venueId) {
         StudyRoomCabinetUserGridListClientRespDTO userGridListDTO = cabinetService.cabinetUserGridList(venueId);
         StudyRoomCabinetUserGridListVO userGridListVO = MapstructUtils.convert(userGridListDTO, StudyRoomCabinetUserGridListVO.class);
         return R.ok(userGridListVO);

@@ -26,7 +26,7 @@ public interface StudyRoomAutoReserveTaskRecordRepository extends JpaRepository<
      * 删除指定用户下指定任务的全部执行记录。
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
+    @Modifying
     @Query(value = "delete from StudyRoomAutoReserveTaskRecordDO r where r.userId = :userId and r.taskId in :taskIds")
-    int deleteByUserIdAndTaskIdIn(@Param(value = "userId") Long userId, @Param(value = "taskIds") List<Long> taskIds);
+    void deleteByUserIdAndTaskIdIn(@Param(value = "userId") Long userId, @Param(value = "taskIds") List<Long> taskIds);
 }

@@ -24,14 +24,14 @@ public interface StudyRoomPackageVenueRepository extends JpaRepository<StudyRoom
     /**
      * 按门店 ID 查询关联的套餐 ID 集合，用于按门店筛选套餐。
      */
-    @Query(value = "select distinct v.packageId from StudyRoomPackageVenueDO v where v.venueId = :venueId")
+    @Query(value = "select v.packageId from StudyRoomPackageVenueDO v where v.venueId = :venueId")
     List<Long> findPackageIdsByVenueId(@Param(value = "venueId") Long venueId);
 
     /**
      * 删除指定套餐的全部门店关联，批量生成重建关联前清理旧数据。
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
+    @Modifying
     @Query(value = "delete from StudyRoomPackageVenueDO v where v.packageId = :packageId")
-    int deleteAllByPackageId(@Param(value = "packageId") Long packageId);
+    void deleteByPackageId(@Param(value = "packageId") Long packageId);
 }

@@ -7,9 +7,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomBindMobileClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserDetailClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageItemClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageListClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignListClientRespDTO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomTokenRecordDO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
@@ -33,11 +31,8 @@ import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 import xyz.erupt.jpa.dao.EruptLambdaQuery;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.LongStream;
 
 @Slf4j
 @Service
@@ -56,16 +51,13 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     public PageResultDTO<StudyRoomTokenRecordInfoDTO> page(Page page, StudyRoomTokenRecordQuery query) {
         EruptLambdaQuery<StudyRoomTokenRecordDO> lambdaQuery = eruptDao.lambdaQuery(StudyRoomTokenRecordDO.class)
                 .eq(Objects.nonNull(query.getUserId()), StudyRoomTokenRecordDO::getUserId, query.getUserId())
-                .likeValue(StrUtil.isNotEmpty(query.getUserName()), StudyRoomTokenRecordDO::getUserName, query.getUserName() + "%")
-                .likeValue(StrUtil.isNotEmpty(query.getMobile()), StudyRoomTokenRecordDO::getMobile, query.getMobile() + "%")
-                .orderByDesc(StudyRoomTokenRecordDO::getId);
+                .like(StrUtil.isNotEmpty(query.getUserName()), StudyRoomTokenRecordDO::getUserName, query.getUserName())
+                .like(StrUtil.isNotEmpty(query.getNickname()), StudyRoomTokenRecordDO::getNickname, query.getNickname())
+                .like(StrUtil.isNotEmpty(query.getMobile()), StudyRoomTokenRecordDO::getMobile, query.getMobile())
+                .orderByDesc(StudyRoomTokenRecordDO::getUserId);
         SimplePage<StudyRoomTokenRecordDO> recordPage = lambdaQuery.page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
-        List<CompletableFuture<StudyRoomTokenRecordInfoDTO>> completableFutureList = recordPage.getList().stream()
-                .map(recordDO -> CompletableFuture.supplyAsync(() -> this.toInfoDTO(recordDO, null), taskExecutor))
-                .toList();
-        List<StudyRoomTokenRecordInfoDTO> rows = completableFutureList
-                .stream()
-                .map(CompletableFuture::join)
+        List<StudyRoomTokenRecordInfoDTO> rows = recordPage.getList().stream()
+                .map(recordDO -> MapstructUtils.convert(recordDO, StudyRoomTokenRecordInfoDTO.class))
                 .toList();
         return PageResultDTO.build(recordPage.getTotal(), rows);
     }
@@ -74,8 +66,13 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     public StudyRoomTokenRecordInfoDTO get(Long id) {
         StudyRoomTokenRecordDO recordDO = tokenRecordRepository.findById(id).orElse(null);
         CheckUtils.throwIfNull(recordDO, "Token 记录不存在");
+        StudyRoomTokenRecordInfoDTO recordInfoDTO = MapstructUtils.convert(recordDO, StudyRoomTokenRecordInfoDTO.class);
+
+        StudyRoomUserPackageListClientRespDTO packageListDTO = packageV3Service.userPackageList(recordDO.getToken());
         StudyRoomUserSignListClientRespDTO signListDTO = userV3Service.userSignList(0L, recordDO.getToken());
-        return this.toInfoDTO(recordDO, signListDTO.getList());
+        recordInfoDTO.setPackageList(packageListDTO.getList());
+        recordInfoDTO.setSignList(signListDTO.getList());
+        return recordInfoDTO;
     }
 
     @Override
@@ -87,9 +84,38 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
                 return;
             }
             try {
-                this.doExecute(req);
+                for (long userId = req.getStartUserId(); userId <= req.getEndUserId(); userId++) {
+                    this.doExecute(userId);
+                }
             } catch (Exception e) {
                 log.error("Token 批量生成任务执行失败，req={}", GsonUtils.toJson(req), e);
+            } finally {
+                RedisLockUtils.Locks.unlock(lockKey);
+            }
+        });
+    }
+
+    @Override
+    public void syncNewUsers() {
+        taskExecutor.execute(() -> {
+            String lockKey = StudyRoomCacheConstants.Lock.TOKEN_RECORD_BATCH_GENERATE;
+            if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
+                log.warn("Token 每日同步任务正在执行中，本次触发已忽略");
+                return;
+            }
+            try {
+                Long maxUserId = tokenRecordRepository.findMaxUserId();
+                long currentUserId = Objects.isNull(maxUserId) ? 1L : maxUserId + 1;
+                while (true) {
+                    this.doExecute(currentUserId);
+                    StudyRoomTokenRecordDO existTokenRecordDO = tokenRecordRepository.findByUserId(currentUserId);
+                    if (Objects.isNull(existTokenRecordDO)) {
+                        break;
+                    }
+                    currentUserId++;
+                }
+            } catch (Exception e) {
+                log.error("Token 每日同步任务执行失败", e);
             } finally {
                 RedisLockUtils.Locks.unlock(lockKey);
             }
@@ -100,8 +126,8 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     public void applyBindMobileToken(Long id, Long userId) {
         StudyRoomTokenRecordDO recordDO = tokenRecordRepository.findById(id).orElse(null);
         CheckUtils.throwIfNull(recordDO, "Token 记录不存在");
-
         StudyRoomUserDetailClientRespDTO userDetail = userV3Service.userDetail(recordDO.getToken());
+
         userSettingService.updateToken(recordDO.getToken(), userId);
 
         StudyRoomBindMobileClientRespDTO respDTO = new StudyRoomBindMobileClientRespDTO();
@@ -111,14 +137,7 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
         RedisCacheUtils.Strings.set(StudyRoomCacheConstants.Cache.BIND_MOBILE_SELECTED_TOKEN, GsonUtils.toJson(respDTO));
     }
 
-    private void doExecute(StudyRoomTokenRecordBatchReqDTO req) {
-        List<CompletableFuture<Void>> futureList = LongStream.rangeClosed(req.getStartUserId(), req.getEndUserId())
-                .mapToObj(userId -> CompletableFuture.runAsync(() -> this.generateTokenRecord(userId), taskExecutor))
-                .toList();
-        CompletableFuture.allOf(futureList.toArray(CompletableFuture[]::new)).join();
-    }
-
-    private void generateTokenRecord(Long userId) {
+    private void doExecute(Long userId) {
         try {
             String token = tokenService.generate(userId);
             StudyRoomUserDetailClientRespDTO userDetailClientRespDTO = userV3Service.userDetail(token);
@@ -126,7 +145,8 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
             StudyRoomTokenRecordDO existRecordDO = tokenRecordRepository.findByUserId(userId);
             StudyRoomTokenRecordDO recordDO = Objects.nonNull(existRecordDO) ? existRecordDO : new StudyRoomTokenRecordDO();
             recordDO.setUserId(userId);
-            recordDO.setUserName(userDetailClientRespDTO.getNickName());
+            recordDO.setUserName(userDetailClientRespDTO.getUserName());
+            recordDO.setNickname(userDetailClientRespDTO.getNickName());
             recordDO.setMobile(userDetailClientRespDTO.getMobile());
             recordDO.setToken(token);
             tokenRecordRepository.save(recordDO);
@@ -134,14 +154,5 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
         } catch (Exception e) {
             log.error("Token 生成任务执行失败，userId={}", userId, e);
         }
-    }
-
-    private StudyRoomTokenRecordInfoDTO toInfoDTO(StudyRoomTokenRecordDO recordDO, List<StudyRoomUserSignClientRespDTO> signList) {
-        StudyRoomTokenRecordInfoDTO recordInfoDTO = MapstructUtils.convert(recordDO, StudyRoomTokenRecordInfoDTO.class);
-
-        StudyRoomUserPackageListClientRespDTO packageListDTO = packageV3Service.userPackageList(recordDO.getToken());
-        recordInfoDTO.setPackageList(packageListDTO.getList());
-        recordInfoDTO.setSignList(signList);
-        return recordInfoDTO;
     }
 }

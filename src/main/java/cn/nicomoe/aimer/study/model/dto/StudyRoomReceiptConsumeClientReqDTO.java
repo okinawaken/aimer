@@ -11,7 +11,7 @@ public class StudyRoomReceiptConsumeClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 团购券码（必填）

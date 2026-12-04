@@ -11,7 +11,7 @@ public class StudyRoomRankClientReqDTO {
     /**
      * 门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 排行类型

@@ -33,6 +33,7 @@ async function loadList() {
                 pageSize,
                 userId: $('#fUserId').value.trim(),
                 userName: $('#fUserName').value.trim(),
+                nickname: $('#fNickname').value.trim(),
                 mobile: $('#fMobile').value.trim()
             }
         });
@@ -67,15 +68,11 @@ function renderRows(rows) {
         return;
     }
     tbody.innerHTML = rows.map(r => {
-        const pkgCount = Array.isArray(r.packageList) ? r.packageList.length : 0;
-        const pkg = pkgCount
-            ? `<span class="tag ok">${pkgCount} 个套餐</span>`
-            : '<span class="muted">—</span>';
         return `<tr>
   <td class="nw mono" data-label="用户 ID"><span class="td-val">${esc(dash(r.userId))}</span></td>
   <td data-label="用户名"><span class="td-val">${esc(dash(r.userName))}</span></td>
+  <td data-label="昵称"><span class="td-val">${esc(dash(r.nickname))}</span></td>
   <td class="nw" data-label="手机号"><span class="td-val">${esc(dash(r.mobile))}</span></td>
-  <td class="nw" data-label="已购套餐"><span class="td-val">${pkg}</span></td>
   <td class="nw" data-label="更新时间"><span class="td-val">${esc(fmtTime(r.updateTime))}</span></td>
   <td class="nw" data-label="创建时间"><span class="td-val">${esc(fmtTime(r.createTime))}</span></td>
   <td class="nw" data-label="操作"><span class="td-val">
@@ -194,6 +191,7 @@ function renderDetail(data) {
     tokenVisible = false;
     $('#dUserId').textContent = dash(data.userId);
     $('#dUserName').textContent = dash(data.userName);
+    $('#dNickname').textContent = dash(data.nickname);
     $('#dMobile').textContent = dash(data.mobile);
     $('#dCreateTime').textContent = fmtTime(data.createTime);
     $('#dUpdateTime').textContent = fmtTime(data.updateTime);
@@ -414,6 +412,33 @@ async function submitBatch() {
     }
 }
 
+/* ===== 主动同步新增用户 ===== */
+async function syncNewUsers() {
+    if (!(await studyConfirm('将从库中最大用户 ID 开始向上探测，为上游新增用户补充凭证。任务在后台异步执行，确认继续？', {
+        title: '同步新用户',
+        okText: '开始同步'
+    }))) return;
+
+    const btn = $('#btnSync');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const label = btn.innerHTML;
+    /* 锁住当前宽度，避免文案切换时按钮收窄导致旁边的批量生成按钮位移 */
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    btn.textContent = '同步中…';
+    try {
+        await api('token/record/sync', {method: 'POST'});
+        toast('同步任务已提交，正在后台执行');
+        setTimeout(reloadFirstPage, 1500);
+    } catch (e) {
+        toast('同步失败：' + e.message, false);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = label;
+        btn.style.minWidth = '';
+    }
+}
+
 /* ===== 事件绑定 ===== */
 $('#btnSearch').addEventListener('click', search);
 $('#fUserId').addEventListener('keydown', e => {
@@ -422,12 +447,16 @@ $('#fUserId').addEventListener('keydown', e => {
 $('#fUserName').addEventListener('keydown', e => {
     if (e.key === 'Enter') search();
 });
+$('#fNickname').addEventListener('keydown', e => {
+    if (e.key === 'Enter') search();
+});
 $('#fMobile').addEventListener('keydown', e => {
     if (e.key === 'Enter') search();
 });
 $('#btnReset').addEventListener('click', () => {
     $('#fUserId').value = '';
     $('#fUserName').value = '';
+    $('#fNickname').value = '';
     $('#fMobile').value = '';
     search();
 });
@@ -475,6 +504,7 @@ $('#btnToggleToken').addEventListener('click', () => {
 });
 $('#btnCopyToken').addEventListener('click', copyToken);
 
+$('#btnSync').addEventListener('click', syncNewUsers);
 $('#btnBatch').addEventListener('click', openBatch);
 $('#btnBatchCancel').addEventListener('click', closeBatch);
 $('#btnBatchSubmit').addEventListener('click', submitBatch);

@@ -17,7 +17,7 @@ public class StudyRoomVenueVO {
     /**
      * 门店ID
      */
-    private Integer id;
+    private Long id;
 
     /**
      * 门店名称

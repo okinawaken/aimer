@@ -27,7 +27,7 @@ public class StudyRoomReserveV2ServiceImpl implements StudyRoomReserveV2Service 
     }
 
     @Override
-    public StudyRoomReserveDateClientRespDTO reserveDateList(Integer venueId, Long userId) {
+    public StudyRoomReserveDateClientRespDTO reserveDateList(Long venueId, Long userId) {
         return reserveV2Client.reserveDateList(venueId, userId).getData();
     }
 

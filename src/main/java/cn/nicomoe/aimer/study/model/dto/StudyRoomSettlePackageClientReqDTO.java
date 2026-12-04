@@ -11,7 +11,7 @@ public class StudyRoomSettlePackageClientReqDTO {
     /**
      * 门店ID（必填）
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 当前签到ID

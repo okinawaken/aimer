@@ -19,7 +19,7 @@ public class StudyRoomConfigServiceImpl implements StudyRoomConfigService {
     }
 
     @Override
-    public StudyRoomNoticeClientRespDTO noticeBoard(Integer venueId) {
+    public StudyRoomNoticeClientRespDTO noticeBoard(Long venueId) {
         return configClient.noticeBoard(venueId).getData();
     }
 }

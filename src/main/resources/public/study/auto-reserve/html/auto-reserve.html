@@ -6,9 +6,9 @@
     <meta http-equiv="Cache-Control" content="no-store">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>自动预约</title>
-    <link rel="stylesheet" href="study/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/css/pages.css?v=20261222">
-    <link rel="stylesheet" href="study/css/auto-reserve.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261222">
+    <link rel="stylesheet" href="study/auto-reserve/css/auto-reserve.css?v=20261222">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -37,35 +37,41 @@
         </div>
     </header>
 
-    <section class="kpis ledger page-kpis" aria-label="自动预约概览（随筛选变化）">
+    <section class="kpis ledger page-kpis" aria-label="自动预约概览">
         <div class="kpi">
-            <div class="k">当前结果</div>
-            <div class="v"><span id="kTaskTotal">—</span><span class="unit">个</span></div>
+            <div class="k">任务总数</div>
+            <div class="v"><span id="kTotal">—</span><span class="unit">个</span></div>
         </div>
         <div class="kpi">
-            <div class="k">其中启用</div>
-            <div class="v"><span id="kTaskOn">—</span><span class="unit">个</span></div>
+            <div class="k">总页数</div>
+            <div class="v"><span id="kPages">—</span><span class="unit">页</span></div>
         </div>
         <div class="kpi">
-            <div class="k">其中暂停</div>
-            <div class="v"><span id="kTaskOff">—</span><span class="unit">个</span></div>
+            <div class="k">当前页</div>
+            <div class="v"><span id="kPage">—</span><span class="unit">页</span></div>
         </div>
         <div class="kpi">
-            <div class="k">覆盖门店</div>
-            <div class="v"><span id="kTaskVenues">—</span><span class="unit">家</span></div>
+            <div class="k">每页条数</div>
+            <div class="v"><span id="kPageSize">—</span><span class="unit">条</span></div>
         </div>
     </section>
 
-    <div class="toolbar">
-        <select id="fVenue">
-            <option value="">全部门店</option>
-        </select>
-        <select id="fStatus">
-            <option value="">全部状态</option>
-            <option value="1">启用</option>
-            <option value="0">暂停</option>
-        </select>
-        <span class="muted">上方统计随筛选变化</span>
+    <div class="toolbar has-labels">
+        <label class="filter-field">
+            <span class="filter-label">门店</span>
+            <select id="fVenue" aria-label="按门店筛选">
+                <option value="">全部门店</option>
+            </select>
+        </label>
+        <label class="filter-field">
+            <span class="filter-label">状态</span>
+            <select id="fStatus" aria-label="按启用状态筛选">
+                <option value="">全部状态</option>
+                <option value="1">启用</option>
+                <option value="0">暂停</option>
+            </select>
+        </label>
+        <span class="muted">按门店与状态筛选后分页展示</span>
         <span class="spacer"></span>
         <button class="btn danger" id="btnBatchDel" type="button" disabled>批量删除</button>
     </div>
@@ -81,7 +87,7 @@
             <table class="data-table" aria-label="自动预约任务">
                 <thead>
                 <tr>
-                    <th class="col-check"><input type="checkbox" id="checkAll" aria-label="全选任务"></th>
+                    <th class="col-check"><label class="check-hit"><input type="checkbox" id="checkAll" aria-label="全选任务"><span class="check-text">全选</span></label></th>
                     <th>门店</th>
                     <th>区域 / 座位</th>
                     <th>时段</th>
@@ -98,6 +104,29 @@
                 </tr>
                 </tbody>
             </table>
+        </div>
+        <div class="pager">
+            <div class="pager-info">
+                <span id="pageInfo">第 <b>1</b> / <b>1</b> 页</span>
+            </div>
+            <nav class="pager-nav" aria-label="任务分页">
+                <button class="page-btn page-arrow" id="btnPrev" type="button">上一页</button>
+                <span class="page-nums" id="pageNums"></span>
+                <button class="page-btn page-arrow" id="btnNext" type="button">下一页</button>
+            </nav>
+            <div class="pager-tools">
+                <label class="pager-size">每页
+                    <select id="pageSize">
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </label>
+                <label class="pager-jump">跳至
+                    <input type="number" id="pageJump" min="1" inputmode="numeric" aria-label="跳转页码">
+                    页
+                </label>
+            </div>
         </div>
     </section>
 </main>
@@ -154,13 +183,19 @@
     <div class="head">
         <h3>执行记录</h3>
         <span class="spacer"></span>
-        <select id="recStatus">
-            <option value="">全部状态</option>
-            <option value="1">成功</option>
-            <option value="0">跳过</option>
-            <option value="2">失败</option>
-        </select>
-        <input type="date" id="recDate">
+        <label class="drawer-filter">
+            <span>状态</span>
+            <select id="recStatus">
+                <option value="">全部状态</option>
+                <option value="1">成功</option>
+                <option value="0">跳过</option>
+                <option value="2">失败</option>
+            </select>
+        </label>
+        <label class="drawer-filter">
+            <span>日期</span>
+            <input type="date" id="recDate">
+        </label>
         <span class="muted" id="recTotalText">共 0 条</span>
         <button class="btn" id="btnCloseDrawer">关闭</button>
     </div>
@@ -211,9 +246,9 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="study/js/study-confirm.js"></script>
-<script src="study/js/study-token-guard.js?v=20261204"></script>
-<script src="study/js/study-common.js?v=20261204b"></script>
-<script src="study/js/auto-reserve.js?v=20261204c"></script>
+<script src="study/shared/js/study-confirm.js"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
+<script src="study/shared/js/study-common.js?v=20261204b"></script>
+<script src="study/auto-reserve/js/auto-reserve.js?v=20261204d"></script>
 </body>
 </html>

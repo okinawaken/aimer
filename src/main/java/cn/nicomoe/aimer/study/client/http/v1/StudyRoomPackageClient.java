@@ -49,7 +49,7 @@ public interface StudyRoomPackageClient extends StudyRoomBaseClient {
      * 套餐标签 / 座位区域筛选项
      */
     @Get(url = "/mp/buy/v2/package/label/selectList")
-    StudyRoomClientResult<StudyRoomBuyV2PackageLabelClientRespDTO> buyV2PackageLabelList(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomBuyV2PackageLabelClientRespDTO> buyV2PackageLabelList(@Query(value = "venueId") Long venueId);
 
     /**
      * 套餐详情（v2）

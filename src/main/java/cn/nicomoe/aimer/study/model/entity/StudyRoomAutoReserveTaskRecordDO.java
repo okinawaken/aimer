@@ -3,8 +3,6 @@ package cn.nicomoe.aimer.study.model.entity;
 import cn.nicomoe.aimer.study.model.bo.StudyRoomAutoReserveTaskRecordDetailBO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomAutoReserveTaskRecordInfoDTO;
 import io.github.linpeilie.annotations.AutoMapper;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -31,14 +29,9 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "study_room_auto_reserve_task_record",
         indexes = {
-                @Index(name = "idx_user_id_target_date", columnList = "user_id,target_date"),
                 @Index(name = "idx_task_id_target_date", columnList = "task_id,target_date")
         })
 @Comment(value = "自动预约执行记录表")
-@AttributeOverrides(value = {
-        @AttributeOverride(name = "createTime", column = @Column(name = "create_time", nullable = false)),
-        @AttributeOverride(name = "updateTime", column = @Column(name = "update_time", nullable = false))
-})
 public class StudyRoomAutoReserveTaskRecordDO extends MetaModel {
 
     @Serial

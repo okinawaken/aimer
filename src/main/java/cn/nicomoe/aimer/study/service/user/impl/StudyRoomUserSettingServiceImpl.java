@@ -31,7 +31,7 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
 
     @Override
     public StudyRoomUserConfigDTO get(Long userId) {
-        StudyRoomUserSettingDO settingDO = settingRepository.findFirstByUserId(userId);
+        StudyRoomUserSettingDO settingDO = settingRepository.findByUserId(userId);
         StudyRoomUserConfigDTO userConfigDTO = new StudyRoomUserConfigDTO();
         if (Objects.isNull(settingDO)) {
             userConfigDTO.setUserId(userId);
@@ -66,7 +66,7 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
 
         StudyRoomUserConfigBO configBO = MapstructUtils.convert(req.getConfig(), StudyRoomUserConfigBO.class);
 
-        StudyRoomUserSettingDO existDO = settingRepository.findFirstByUserId(userId);
+        StudyRoomUserSettingDO existDO = settingRepository.findByUserId(userId);
         if (Objects.isNull(existDO)) {
             StudyRoomUserSettingDO settingDO = new StudyRoomUserSettingDO();
             settingDO.setUserId(userId);
@@ -83,7 +83,7 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateToken(String token, Long userId) {
-        StudyRoomUserSettingDO existDO = settingRepository.findFirstByUserId(userId);
+        StudyRoomUserSettingDO existDO = settingRepository.findByUserId(userId);
         if (Objects.isNull(existDO)) {
             StudyRoomUserSettingDO settingDO = new StudyRoomUserSettingDO();
             settingDO.setUserId(userId);

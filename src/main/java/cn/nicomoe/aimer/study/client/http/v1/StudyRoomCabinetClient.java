@@ -38,7 +38,7 @@ public interface StudyRoomCabinetClient extends StudyRoomBaseClient {
      * 门店的储物柜列表
      */
     @Get(url = "/mp/cabinetGrip/v2/venue/cabinet/list")
-    StudyRoomClientResult<StudyRoomCabinetVenueListClientRespDTO> cabinetVenueList(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomCabinetVenueListClientRespDTO> cabinetVenueList(@Query(value = "venueId") Long venueId);
 
     /**
      * 柜体的格口列表（挑空柜格）
@@ -50,7 +50,7 @@ public interface StudyRoomCabinetClient extends StudyRoomBaseClient {
      * 我当前已租的柜格列表
      */
     @Get(url = "/mp/cabinetGrip/v2/user/cabinet/grid/list")
-    StudyRoomClientResult<StudyRoomCabinetUserGridListClientRespDTO> cabinetUserGridList(@Query(value = "venueId") Integer venueId);
+    StudyRoomClientResult<StudyRoomCabinetUserGridListClientRespDTO> cabinetUserGridList(@Query(value = "venueId") Long venueId);
 
     /**
      * 柜格定价（下单前先查，拿最早可租日期与价格）

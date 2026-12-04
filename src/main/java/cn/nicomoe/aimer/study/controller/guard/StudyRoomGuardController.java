@@ -35,7 +35,7 @@ public class StudyRoomGuardController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/select")
     public R<StudyRoomGuardListVO> guardSelect(
-            @RequestParam(value = "venueId") Integer venueId) {
+            @RequestParam(value = "venueId") Long venueId) {
         StudyRoomGuardListClientRespDTO guardListDTO = guardService.guardSelect(venueId);
         StudyRoomGuardListVO guardListVO = MapstructUtils.convert(guardListDTO, StudyRoomGuardListVO.class);
         return R.ok(guardListVO);

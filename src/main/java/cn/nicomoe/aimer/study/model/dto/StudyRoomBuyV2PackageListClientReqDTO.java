@@ -13,7 +13,7 @@ public class StudyRoomBuyV2PackageListClientReqDTO {
     /**
      * 门店ID
      */
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 套餐类型

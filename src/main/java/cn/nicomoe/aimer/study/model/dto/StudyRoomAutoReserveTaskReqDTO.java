@@ -21,7 +21,7 @@ public class StudyRoomAutoReserveTaskReqDTO {
      * 门店 ID
      */
     @NotNull(message = "门店不能为空")
-    private Integer venueId;
+    private Long venueId;
 
     /**
      * 指定座位ID，不指定传 0 或不传

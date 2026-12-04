@@ -35,7 +35,7 @@ public interface StudyRoomPackageService {
     /**
      * 套餐标签 / 座位区域筛选项。
      */
-    StudyRoomBuyV2PackageLabelClientRespDTO buyV2PackageLabelList(Integer venueId);
+    StudyRoomBuyV2PackageLabelClientRespDTO buyV2PackageLabelList(Long venueId);
 
     /**
      * 套餐详情（v2）。

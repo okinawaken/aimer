@@ -49,7 +49,7 @@ public interface StudyRoomCabinetService {
     /**
      * 门店的储物柜列表。
      */
-    StudyRoomCabinetVenueListClientRespDTO cabinetVenueList(Integer venueId);
+    StudyRoomCabinetVenueListClientRespDTO cabinetVenueList(Long venueId);
 
     /**
      * 柜体的格口列表。
@@ -59,7 +59,7 @@ public interface StudyRoomCabinetService {
     /**
      * 我当前已租的柜格列表。
      */
-    StudyRoomCabinetUserGridListClientRespDTO cabinetUserGridList(Integer venueId);
+    StudyRoomCabinetUserGridListClientRespDTO cabinetUserGridList(Long venueId);
 
     /**
      * 柜格定价。
