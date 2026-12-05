@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.study.service.token.impl;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.constant.StudyRoomCacheConstants;
@@ -112,7 +113,7 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
                 return;
             }
             try {
-                Long maxUserId = tokenRecordRepository.findMaxUserId();
+                Long maxUserId = Convert.toLong(eruptDao.lambdaQuery(StudyRoomTokenRecordDO.class).max(StudyRoomTokenRecordDO::getUserId));
                 long currentUserId = Objects.isNull(maxUserId) ? 1L : maxUserId + 1;
                 while (true) {
                     this.doExecute(currentUserId);

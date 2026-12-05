@@ -95,7 +95,10 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long userId, List<Long> ids) {
         CheckUtils.throwIfEmpty(ids, "任务 ID 不能为空");
-        taskRepository.deleteByUserIdAndIdIn(userId, ids);
+        eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
+                .eq(StudyRoomAutoReserveTaskDO::getUserId, userId)
+                .in(StudyRoomAutoReserveTaskDO::getId, ids)
+                .delete();
         recordService.deleteByTaskIds(userId, ids);
     }
 
@@ -135,7 +138,16 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void advanceLastMaxReserveDate(Long taskId, LocalDate targetDate) {
-        taskRepository.advanceLastMaxReserveDate(taskId, targetDate);
+        StudyRoomAutoReserveTaskDO taskDO = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
+                .eq(StudyRoomAutoReserveTaskDO::getId, taskId)
+                .one();
+        if (Objects.nonNull(taskDO)) {
+            LocalDate lastMaxReserveDate = taskDO.getLastMaxReserveDate();
+            if (Objects.isNull(lastMaxReserveDate) || targetDate.isAfter(lastMaxReserveDate)) {
+                taskDO.setLastMaxReserveDate(targetDate);
+                taskRepository.save(taskDO);
+            }
+        }
     }
 
     private StudyRoomAutoReserveTaskDO getTaskDo(Long id, Long userId) {

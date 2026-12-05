@@ -1,6 +1,5 @@
 /* 套餐库页面逻辑：列表、门店与统计均从后端数据库读取，HTML / CSS / JS 分离 */
 const DEFAULT_PAGE_SIZE = 50;
-const VENUE_MENU_LIMIT = 100;
 /* 默认只展示上架套餐：0 上架，1 下架 */
 const DEFAULT_SHELF_STATUS = '0';
 
@@ -13,8 +12,12 @@ $('#pageSize').value = String(DEFAULT_PAGE_SIZE);
 let pageSize = DEFAULT_PAGE_SIZE;
 let total = 0;
 
-let stats = {total: 0, typeCounts: []};
+let stats = {total: 0};
+/* 套餐类型筛选项：[{id, name}]，取自小程序套餐筛选项接口 */
+let TYPE_ITEMS = [];
 let VENUE_ITEMS = [];
+/* 座位区域筛选项：[{areaId, areaName}]，同名区域可能对应多个门店下的区域 ID */
+let VENUE_AREA_ITEMS = [];
 let rowsById = new Map();
 
 let venueSelected = null;
@@ -60,7 +63,8 @@ function priceCell(row) {
     const origText = (Number.isFinite(orig) && orig > 0 && orig !== price)
         ? '<span class="orig">原价 ' + esc(fmtPrice(orig)) + '</span>'
         : '';
-    return '<span class="price-cell">' + esc(fmtPrice(price)) + origText + '</span>';
+    return '<span class="price-cell"><span class="price-now">' + esc(fmtPrice(price)) + '</span>'
+        + origText + '</span>';
 }
 
 
@@ -83,54 +87,69 @@ function setBusy(btn, text) {
 
 /* ===== 统计 / 类型 / 门店 ===== */
 function renderTypeOptions() {
-    const typeCounts = Array.isArray(stats.typeCounts) ? stats.typeCounts : [];
     /* 同一展示名称可能对应多个历史编码（如 1 / 5 都叫「小时」），合并为一个筛选项，值用逗号连接多个编码 */
     const groupMap = new Map();
-    typeCounts.forEach(t => {
-        const label = t.packageTypeStr || '未知';
-        const packageType = Number(t.packageType) || 0;
+    TYPE_ITEMS.forEach(t => {
+        const label = t.name || '未知';
+        const packageType = Number(t.id) || 0;
         let group = groupMap.get(label);
         if (!group) {
-            group = {label, codes: [], count: 0, firstType: packageType};
+            group = {label, codes: [], firstType: packageType};
             groupMap.set(label, group);
         }
-        group.codes.push(String(t.packageType));
-        group.count += Number(t.count) || 0;
+        group.codes.push(String(t.id));
         group.firstType = Math.min(group.firstType, packageType);
     });
     const groups = Array.from(groupMap.values()).sort((a, b) => a.firstType - b.firstType);
-    const current = $('#fType').value;
-    /* 类型计数与当前上下架、在售筛选保持一致，避免下拉数量与列表结果对不上 */
-    const typeTotal = typeCounts.reduce((sum, t) => sum + (Number(t.count) || 0), 0);
-    $('#fType').innerHTML = '<option value="">全部类型（' + fmt.format(typeTotal) + '）</option>'
+    /* 合并同名类型后的展示分组数 */
+    $('#statTypes').textContent = groups.length;
+    const current = $('#fPackageType').value;
+    $('#fPackageType').innerHTML = '<option value="">全部类型</option>'
         + groups.map(g => '<option value="' + esc(g.codes.join(',')) + '">'
-            + esc(g.label) + '（' + fmt.format(g.count) + '）</option>').join('');
+            + esc(g.label) + '</option>').join('');
     if (current && groups.some(g => g.codes.join(',') === current)) {
-        $('#fType').value = current;
+        $('#fPackageType').value = current;
     }
 }
 
 async function loadStats() {
-    const data = await api('package-catalog/stats', {
-        query: {
-            shelfStatus: $('#fShelfStatus').value,
-            onSale: $('#fOnSale').value
-        }
-    });
+    const data = await api('package-catalog/stats');
     if (data) stats = data;
     $('#headTotal').textContent = fmt.format(stats.total || 0);
     $('#statTotal').textContent = fmt.format(stats.total || 0);
-    $('#statTypes').textContent = Array.isArray(stats.typeCounts) ? stats.typeCounts.length : 0;
-    renderTypeOptions();
+    renderFilterChips();
 }
 
-async function loadVenues() {
-    const list = await api('package-catalog/venues');
-    VENUE_ITEMS = (list || []).map(v => ({
-        id: String(v.venueId),
-        name: v.venueName || ('门店 #' + v.venueId),
-        count: (v.packageCount === null || v.packageCount === undefined) ? null : Number(v.packageCount)
-    }));
+/* 套餐类型筛选项由前端从套餐筛选项接口读取 */
+async function loadTypeOptions() {
+    const opt = await api('package/v2/opt-list');
+    TYPE_ITEMS = ((opt && opt.packageTypeList) || [])
+        .filter(t => t && t.id !== null && t.id !== undefined)
+        .map(t => ({id: String(t.id), name: t.name || '未知'}));
+    renderTypeOptions();
+    renderFilterChips();
+}
+
+async function loadVenueOptions() {
+    const list = await api('package-catalog/venue-options');
+    VENUE_ITEMS = (list || [])
+        .filter(v => v && v.venueId !== null && v.venueId !== undefined)
+        .map(v => ({
+            id: String(v.venueId),
+            name: v.venueName || ('门店 #' + v.venueId),
+            count: null
+        }));
+    VENUE_AREA_ITEMS = [];
+    (list || []).forEach(v => {
+        (v.venueAreaList || []).forEach(area => {
+            if (!area || area.areaId === null || area.areaId === undefined) return;
+            VENUE_AREA_ITEMS.push({
+                venueId: String(v.venueId),
+                areaId: area.areaId,
+                areaName: area.areaName
+            });
+        });
+    });
     if (venueSelected && !VENUE_ITEMS.some(v => v.id === venueSelected.id)) {
         venueSelected = null;
         $('#fVenueInput').value = '';
@@ -138,6 +157,36 @@ async function loadVenues() {
     $('#statVenues').textContent = fmt.format(VENUE_ITEMS.length);
     $('#fVenueInput').placeholder = '搜索门店（共 ' + fmt.format(VENUE_ITEMS.length) + ' 家）';
     renderListHint();
+    renderVenueAreaOptions();
+    renderFilterChips();
+}
+
+/* 座位区域筛选项：同名区域合并为一个选项，值用逗号连接多个门店下的区域 ID */
+function renderVenueAreaOptions() {
+    const groupMap = new Map();
+    const items = venueSelected
+        ? VENUE_AREA_ITEMS.filter(item => item.venueId === venueSelected.id)
+        : VENUE_AREA_ITEMS;
+    items.forEach(item => {
+        const label = String(item.areaName || '').trim();
+        const areaId = item.areaId;
+        if (!label || areaId === null || areaId === undefined) return;
+        let group = groupMap.get(label);
+        if (!group) {
+            group = {label, ids: []};
+            groupMap.set(label, group);
+        }
+        group.ids.push(String(areaId));
+    });
+    const groups = Array.from(groupMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'));
+    groups.forEach(group => group.ids.sort((a, b) => Number(a) - Number(b)));
+    const current = $('#fVenueArea').value;
+    $('#fVenueArea').innerHTML = '<option value="">全部区域</option>'
+        + groups.map(group => '<option value="' + esc(group.ids.join(',')) + '">'
+            + esc(group.label) + '</option>').join('');
+    if (current && groups.some(group => group.ids.join(',') === current)) {
+        $('#fVenueArea').value = current;
+    }
 }
 
 /* 列表操作区的快捷下单门店提示 */
@@ -149,17 +198,99 @@ function renderListHint() {
         : '快捷下单前请先在上方选择门店';
 }
 
+/* 载入中的骨架行，保持表格高度稳定，避免加载时整块跳动 */
+function renderSkeleton(tbody) {
+    const box = tbody || $('#tbody');
+    box.classList.remove('is-fresh');
+    box.innerHTML = Array.from({length: 6}, () => '<tr class="skeleton-row">'
+        + '<td data-label="套餐 ID"><span class="sk sk-id"></span></td>'
+        + '<td data-label="套餐名称"><span class="sk sk-name"></span></td>'
+        + '<td data-label="售价"><span class="sk sk-price"></span></td>'
+        + '<td data-label="类型"><span class="sk sk-type"></span></td>'
+        + '<td data-label="上下架"><span class="sk sk-tag"></span></td>'
+        + '<td data-label="在售"><span class="sk sk-tag"></span></td>'
+        + '<td data-label="门店数"><span class="sk sk-count"></span></td>'
+        + '<td data-label="操作"><span class="sk sk-ops"></span></td>'
+        + '</tr>').join('');
+}
+
+/* ===== 已选筛选条件 ===== */
+function selectedOptionText(select) {
+    const option = select.options[select.selectedIndex];
+    return option ? option.textContent.trim() : '';
+}
+
+/* 只列出偏离默认值的筛选；默认的「上架」不占一个标签 */
+function activeFilterChips() {
+    const chips = [];
+    if (venueSelected) chips.push({key: 'venue', label: '门店 · ' + venueSelected.name});
+    if ($('#fVenueArea').value) chips.push({key: 'area', label: '区域 · ' + selectedOptionText($('#fVenueArea'))});
+    if ($('#fPackageType').value) chips.push({key: 'type', label: '类型 · ' + selectedOptionText($('#fPackageType'))});
+    /* 默认的「上架」同样展示为筛选标签，方便确认当前口径 */
+    if ($('#fShelfStatus').value) {
+        chips.push({key: 'shelf', label: '上下架 · ' + selectedOptionText($('#fShelfStatus'))});
+    }
+    if ($('#fOnSale').value) chips.push({key: 'onSale', label: '在售 · ' + selectedOptionText($('#fOnSale'))});
+    const packageId = $('#fPackageId').value.trim();
+    if (packageId) chips.push({key: 'id', label: 'ID · ' + packageId});
+    const packageName = $('#fPackageName').value.trim();
+    if (packageName) chips.push({key: 'name', label: '名称 · ' + packageName});
+    return chips;
+}
+
+function renderFilterChips() {
+    const box = $('#activeFilters');
+    if (!box) return;
+    const chips = activeFilterChips();
+    if (!chips.length) {
+        box.innerHTML = '<span class="filter-baseline">展示全部套餐</span>';
+        return;
+    }
+    box.innerHTML = chips.map(chip => '<button type="button" class="filter-chip" data-chip="' + chip.key
+        + '" title="移除该筛选"><span>' + esc(chip.label) + '</span>'
+        + '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" '
+        + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>').join('');
+}
+
+/* 点掉一个筛选标签：只清除该项，然后重新查询 */
+function clearFilter(key) {
+    if (key === 'venue') {
+        venueSelected = null;
+        $('#fVenueInput').value = '';
+        renderListHint();
+        renderVenueAreaOptions();
+    } else if (key === 'area') {
+        $('#fVenueArea').value = '';
+    } else if (key === 'type') {
+        $('#fPackageType').value = '';
+    } else if (key === 'shelf') {
+        /* 点掉默认的「上架」标签即查看全部上下架状态 */
+        $('#fShelfStatus').value = '';
+    } else if (key === 'onSale') {
+        $('#fOnSale').value = '';
+    } else if (key === 'id') {
+        $('#fPackageId').value = '';
+    } else if (key === 'name') {
+        $('#fPackageName').value = '';
+    }
+    pageIndex = 1;
+    renderFilterChips();
+    loadList();
+}
+
 /* ===== 列表与分页 ===== */
 async function loadList() {
     const tbody = $('#tbody');
-    tbody.innerHTML = '<tr><td class="empty" colspan="8">正在加载套餐数据…</td></tr>';
+    renderFilterChips();
+    renderSkeleton(tbody);
     try {
         const data = await api('package-catalog', {
             query: {
                 pageIndex,
                 pageSize,
                 venueId: venueSelected ? venueSelected.id : '',
-                packageType: $('#fType').value,
+                venueAreaId: $('#fVenueArea').value,
+                packageType: $('#fPackageType').value,
                 shelfStatus: $('#fShelfStatus').value,
                 onSale: $('#fOnSale').value,
                 packageId: $('#fPackageId').value.trim(),
@@ -188,24 +319,41 @@ function renderRows(rows) {
     const tbody = $('#tbody');
     rowsById = new Map(rows.map(row => [String(row.packageId), row]));
     if (!rows.length) {
-        tbody.innerHTML = '<tr><td class="empty" colspan="8">没有匹配的套餐，试试放宽筛选条件。</td></tr>';
+        tbody.classList.remove('is-fresh');
+        tbody.innerHTML = '<tr><td class="empty" colspan="8">'
+            + '<div class="tbl-empty">'
+            + '<svg viewBox="0 0 24 24" aria-hidden="true">'
+            + '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+            + '<path d="m15 15 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+            + '</svg>'
+            + '<p class="tbl-empty-title">没有匹配的套餐</p>'
+            + '<p class="tbl-empty-desc">试试放宽筛选条件，或清除全部筛选。</p>'
+            + '<button class="btn sm" type="button" data-clear-filters>清除筛选</button>'
+            + '</div></td></tr>';
         return;
     }
     tbody.innerHTML = rows.map(row => {
         return '<tr>'
-            + '<td class="mono" data-label="套餐 ID"><span class="td-val">' + row.packageId + '</span></td>'
-            + '<td class="pkg-name" data-label="套餐名称"><span class="td-val">' + esc(dash(row.packageName)) + '</span></td>'
-            + '<td data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
-            + '<td data-label="类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
-            + '<td data-label="上下架"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
-            + '<td data-label="在售"><span class="td-val">' + onSaleBadge(row.onSale) + '</span></td>'
-            + '<td class="count-cell" data-label="门店数"><span class="td-val">' + fmt.format(row.venueCount || 0) + '</span></td>'
-            + '<td class="nw" data-label="操作"><span class="td-val"><span class="op-actions">'
+            + '<td class="mono col-id" data-label="套餐 ID"><span class="td-val">' + row.packageId + '</span></td>'
+            + '<td class="pkg-name col-name" data-label="套餐名称"><span class="td-val">'
+            + '<button type="button" class="pkg-link" data-detail="' + row.packageId + '" title="查看详情 · '
+            + esc(dash(row.packageName)) + '">' + esc(dash(row.packageName)) + '</button></span></td>'
+            + '<td class="col-price" data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
+            + '<td class="col-type" data-label="类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
+            + '<td class="col-state" data-label="上下架"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
+            + '<td class="col-state" data-label="在售"><span class="td-val">' + onSaleBadge(row.onSale) + '</span></td>'
+            + '<td class="count-cell col-count" data-label="门店数"><span class="td-val">'
+            + fmt.format(row.venueCount || 0) + '<span class="count-unit">家</span></span></td>'
+            + '<td class="nw col-ops" data-label="操作"><span class="td-val"><span class="op-actions">'
             + '<button class="btn sm primary" type="button" data-quick-order="' + row.packageId + '">快捷下单</button>'
             + '<button class="btn sm" type="button" data-detail="' + row.packageId + '">详情</button>'
             + '</span></span></td>'
             + '</tr>';
     }).join('');
+    /* 重新触发载入动效：筛选、翻页后表体轻微上浮 */
+    tbody.classList.remove('is-fresh');
+    void tbody.offsetWidth;
+    tbody.classList.add('is-fresh');
 }
 
 function pageItems(current, pages) {
@@ -262,7 +410,8 @@ function reset() {
     venueSelected = null;
     venueQuery = '';
     $('#fVenueInput').value = '';
-    $('#fType').value = '';
+    $('#fVenueArea').value = '';
+    $('#fPackageType').value = '';
     $('#fShelfStatus').value = DEFAULT_SHELF_STATUS;
     $('#fOnSale').value = '';
     $('#fPackageId').value = '';
@@ -273,6 +422,8 @@ function reset() {
     closeVenueMenu();
     pageIndex = 1;
     loadStats().catch(e => toast('统计加载失败：' + e.message, false));
+    loadTypeOptions().catch(e => toast('类型加载失败：' + e.message, false));
+    renderVenueAreaOptions();
     loadList();
 }
 
@@ -309,16 +460,14 @@ function renderVenueMenu() {
         });
     }
 
-    venueMatches = items.slice(0, VENUE_MENU_LIMIT);
+    /* 默认展示全部门店，不截断；下拉自身可滚动 */
+    venueMatches = items;
     if (venueActive >= venueMatches.length) venueActive = venueMatches.length - 1;
 
     if (!venueMatches.length) {
         menu.innerHTML = '<div class="combo-empty">没有匹配的门店</div>';
     } else {
-        menu.innerHTML = venueMatches.map(venueOptionHtml).join('')
-            + (items.length > VENUE_MENU_LIMIT
-                ? '<div class="combo-more">仅显示前 ' + VENUE_MENU_LIMIT + ' 个，继续输入可缩小范围</div>'
-                : '');
+        menu.innerHTML = venueMatches.map(venueOptionHtml).join('');
     }
 
     const input = $('#fVenueInput');
@@ -338,7 +487,7 @@ function openVenueMenu() {
     $('#fVenueMenu').hidden = false;
     if (venueSelected) {
         const index = VENUE_ITEMS.findIndex(item => item.id === venueSelected.id) + 1;
-        venueActive = index > 0 && index < VENUE_MENU_LIMIT ? index : -1;
+        venueActive = index > 0 ? index : -1;
     } else {
         venueActive = 0;
     }
@@ -364,7 +513,11 @@ function selectVenue(id) {
     revertVenueInput();
     renderListHint();
     closeVenueMenu();
-    if (changed) applyFilters();
+    if (changed) {
+        /* 座位区域按门店提供，切换门店后重新渲染筛选项 */
+        renderVenueAreaOptions();
+        applyFilters();
+    }
 }
 
 function moveVenueActive(step) {
@@ -754,7 +907,8 @@ async function openDetail(packageId) {
                 id: String(v.venueId),
                 name: v.venueName || ('门店 #' + v.venueId),
                 address: '',
-                areas: []
+                /* 座位区域随门店返回，实时详情不可用时也能展示各门店可用区域 */
+                areas: Array.isArray(v.venueAreaList) ? v.venueAreaList : []
             }));
         detailVenues = detailDbVenues;
         detailVenueId = detailVenues.length ? detailVenues[0].id : '';
@@ -960,7 +1114,9 @@ async function submitBatch() {
         setTimeout(() => {
             loadStats().catch(() => {
             });
-            loadVenues().catch(() => {
+            loadTypeOptions().catch(() => {
+            });
+            loadVenueOptions().catch(() => {
             });
             loadList();
         }, 2000);
@@ -995,7 +1151,9 @@ async function syncNewPackages() {
         setTimeout(() => {
             loadStats().catch(() => {
             });
-            loadVenues().catch(() => {
+            loadTypeOptions().catch(() => {
+            });
+            loadVenueOptions().catch(() => {
             });
             loadList();
         }, 2000);
@@ -1012,16 +1170,22 @@ async function syncNewPackages() {
 $('#btnSearch').addEventListener('click', applyFilters);
 $('#btnReset').addEventListener('click', reset);
 
-$('#fType').addEventListener('change', applyFilters);
-$('#fShelfStatus').addEventListener('change', () => {
+$('#btnRefresh').addEventListener('click', () => {
     loadStats().catch(e => toast('统计加载失败：' + e.message, false));
-    applyFilters();
+    loadTypeOptions().catch(e => toast('类型加载失败：' + e.message, false));
+    loadList();
 });
 
-$('#fOnSale').addEventListener('change', () => {
-    loadStats().catch(e => toast('统计加载失败：' + e.message, false));
-    applyFilters();
+$('#activeFilters').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-chip]');
+    if (chip) clearFilter(chip.dataset.chip);
 });
+
+$('#fVenueArea').addEventListener('change', applyFilters);
+
+$('#fPackageType').addEventListener('change', applyFilters);
+$('#fShelfStatus').addEventListener('change', applyFilters);
+$('#fOnSale').addEventListener('change', applyFilters);
 
 $('#fPackageId').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') applyFilters();
@@ -1052,6 +1216,10 @@ $('#pageJump').addEventListener('keydown', (e) => {
 });
 
 $('#tbody').addEventListener('click', (e) => {
+    if (e.target.closest('[data-clear-filters]')) {
+        reset();
+        return;
+    }
     const quickBtn = e.target.closest('[data-quick-order]');
     if (quickBtn) {
         quickOrder(quickBtn.dataset.quickOrder, quickBtn);
@@ -1175,7 +1343,7 @@ $('#batchMask').addEventListener('click', (e) => {
 StudyTokenGuard.ensure(() => {
     initVenueCombo();
     loadList();
-    Promise.all([loadStats(), loadVenues()]).catch((e) => {
+    Promise.all([loadStats(), loadTypeOptions(), loadVenueOptions()]).catch((e) => {
         toast('初始化数据加载失败：' + e.message, false);
     });
 });

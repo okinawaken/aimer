@@ -2,6 +2,7 @@ package cn.nicomoe.aimer.study.service.packagecatalog.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.constant.StudyRoomCacheConstants;
@@ -12,17 +13,19 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageDetailClientRespDTO
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageListClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageListClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageOptClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomIdNameClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogBatchReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogStatsDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogTypeCountDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogVenueAreaDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogVenueAreaOptionDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogVenueDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageItemClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageVenueDTO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomPackageCatalogDO;
-import cn.nicomoe.aimer.study.model.entity.StudyRoomPackageVenueDO;
+import cn.nicomoe.aimer.study.model.entity.StudyRoomPackageCatalogVenueAreaDO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomPackageCatalogQuery;
 import cn.nicomoe.aimer.study.repository.StudyRoomPackageCatalogRepository;
-import cn.nicomoe.aimer.study.repository.StudyRoomPackageVenueRepository;
+import cn.nicomoe.aimer.study.repository.StudyRoomPackageCatalogVenueAreaRepository;
 import cn.nicomoe.aimer.study.service.client.StudyRoomPackageService;
 import cn.nicomoe.aimer.study.service.packagecatalog.StudyRoomPackageCatalogService;
 import cn.nicomoe.aimer.util.CheckUtils;
@@ -37,8 +40,11 @@ import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 import xyz.erupt.jpa.dao.EruptLambdaQuery;
+import xyz.erupt.upms.model.EruptUser;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -52,12 +58,12 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
 
     private final EruptDao eruptDao;
     private final StudyRoomPackageCatalogRepository catalogRepository;
-    private final StudyRoomPackageVenueRepository packageVenueRepository;
+    private final StudyRoomPackageCatalogVenueAreaRepository packageCatalogVenueAreaRepository;
     private final StudyRoomPackageService packageService;
     private final TaskExecutor taskExecutor;
 
     @Override
-    public PageResultDTO<StudyRoomPackageCatalogInfoDTO> page(Page page, StudyRoomPackageCatalogQuery query) {
+    public PageResultDTO<StudyRoomPackageCatalogInfoDTO> page(Page page, StudyRoomPackageCatalogQuery query, EruptUser eruptUser) {
         EruptLambdaQuery<StudyRoomPackageCatalogDO> lambdaQuery = eruptDao.lambdaQuery(StudyRoomPackageCatalogDO.class)
                 .eq(Objects.nonNull(query.getPackageId()), StudyRoomPackageCatalogDO::getPackageId, query.getPackageId())
                 .in(CollUtil.isNotEmpty(query.getPackageType()), StudyRoomPackageCatalogDO::getPackageType, query.getPackageType())
@@ -66,67 +72,89 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 .eq(Objects.nonNull(query.getOnSale()), StudyRoomPackageCatalogDO::getOnSale, query.getOnSale())
                 .orderByAsc(StudyRoomPackageCatalogDO::getPrice)
                 .orderByDesc(StudyRoomPackageCatalogDO::getId);
-        if (Objects.nonNull(query.getVenueId())) {
-            List<Long> venuePackageIdList = packageVenueRepository.findPackageIdsByVenueId(query.getVenueId());
-            if (CollUtil.isEmpty(venuePackageIdList)) {
+        if (Objects.nonNull(query.getVenueId()) || CollUtil.isNotEmpty(query.getVenueAreaId())) {
+            List<Long> venueAreaPackageIdList = eruptDao.lambdaQuery(StudyRoomPackageCatalogVenueAreaDO.class)
+                    .eq(Objects.nonNull(query.getVenueId()), StudyRoomPackageCatalogVenueAreaDO::getVenueId, query.getVenueId())
+                    .in(CollUtil.isNotEmpty(query.getVenueAreaId()), StudyRoomPackageCatalogVenueAreaDO::getAreaId, query.getVenueAreaId())
+                    .distinct()
+                    .listSelect(StudyRoomPackageCatalogVenueAreaDO::getPackageId);
+            if (CollUtil.isEmpty(venueAreaPackageIdList)) {
                 return PageResultDTO.build();
             }
-            lambdaQuery.in(StudyRoomPackageCatalogDO::getPackageId, venuePackageIdList);
+            lambdaQuery.in(StudyRoomPackageCatalogDO::getPackageId, venueAreaPackageIdList);
         }
-        SimplePage<StudyRoomPackageCatalogDO> catalogPage = lambdaQuery.page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
+        if (!BooleanUtil.isTrue(eruptUser.getIsAdmin())) {
+            lambdaQuery.ge(StudyRoomPackageCatalogDO::getPrice, BigDecimal.ONE);
+        }
+        SimplePage<StudyRoomPackageCatalogDO> resultPage = lambdaQuery.page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
 
-        List<Long> packageIdList = catalogPage.getList().stream()
+        List<Long> packageIdList = resultPage.getList().stream()
                 .map(StudyRoomPackageCatalogDO::getPackageId)
                 .toList();
-        List<StudyRoomPackageVenueDO> roomPackageVenueDOList = packageVenueRepository.findAllByPackageIdIn(packageIdList);
-        Map<Long, List<StudyRoomPackageVenueDO>> roomPackageVenueDOMap = roomPackageVenueDOList.stream()
-                .collect(Collectors.groupingBy(StudyRoomPackageVenueDO::getPackageId));
-        List<StudyRoomPackageCatalogInfoDTO> rows = catalogPage.getList().stream()
-                .map(catalogDO -> this.toInfoDTO(catalogDO, roomPackageVenueDOMap.getOrDefault(catalogDO.getPackageId(), new ArrayList<>())))
+        List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = packageCatalogVenueAreaRepository.findAllByPackageIdIn(packageIdList);
+        Map<Long, Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>>> venueAreaRelationMap = venueAreaRelationList.stream()
+                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getPackageId, Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, Collectors.toList())));
+        List<StudyRoomPackageCatalogInfoDTO> rows = resultPage.getList().stream()
+                .map(catalogDO -> {
+                    Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaMap = venueAreaRelationMap.getOrDefault(catalogDO.getPackageId(), new HashMap<>());
+                    return this.toInfoDTO(catalogDO, venueAreaMap);
+                })
                 .toList();
-        return PageResultDTO.build(catalogPage.getTotal(), rows);
+        return PageResultDTO.build(resultPage.getTotal(), rows);
     }
 
     @Override
     public StudyRoomPackageCatalogInfoDTO get(Long packageId) {
         StudyRoomPackageCatalogDO catalogDO = catalogRepository.findByPackageId(packageId);
         CheckUtils.throwIfNull(catalogDO, "套餐记录不存在");
-        List<StudyRoomPackageVenueDO> venueRelationList = packageVenueRepository.findAllByPackageId(packageId);
-        return this.toInfoDTO(catalogDO, venueRelationList);
+        List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = packageCatalogVenueAreaRepository.findAllByPackageId(packageId);
+        Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaMap = venueAreaRelationList.stream()
+                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, Collectors.toList()));
+        return this.toInfoDTO(catalogDO, venueAreaMap);
     }
 
     @Override
-    public List<StudyRoomPackageVenueDTO> listVenues() {
-        StudyRoomBuyV2PackageOptClientRespDTO buyV2PackageOptClientRespDTO = packageService.buyV2PackageOptList(null, null);
-        return buyV2PackageOptClientRespDTO.getVenueList().stream()
-                .map(venue -> {
-                    StudyRoomPackageVenueDTO venueDTO = new StudyRoomPackageVenueDTO();
-                    venueDTO.setVenueId(venue.getId());
-                    venueDTO.setVenueName(venue.getName());
+    public List<StudyRoomPackageCatalogVenueDTO> listVenueOptions() {
+        StudyRoomBuyV2PackageOptClientRespDTO packageOptDTO = packageService.buyV2PackageOptList(null, null);
+        Set<Long> venueIdSet = packageOptDTO.getVenueList().stream()
+                .map(StudyRoomIdNameClientRespDTO::getId)
+                .collect(Collectors.toSet());
+        if (CollUtil.isEmpty(venueIdSet)) {
+            return new ArrayList<>();
+        }
+        List<StudyRoomPackageCatalogVenueAreaOptionDTO> venueAreaOptionList = eruptDao.lambdaQuery(StudyRoomPackageCatalogVenueAreaDO.class)
+                .in(StudyRoomPackageCatalogVenueAreaDO::getVenueId, venueIdSet)
+                .distinct()
+                .listSelect(StudyRoomPackageCatalogVenueAreaOptionDTO.class,
+                        StudyRoomPackageCatalogVenueAreaDO::getVenueId, StudyRoomPackageCatalogVenueAreaDO::getVenueName,
+                        StudyRoomPackageCatalogVenueAreaDO::getAreaId, StudyRoomPackageCatalogVenueAreaDO::getAreaName);
+        Map<Long, List<StudyRoomPackageCatalogVenueAreaOptionDTO>> venueAreaOptionMap = venueAreaOptionList.stream()
+                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaOptionDTO::getVenueId, Collectors.toList()));
+        return venueAreaOptionMap.values().stream()
+                .map(venueAreaOptions -> {
+                    List<StudyRoomPackageCatalogVenueAreaDTO> venueAreaDTOList = venueAreaOptions.stream()
+                            .map(venueAreaOption -> {
+                                StudyRoomPackageCatalogVenueAreaDTO venueAreaDTO = new StudyRoomPackageCatalogVenueAreaDTO();
+                                venueAreaDTO.setAreaId(venueAreaOption.getAreaId());
+                                venueAreaDTO.setAreaName(venueAreaOption.getAreaName());
+                                return venueAreaDTO;
+                            })
+                            .toList();
+
+                    StudyRoomPackageCatalogVenueAreaOptionDTO firstOption = venueAreaOptions.get(0);
+                    StudyRoomPackageCatalogVenueDTO venueDTO = new StudyRoomPackageCatalogVenueDTO();
+                    venueDTO.setVenueId(firstOption.getVenueId());
+                    venueDTO.setVenueName(firstOption.getVenueName());
+                    venueDTO.setVenueAreaList(venueAreaDTOList);
                     return venueDTO;
                 })
                 .toList();
     }
 
     @Override
-    public StudyRoomPackageCatalogStatsDTO stats(Integer shelfStatus, Integer onSale) {
-        Long total = catalogRepository.count();
-        Map<Integer, String> storedTypeStrMap = catalogRepository.listDistinctPackageTypeStr().stream()
-                .collect(Collectors.toMap(row -> Convert.toInt(row[0]), row -> Convert.toStr(row[1]), (first, second) -> first));
-        List<Object[]> typeCountRows = catalogRepository.countGroupByPackageType(shelfStatus, onSale);
-        List<StudyRoomPackageCatalogTypeCountDTO> typeCounts = typeCountRows.stream()
-                .map(row -> {
-                    StudyRoomPackageCatalogTypeCountDTO typeCountDTO = new StudyRoomPackageCatalogTypeCountDTO();
-                    typeCountDTO.setPackageType(Convert.toInt(row[0]));
-                    typeCountDTO.setPackageTypeStr(storedTypeStrMap.get(typeCountDTO.getPackageType()));
-                    typeCountDTO.setCount(Convert.toLong(row[1], 0L));
-                    return typeCountDTO;
-                })
-                .toList();
-
+    public StudyRoomPackageCatalogStatsDTO stats() {
         StudyRoomPackageCatalogStatsDTO statsDTO = new StudyRoomPackageCatalogStatsDTO();
-        statsDTO.setTotal(total);
-        statsDTO.setTypeCounts(typeCounts);
+        statsDTO.setTotal(catalogRepository.count());
         return statsDTO;
     }
 
@@ -161,7 +189,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             }
             try {
                 Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet();
-                Long maxPackageId = catalogRepository.findMaxPackageId();
+                Long maxPackageId = Convert.toLong(eruptDao.lambdaQuery(StudyRoomPackageCatalogDO.class).max(StudyRoomPackageCatalogDO::getPackageId));
                 long currentPackageId = Objects.isNull(maxPackageId) ? 1L : maxPackageId + 1;
                 while (true) {
                     this.doExecute(currentPackageId, onSalePackageIdSet);
@@ -196,17 +224,20 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             catalogDO.setOriginalPrice(detailDTO.getOriginalPriceYuan());
             catalogRepository.save(catalogDO);
 
-            List<StudyRoomPackageVenueDO> relationList = CollUtil.emptyIfNull(detailDTO.getVenueList()).stream()
-                    .map(venue -> {
-                        StudyRoomPackageVenueDO relationDO = new StudyRoomPackageVenueDO();
-                        relationDO.setPackageId(packageId);
-                        relationDO.setVenueId(venue.getId());
-                        relationDO.setVenueName(venue.getVenueName());
-                        return relationDO;
-                    })
+            List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = CollUtil.emptyIfNull(detailDTO.getVenueList()).stream()
+                    .flatMap(venue -> CollUtil.emptyIfNull(venue.getVenueAreaList()).stream()
+                            .map(area -> {
+                                StudyRoomPackageCatalogVenueAreaDO relationDO = new StudyRoomPackageCatalogVenueAreaDO();
+                                relationDO.setPackageId(packageId);
+                                relationDO.setVenueId(venue.getId());
+                                relationDO.setVenueName(venue.getVenueName());
+                                relationDO.setAreaId(area.getId());
+                                relationDO.setAreaName(area.getAreaName());
+                                return relationDO;
+                            }))
                     .toList();
-            packageVenueRepository.deleteByPackageId(packageId);
-            packageVenueRepository.saveAll(relationList);
+            packageCatalogVenueAreaRepository.deleteByPackageId(packageId);
+            packageCatalogVenueAreaRepository.saveAll(venueAreaRelationList);
             log.info("套餐记录生成成功，packageId={}", packageId);
         } catch (Exception e) {
             log.debug("套餐记录生成失败，packageId={}，原因={}", packageId, e.getMessage());
@@ -238,12 +269,24 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         }
     }
 
-    private StudyRoomPackageCatalogInfoDTO toInfoDTO(StudyRoomPackageCatalogDO catalogDO, List<StudyRoomPackageVenueDO> venueRelationList) {
-        List<StudyRoomPackageVenueDTO> venueDTOList = venueRelationList.stream()
-                .map(relationDO -> {
-                    StudyRoomPackageVenueDTO venueDTO = new StudyRoomPackageVenueDTO();
-                    venueDTO.setVenueId(relationDO.getVenueId());
-                    venueDTO.setVenueName(relationDO.getVenueName());
+    private StudyRoomPackageCatalogInfoDTO toInfoDTO(StudyRoomPackageCatalogDO catalogDO,
+                                                     Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaRelationMap) {
+        List<StudyRoomPackageCatalogVenueDTO> venueDTOList = venueAreaRelationMap.values().stream()
+                .map(venueAreaRelations -> {
+                    List<StudyRoomPackageCatalogVenueAreaDTO> venueAreaDTOList = venueAreaRelations.stream()
+                            .map(venueAreaRelationDO -> {
+                                StudyRoomPackageCatalogVenueAreaDTO venueAreaDTO = new StudyRoomPackageCatalogVenueAreaDTO();
+                                venueAreaDTO.setAreaId(venueAreaRelationDO.getAreaId());
+                                venueAreaDTO.setAreaName(venueAreaRelationDO.getAreaName());
+                                return venueAreaDTO;
+                            })
+                            .toList();
+
+                    StudyRoomPackageCatalogVenueAreaDO firstRelation = venueAreaRelations.get(0);
+                    StudyRoomPackageCatalogVenueDTO venueDTO = new StudyRoomPackageCatalogVenueDTO();
+                    venueDTO.setVenueId(firstRelation.getVenueId());
+                    venueDTO.setVenueName(firstRelation.getVenueName());
+                    venueDTO.setVenueAreaList(venueAreaDTOList);
                     return venueDTO;
                 })
                 .toList();

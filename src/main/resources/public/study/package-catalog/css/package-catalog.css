@@ -1,9 +1,114 @@
-/* 套餐库页面局部样式：数据量大，表格保持紧凑，门店列可截断 */
+/* 套餐中心页面局部样式：筛选工作台、数据表、套餐详情与下单面板 */
+
+/* ==============================
+   筛选工作台
+   ============================== */
+.filter-panel {
+    padding: 14px 16px 16px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-1);
+}
+
+.filter-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--line);
+}
+
+.filter-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+
+.filter-panel-title .i {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+}
+
+.active-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.filter-baseline {
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .16s var(--ease), background .16s var(--ease), color .16s var(--ease);
+}
+
+.filter-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.filter-chip svg {
+    width: 11px;
+    height: 11px;
+    opacity: .6;
+}
+
+.filter-total {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 筛选条件固定两行：第一行范围与状态，第二行精确查询与操作 */
+.toolbar.has-labels.filter-fields {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 0;
+}
+
+.filter-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+}
 
 /* 门店搜索下拉 */
 #fVenue {
     position: relative;
-    width: 260px;
     max-width: 100%;
 }
 
@@ -107,32 +212,52 @@
     color: var(--accent);
 }
 
-.combo-empty,
-.combo-more {
+.combo-empty {
     padding: 9px 10px;
     color: var(--muted-2);
     font-size: 12px;
 }
 
-.filter-input {
-    width: 200px;
+/* 第一行下拉框铺满整行：门店更宽，其余等分 */
+.filter-row:first-child .filter-field {
+    flex: 1 1 0;
+    min-width: 110px;
 }
 
-#fType {
-    width: 176px;
+.filter-row:first-child .filter-field:first-child {
+    flex-grow: 1.5;
 }
 
-#fOnSale {
-    width: 120px;
+.filter-row:first-child #fVenue,
+.filter-row:first-child .filter-select {
+    width: 100%;
+    max-width: none;
 }
 
-/* 查询 / 重置作为一组换行，避免两个按钮被拆到两行 */
+/* 第二行输入框：ID 收窄，名称放宽 */
+.filter-field.field-id {
+    flex: 0 1 180px;
+}
+
+.filter-field.field-name {
+    flex: 0 1 300px;
+}
+
+.filter-row:last-child .filter-input {
+    width: 100%;
+}
+
+/* 查询 / 重置作为一组换行，避免两个按钮被拆到两行；换行时靠右，收住整行 */
 .filter-actions {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
 }
 
+/* ==============================
+   列表
+   ============================== */
 /* 在售状态标签：与上下架区分，在售用品牌色，不在售用中性色 */
 .tag.sale {
     background: var(--accent-soft);
@@ -146,30 +271,101 @@
     border-color: var(--line);
 }
 
-.pkg-name {
-    min-width: 220px;
-    max-width: 420px;
+.pkg-table {
+    min-width: 920px;
+    table-layout: fixed;
+}
+
+.pkg-table .col-id {
+    width: 96px;
+}
+
+.pkg-table .col-price {
+    width: 132px;
+}
+
+.pkg-table .col-type {
+    width: 96px;
+}
+
+.pkg-table .col-state {
+    width: 88px;
+}
+
+.pkg-table .col-count {
+    width: 80px;
+}
+
+.pkg-table .col-ops {
+    width: 188px;
+}
+
+.pkg-table .pkg-name {
+    min-width: 0;
+    max-width: none;
+}
+
+/* 套餐名即详情入口：文字按钮，hover 出现下划线 */
+.pkg-link {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: color .16s var(--ease);
+}
+
+.pkg-link:hover {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .price-cell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    color: var(--ink);
+}
+
+.price-now {
+    color: var(--accent-ink);
+    font: 600 15px/1.3 var(--font-display);
+    letter-spacing: .01em;
 }
 
 .price-cell .orig {
-    display: block;
     font-size: 11px;
-    font-weight: 400;
-    color: var(--muted);
+    color: var(--muted-2);
     text-decoration: line-through;
+    text-decoration-color: var(--line-strong);
 }
 
 .count-cell {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
+    color: var(--ink-2);
+    font-weight: 600;
+}
+
+.count-unit {
+    margin-left: 3px;
+    color: var(--muted-2);
+    font-size: 11px;
+    font-weight: 400;
 }
 
 .op-actions {
@@ -180,7 +376,7 @@
 
 .op-actions .btn.primary {
     background: var(--accent-soft);
-    border-color: var(--accent);
+    border-color: transparent;
     color: var(--accent-ink);
     box-shadow: none;
 }
@@ -191,12 +387,117 @@
     color: #fff;
 }
 
-.toolbar .filter-select {
-    max-width: 180px;
+/* 表体载入时轻微上浮，让翻页与筛选有反馈 */
+.pkg-table tbody.is-fresh {
+    animation: tableIn .3s var(--ease);
 }
 
-.page-head .tag {
-    align-self: center;
+@keyframes tableIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 骨架屏 */
+.skeleton-row td {
+    padding-top: 15px;
+    padding-bottom: 15px;
+}
+
+.sk {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 37%, var(--surface-3) 63%);
+    background-size: 400% 100%;
+    animation: skShimmer 1.4s ease infinite;
+}
+
+.sk-id {
+    width: 56px;
+}
+
+.sk-name {
+    width: 78%;
+}
+
+.sk-price {
+    width: 72px;
+}
+
+.sk-type {
+    width: 52px;
+}
+
+.sk-tag {
+    width: 46px;
+    height: 18px;
+    border-radius: 999px;
+}
+
+.sk-count {
+    width: 34px;
+}
+
+.sk-ops {
+    width: 140px;
+    height: 26px;
+}
+
+@keyframes skShimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: 0 0;
+    }
+}
+
+/* 空结果 */
+.tbl-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 34px 16px;
+}
+
+.tbl-empty svg {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 2px;
+    color: var(--line-strong);
+}
+
+.tbl-empty-title {
+    color: var(--ink);
+    font: 600 15px/1.4 var(--font-display);
+}
+
+.tbl-empty-desc {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.tbl-empty .btn {
+    margin-top: 8px;
+}
+
+.empty .loading {
+    justify-content: center;
+}
+
+/* 列表随页面自然展开，不做表格内部滚动；仅在窄屏保留横向滚动 */
+@media (min-width: 721px) {
+    .pkg-table tbody tr:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--accent);
+    }
 }
 
 /* ==============================
@@ -1067,6 +1368,9 @@
     line-height: 1.65;
 }
 
+/* ==============================
+   响应式
+   ============================== */
 @media (max-width: 920px) {
     .modal.detail {
         max-height: 92vh;
@@ -1100,16 +1404,33 @@
         padding: 16px 16px 44px;
     }
 
+    .filter-panel {
+        padding: 12px;
+    }
+
+    .filter-panel-head {
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    /* 手机端每个筛选项独占一行 */
+    .filter-row:first-child .filter-field,
+    .filter-row .filter-field {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
     #fVenue,
-    #fType,
+    #fVenueArea,
+    #fPackageType,
+    #fShelfStatus,
+    #fOnSale,
+    #fPackageId,
+    #fPackageName,
     .filter-input,
     .toolbar .filter-select {
         width: 100%;
         max-width: none;
-    }
-
-    .toolbar .spacer {
-        display: none;
     }
 
     .filter-actions {
@@ -1120,9 +1441,13 @@
         flex: 1;
     }
 
-    .pkg-name {
-        min-width: 180px;
-        max-width: 260px;
+    .pkg-table .pkg-name {
+        min-width: 0;
+    }
+
+    .pkg-link {
+        white-space: normal;
+        word-break: break-word;
     }
 
     .detail-head {
@@ -1188,5 +1513,10 @@
         top: 0;
         bottom: 0;
         width: 44px;
+    }
+
+    .filter-chip {
+        height: 40px;
+        padding: 0 12px 0 14px;
     }
 }

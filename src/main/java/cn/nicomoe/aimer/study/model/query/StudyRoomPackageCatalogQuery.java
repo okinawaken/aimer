@@ -36,6 +36,11 @@ public class StudyRoomPackageCatalogQuery implements Serializable {
     private Long venueId;
 
     /**
+     * 座位区域 ID 集合（匹配套餐可用座位区域）。同一区域名称可能对应多个门店下的区域 ID，允许一次筛选多个
+     */
+    private List<Long> venueAreaId;
+
+    /**
      * 上下架状态：0 上架，1 下架
      */
     private Integer shelfStatus;

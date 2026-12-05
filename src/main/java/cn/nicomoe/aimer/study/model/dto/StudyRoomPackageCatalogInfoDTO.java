@@ -64,9 +64,9 @@ public class StudyRoomPackageCatalogInfoDTO {
     private Integer venueCount;
 
     /**
-     * 可用门店列表（仅详情查询时填充）
+     * 可用门店列表（仅详情查询时填充，门店内包含可用座位区域）
      */
-    private List<StudyRoomPackageVenueDTO> venueList;
+    private List<StudyRoomPackageCatalogVenueDTO> venueList;
 
     /**
      * 创建时间

@@ -67,9 +67,9 @@ public class StudyRoomPackageCatalogInfoVO {
     private Integer venueCount;
 
     /**
-     * 可用门店列表（仅详情查询时返回）
+     * 可用门店列表（仅详情查询时返回，门店内包含可用座位区域）
      */
-    private List<StudyRoomPackageVenueVO> venueList;
+    private List<StudyRoomPackageCatalogVenueVO> venueList;
 
     /**
      * 创建时间

@@ -55,7 +55,10 @@ public class StudyRoomAutoReserveTaskRecordServiceImpl implements StudyRoomAutoR
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByTaskIds(Long userId, List<Long> taskIds) {
-        recordRepository.deleteByUserIdAndTaskIdIn(userId, taskIds);
+        eruptDao.lambdaQuery(StudyRoomAutoReserveTaskRecordDO.class)
+                .eq(StudyRoomAutoReserveTaskRecordDO::getUserId, userId)
+                .in(StudyRoomAutoReserveTaskRecordDO::getTaskId, taskIds)
+                .delete();
     }
 
     @Override

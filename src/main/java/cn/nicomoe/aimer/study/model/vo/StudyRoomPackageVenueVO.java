@@ -1,16 +1,13 @@
 package cn.nicomoe.aimer.study.model.vo;
 
-import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageVenueDTO;
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.util.List;
 
 /**
- * 自习室套餐门店响应视图（门店筛选项 / 套餐可用门店）。 门店库记录使用 {@link #venueId}；上游实时套餐详情使用 {@link #id}，并额外返回地址、距离与可用区域，前端据此展示与筛选门店。
+ * 自习室套餐门店响应视图（上游实时套餐详情使用）。 使用 {@link #id}，并额外返回地址、距离与可用区域，前端据此展示与筛选门店。
  */
 @Data
-@AutoMapper(target = StudyRoomPackageVenueDTO.class)
 public class StudyRoomPackageVenueVO {
 
     /**

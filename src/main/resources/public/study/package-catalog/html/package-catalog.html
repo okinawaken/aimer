@@ -8,7 +8,7 @@
     <title>套餐中心</title>
     <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
     <link rel="stylesheet" href="study/shared/css/pages.css?v=20261223">
-    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261205b">
+    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261206h">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -20,7 +20,7 @@
                 <div class="eyebrow" id="heroDate">套餐中心</div>
                 <h1 class="hero-title">套餐中心</h1>
                 <p class="hero-sub">套餐库共 <b id="headTotal">—</b>
-                    个（含下架）；当前列表默认只展示上架套餐，支持按门店、类型、上下架、在售状态、名称筛选，点击「快捷下单」使用上方筛选的门店直接下单，点击「详情」可查看可用门店并选择门店下单。
+                    个（含下架），默认展示上架套餐。按门店、座位区域、类型与在售状态筛选；选中门店后可一键快捷下单，打开详情还能切换可用门店。
                 </p>
                 <div class="hero-tags">
                     <span class="tag ok">数据库存储</span>
@@ -64,85 +64,116 @@
         </div>
     </section>
 
-    <div class="toolbar has-labels" role="search">
-        <div class="filter-field">
-            <label class="filter-label" for="fVenueInput">门店</label>
-            <div class="venue-combo" id="fVenue">
-                <input type="text" id="fVenueInput" class="filter-input combo-input" placeholder="搜索门店"
-                       autocomplete="off" role="combobox" aria-label="按门店筛选" aria-expanded="false"
-                       aria-controls="fVenueMenu" aria-autocomplete="list" maxlength="64">
-                <button class="combo-toggle" id="fVenueToggle" type="button" tabindex="-1" aria-label="展开门店列表">
-                    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"
-                              stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </button>
-                <div class="combo-menu" id="fVenueMenu" role="listbox" aria-label="门店列表" hidden></div>
+    <section class="filter-panel" role="search" aria-label="套餐筛选">
+        <div class="filter-panel-head">
+            <div class="filter-panel-title">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"/>
+                </svg>
+                筛选条件
+            </div>
+            <div class="active-filters" id="activeFilters"></div>
+            <span class="spacer"></span>
+            <span class="filter-total" id="totalText">共 0 条</span>
+        </div>
+        <div class="toolbar has-labels filter-fields">
+            <div class="filter-row">
+                <div class="filter-field">
+                    <label class="filter-label" for="fVenueInput">门店</label>
+                    <div class="venue-combo" id="fVenue">
+                        <input type="text" id="fVenueInput" class="filter-input combo-input" placeholder="搜索门店"
+                               autocomplete="off" role="combobox" aria-label="按门店筛选" aria-expanded="false"
+                               aria-controls="fVenueMenu" aria-autocomplete="list" maxlength="64">
+                        <button class="combo-toggle" id="fVenueToggle" type="button" tabindex="-1"
+                                aria-label="展开门店列表">
+                            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"
+                                      stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <div class="combo-menu" id="fVenueMenu" role="listbox" aria-label="门店列表" hidden></div>
+                    </div>
+                </div>
+                <label class="filter-field">
+                    <span class="filter-label">座位区域</span>
+                    <select id="fVenueArea" class="filter-select" aria-label="按座位区域筛选">
+                        <option value="">全部区域</option>
+                    </select>
+                </label>
+                <label class="filter-field">
+                    <span class="filter-label">类型</span>
+                    <select id="fPackageType" class="filter-select" aria-label="按套餐类型筛选">
+                        <option value="">全部类型</option>
+                    </select>
+                </label>
+                <label class="filter-field">
+                    <span class="filter-label">上下架</span>
+                    <select id="fShelfStatus" class="filter-select" aria-label="按上下架状态筛选">
+                        <option value="">全部状态</option>
+                        <option value="0" selected>上架</option>
+                        <option value="1">下架</option>
+                    </select>
+                </label>
+                <label class="filter-field">
+                    <span class="filter-label">在售</span>
+                    <select id="fOnSale" class="filter-select" aria-label="按在售状态筛选">
+                        <option value="">全部</option>
+                        <option value="0">在售</option>
+                        <option value="1">不在售</option>
+                    </select>
+                </label>
+            </div>
+            <div class="filter-row">
+                <label class="filter-field field-id">
+                    <span class="filter-label">套餐 ID</span>
+                    <input type="number" id="fPackageId" class="filter-input" min="1" placeholder="套餐 ID"
+                           aria-label="按套餐 ID 筛选" inputmode="numeric">
+                </label>
+                <label class="filter-field field-name">
+                    <span class="filter-label">套餐名称</span>
+                    <input type="text" id="fPackageName" class="filter-input" placeholder="套餐名称"
+                           aria-label="按套餐名称筛选" maxlength="128">
+                </label>
+                <div class="filter-actions">
+                    <button class="btn primary" id="btnSearch" type="button">查询</button>
+                    <button class="btn ghost" id="btnReset" type="button">重置</button>
+                </div>
             </div>
         </div>
-        <label class="filter-field">
-            <span class="filter-label">类型</span>
-            <select id="fType" class="filter-select" aria-label="按套餐类型筛选">
-                <option value="">全部类型</option>
-            </select>
-        </label>
-        <label class="filter-field">
-            <span class="filter-label">上下架</span>
-            <select id="fShelfStatus" class="filter-select" aria-label="按上下架状态筛选">
-                <option value="">全部状态</option>
-                <option value="0" selected>上架</option>
-                <option value="1">下架</option>
-            </select>
-        </label>
-        <label class="filter-field">
-            <span class="filter-label">在售</span>
-            <select id="fOnSale" class="filter-select" aria-label="按在售状态筛选">
-                <option value="">全部</option>
-                <option value="0">在售</option>
-                <option value="1">不在售</option>
-            </select>
-        </label>
-        <label class="filter-field">
-            <span class="filter-label">套餐 ID</span>
-            <input type="number" id="fPackageId" class="filter-input" min="1" placeholder="套餐 ID"
-                   aria-label="按套餐 ID 筛选" inputmode="numeric">
-        </label>
-        <label class="filter-field">
-            <span class="filter-label">套餐名称</span>
-            <input type="text" id="fPackageName" class="filter-input" placeholder="套餐名称"
-                   aria-label="按套餐名称筛选" maxlength="128">
-        </label>
-        <div class="filter-actions">
-            <button class="btn primary" id="btnSearch" type="button">查询</button>
-            <button class="btn ghost" id="btnReset" type="button">重置</button>
-        </div>
-        <span class="spacer"></span>
-        <span class="muted" id="totalText">共 0 条</span>
-    </div>
+    </section>
 
     <section class="card page-card">
         <div class="hd">
             <h2>套餐列表</h2>
-            <span class="spacer"></span>
             <span class="muted" id="listHint">快捷下单使用上方选择的门店</span>
+            <span class="spacer"></span>
+            <button class="btn ghost sm" id="btnRefresh" type="button">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.6-6.3"/>
+                    <path d="M21 3v6h-6"/>
+                </svg>
+                刷新
+            </button>
         </div>
         <div class="table-wrap">
-            <table class="data-table" aria-label="套餐列表">
+            <table class="data-table pkg-table" aria-label="套餐列表">
                 <thead>
                 <tr>
-                    <th>套餐 ID</th>
-                    <th>套餐名称</th>
-                    <th aria-sort="ascending">售价</th>
-                    <th>类型</th>
-                    <th>上下架</th>
-                    <th>在售</th>
-                    <th>门店数</th>
-                    <th>操作</th>
+                    <th class="col-id">套餐 ID</th>
+                    <th class="col-name">套餐名称</th>
+                    <th class="col-price">售价</th>
+                    <th class="col-type">类型</th>
+                    <th class="col-state">上下架</th>
+                    <th class="col-state">在售</th>
+                    <th class="col-count">门店数</th>
+                    <th class="col-ops">操作</th>
                 </tr>
                 </thead>
                 <tbody id="tbody">
                 <tr>
-                    <td class="empty" colspan="8">正在加载套餐数据…</td>
+                    <td class="empty" colspan="8">
+                        <div class="loading">正在加载套餐数据…</div>
+                    </td>
                 </tr>
                 </tbody>
             </table>
@@ -173,12 +204,6 @@
         </div>
     </section>
 
-    <p class="hint block">
-        数据来源：自习室套餐详情接口 <code>GET /mp/buy/v2/package/detail/{packageId}</code>，由「批量生成」按套餐 ID
-        区间扫描后写入后端数据库；
-        列表与统计从数据库读取，门店筛选项与详情门店实时查询上游接口（需先绑定小程序 Token）。下单通过
-        <code>POST /erupt-api/study/order/v2/confirm</code> 使用当前登录账号绑定的小程序 Token 完成。
-    </p>
 </main>
 
 <!-- 批量生成弹窗 -->
@@ -330,6 +355,6 @@
 <script src="study/shared/js/study-confirm.js?v=20261202"></script>
 <script src="study/shared/js/study-token-guard.js?v=20261204"></script>
 <script src="study/shared/js/study-common.js?v=20261204b"></script>
-<script src="study/package-catalog/js/package-catalog.js?v=20261205b"></script>
+<script src="study/package-catalog/js/package-catalog.js?v=20261206f"></script>
 </body>
 </html>

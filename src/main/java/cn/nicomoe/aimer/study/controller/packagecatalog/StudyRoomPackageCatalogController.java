@@ -5,11 +5,11 @@ import cn.nicomoe.aimer.model.vo.PageResultVO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogBatchReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogStatsDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageVenueDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogVenueDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomPackageCatalogQuery;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomPackageCatalogInfoVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomPackageCatalogStatsVO;
-import cn.nicomoe.aimer.study.model.vo.StudyRoomPackageVenueVO;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomPackageCatalogVenueVO;
 import cn.nicomoe.aimer.study.service.packagecatalog.StudyRoomPackageCatalogService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import jakarta.validation.Valid;
@@ -20,17 +20,18 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
 import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.R;
+import xyz.erupt.upms.model.EruptUser;
+import xyz.erupt.upms.service.EruptUserService;
 
 import java.util.List;
 
 /**
- * 自习室套餐库 API：分页查询、详情、门店筛选项、总览统计与按套餐 ID 区间批量生成。
+ * 自习室套餐库 API：分页查询、详情、门店与座位区域筛选项、总览统计与按套餐 ID 区间批量生成。
  */
 @Validated
 @RestController
@@ -38,6 +39,7 @@ import java.util.List;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/study/package-catalog")
 public class StudyRoomPackageCatalogController {
 
+    private final EruptUserService eruptUserService;
     private final StudyRoomPackageCatalogService packageCatalogService;
 
     /**
@@ -46,31 +48,9 @@ public class StudyRoomPackageCatalogController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping
     public R<PageResultVO<StudyRoomPackageCatalogInfoVO>> page(Page page, StudyRoomPackageCatalogQuery query) {
-        PageResultDTO<StudyRoomPackageCatalogInfoDTO> catalogPage = packageCatalogService.page(page, query);
+        EruptUser eruptUser = eruptUserService.getCurrentEruptUser();
+        PageResultDTO<StudyRoomPackageCatalogInfoDTO> catalogPage = packageCatalogService.page(page, query, eruptUser);
         return R.ok(catalogPage.toVO(StudyRoomPackageCatalogInfoVO.class));
-    }
-
-    /**
-     * 查询套餐库总览统计。shelfStatus 可选：0 上架、1 下架；onSale 可选：0 在售、1 不在售；不传统计全部。
-     */
-    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
-    @GetMapping(value = "/stats")
-    public R<StudyRoomPackageCatalogStatsVO> stats(@RequestParam(value = "shelfStatus", required = false) Integer shelfStatus,
-                                                   @RequestParam(value = "onSale", required = false) Integer onSale) {
-        StudyRoomPackageCatalogStatsDTO statsDTO = packageCatalogService.stats(shelfStatus, onSale);
-        StudyRoomPackageCatalogStatsVO statsVO = MapstructUtils.convert(statsDTO, StudyRoomPackageCatalogStatsVO.class);
-        return R.ok(statsVO);
-    }
-
-    /**
-     * 查询套餐库门店筛选项。
-     */
-    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
-    @GetMapping(value = "/venues")
-    public R<List<StudyRoomPackageVenueVO>> venues() {
-        List<StudyRoomPackageVenueDTO> venueDTOList = packageCatalogService.listVenues();
-        List<StudyRoomPackageVenueVO> venueVOList = MapstructUtils.convert(venueDTOList, StudyRoomPackageVenueVO.class);
-        return R.ok(venueVOList);
     }
 
     /**
@@ -82,6 +62,17 @@ public class StudyRoomPackageCatalogController {
         StudyRoomPackageCatalogInfoDTO catalogInfoDTO = packageCatalogService.get(packageId);
         StudyRoomPackageCatalogInfoVO catalogInfoVO = MapstructUtils.convert(catalogInfoDTO, StudyRoomPackageCatalogInfoVO.class);
         return R.ok(catalogInfoVO);
+    }
+
+    /**
+     * 查询套餐库总览统计：套餐总数与套餐类型筛选项（不含各类型数量）。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/stats")
+    public R<StudyRoomPackageCatalogStatsVO> stats() {
+        StudyRoomPackageCatalogStatsDTO statsDTO = packageCatalogService.stats();
+        StudyRoomPackageCatalogStatsVO statsVO = MapstructUtils.convert(statsDTO, StudyRoomPackageCatalogStatsVO.class);
+        return R.ok(statsVO);
     }
 
     /**
@@ -102,5 +93,16 @@ public class StudyRoomPackageCatalogController {
     public R<Void> batch(@Valid @RequestBody StudyRoomPackageCatalogBatchReqDTO req) {
         packageCatalogService.batchGenerate(req);
         return R.ok();
+    }
+
+    /**
+     * 查询套餐库门店与座位区域筛选项。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/venue-options")
+    public R<List<StudyRoomPackageCatalogVenueVO>> venueOptions() {
+        List<StudyRoomPackageCatalogVenueDTO> venueDTOList = packageCatalogService.listVenueOptions();
+        List<StudyRoomPackageCatalogVenueVO> venueVOList = MapstructUtils.convert(venueDTOList, StudyRoomPackageCatalogVenueVO.class);
+        return R.ok(venueVOList);
     }
 }
