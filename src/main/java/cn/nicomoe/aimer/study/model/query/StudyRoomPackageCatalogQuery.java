@@ -39,4 +39,9 @@ public class StudyRoomPackageCatalogQuery implements Serializable {
      * 上下架状态：0 上架，1 下架
      */
     private Integer shelfStatus;
+
+    /**
+     * 是否在售：0 在售，1 不在售
+     */
+    private Integer onSale;
 }

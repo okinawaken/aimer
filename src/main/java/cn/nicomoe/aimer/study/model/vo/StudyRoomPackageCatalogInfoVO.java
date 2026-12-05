@@ -47,6 +47,11 @@ public class StudyRoomPackageCatalogInfoVO {
     private Integer shelfStatus;
 
     /**
+     * 是否在售：0 在售，1 不在售
+     */
+    private Integer onSale;
+
+    /**
      * 实际售价（元）
      */
     private BigDecimal price;

@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.study.model.entity;
 
+import cn.nicomoe.aimer.study.enums.StudyRoomPackageOnSaleStatusEnum;
 import cn.nicomoe.aimer.study.enums.StudyRoomPackageShelfStatusEnum;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogInfoDTO;
 import io.github.linpeilie.annotations.AutoMapper;
@@ -75,6 +76,15 @@ public class StudyRoomPackageCatalogDO extends MetaModel {
     @Column(name = "shelf_status", nullable = false)
     @Comment(value = "上下架状态：0 上架，1 下架")
     private Integer shelfStatus;
+
+    /**
+     * 是否在售，见 {@link StudyRoomPackageOnSaleStatusEnum}
+     */
+    @JdbcTypeCode(value = SqlTypes.TINYINT)
+    @ColumnDefault(value = "0")
+    @Column(name = "on_sale", nullable = false)
+    @Comment(value = "是否在售：0 在售，1 不在售")
+    private Integer onSale;
 
     /**
      * 实际售价（元）

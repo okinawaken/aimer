@@ -5,14 +5,18 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.constant.StudyRoomCacheConstants;
+import cn.nicomoe.aimer.study.enums.StudyRoomPackageOnSaleStatusEnum;
 import cn.nicomoe.aimer.study.enums.StudyRoomPackageShelfStatusEnum;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageDetailClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageListClientReqDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageListClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageOptClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogBatchReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogStatsDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogTypeCountDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageItemClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageVenueDTO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomPackageCatalogDO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomPackageVenueDO;
@@ -38,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -58,6 +63,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 .in(CollUtil.isNotEmpty(query.getPackageType()), StudyRoomPackageCatalogDO::getPackageType, query.getPackageType())
                 .like(StrUtil.isNotEmpty(query.getPackageName()), StudyRoomPackageCatalogDO::getPackageName, query.getPackageName())
                 .eq(Objects.nonNull(query.getShelfStatus()), StudyRoomPackageCatalogDO::getShelfStatus, query.getShelfStatus())
+                .eq(Objects.nonNull(query.getOnSale()), StudyRoomPackageCatalogDO::getOnSale, query.getOnSale())
                 .orderByAsc(StudyRoomPackageCatalogDO::getPrice)
                 .orderByDesc(StudyRoomPackageCatalogDO::getId);
         if (Objects.nonNull(query.getVenueId())) {
@@ -133,8 +139,9 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 return;
             }
             try {
+                Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet();
                 for (long packageId = req.getStartPackageId(); packageId <= req.getEndPackageId(); packageId++) {
-                    this.doExecute(packageId);
+                    this.doExecute(packageId, onSalePackageIdSet);
                 }
             } catch (Exception e) {
                 log.error("套餐批量生成任务执行失败，req={}", GsonUtils.toJson(req), e);
@@ -153,10 +160,11 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 return;
             }
             try {
+                Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet();
                 Long maxPackageId = catalogRepository.findMaxPackageId();
                 long currentPackageId = Objects.isNull(maxPackageId) ? 1L : maxPackageId + 1;
                 while (true) {
-                    this.doExecute(currentPackageId);
+                    this.doExecute(currentPackageId, onSalePackageIdSet);
                     StudyRoomPackageCatalogDO existPackageCatalogDO = catalogRepository.findByPackageId(currentPackageId);
                     if (Objects.isNull(existPackageCatalogDO)) {
                         break;
@@ -171,7 +179,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         });
     }
 
-    private void doExecute(Long packageId) {
+    private void doExecute(Long packageId, Set<Long> onSalePackageIdSet) {
         try {
             StudyRoomBuyV2PackageDetailClientRespDTO detailDTO = packageService.buyV2PackageDetail(packageId);
             Integer shelfStatus = this.detectShelfStatus(packageId, detailDTO.getPackageType());
@@ -183,6 +191,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             catalogDO.setPackageType(detailDTO.getPackageType());
             catalogDO.setPackageTypeStr(detailDTO.getPackageTypeStr());
             catalogDO.setShelfStatus(shelfStatus);
+            catalogDO.setOnSale(onSalePackageIdSet.contains(packageId) ? StudyRoomPackageOnSaleStatusEnum.ON_SALE.getValue() : StudyRoomPackageOnSaleStatusEnum.NOT_ON_SALE.getValue());
             catalogDO.setPrice(detailDTO.getPackageAccountPriceYuan());
             catalogDO.setOriginalPrice(detailDTO.getOriginalPriceYuan());
             catalogRepository.save(catalogDO);
@@ -198,10 +207,17 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                     .toList();
             packageVenueRepository.deleteByPackageId(packageId);
             packageVenueRepository.saveAll(relationList);
-            log.info("套餐记录生成成功，packageId={}，shelfStatus={}", packageId, catalogDO.getShelfStatus());
+            log.info("套餐记录生成成功，packageId={}", packageId);
         } catch (Exception e) {
             log.debug("套餐记录生成失败，packageId={}，原因={}", packageId, e.getMessage());
         }
+    }
+
+    private Set<Long> listOnSalePackageIdSet() {
+        StudyRoomBuyV2PackageListClientRespDTO packageListRespDTO = packageService.buyV2PackageList(new StudyRoomBuyV2PackageListClientReqDTO());
+        return CollUtil.emptyIfNull(packageListRespDTO.getPackageList()).stream()
+                .map(StudyRoomPackageItemClientRespDTO::getId)
+                .collect(Collectors.toSet());
     }
 
     private Integer detectShelfStatus(Long packageId, Integer packageType) {
