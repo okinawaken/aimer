@@ -272,7 +272,7 @@
 }
 
 .pkg-table {
-    min-width: 920px;
+    min-width: 1060px;
     table-layout: fixed;
 }
 
@@ -281,6 +281,10 @@
 }
 
 .pkg-table .col-price {
+    width: 132px;
+}
+
+.pkg-table .col-price-hour {
     width: 132px;
 }
 
@@ -352,6 +356,17 @@
     color: var(--muted-2);
     text-decoration: line-through;
     text-decoration-color: var(--line-strong);
+}
+
+/* 每小时价格：与售价区分，弱化展示；单位由列头说明，避免逐行重复 */
+.price-hour-cell {
+    display: inline-block;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
 }
 
 .count-cell {
@@ -428,6 +443,10 @@
 
 .sk-price {
     width: 72px;
+}
+
+.sk-price-hour {
+    width: 90px;
 }
 
 .sk-type {
@@ -1504,6 +1523,13 @@
 
     .order-result .detail-kv {
         grid-template-columns: 1fr;
+    }
+}
+
+/* 手机端卡片布局：页面内固定列宽优先级高于共享卡片样式，需重置为 auto */
+@media (max-width: 720px) {
+    .pkg-table .col-price-hour {
+        width: auto;
     }
 }
 

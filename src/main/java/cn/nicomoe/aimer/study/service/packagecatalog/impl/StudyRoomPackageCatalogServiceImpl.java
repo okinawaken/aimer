@@ -27,6 +27,7 @@ import cn.nicomoe.aimer.study.model.query.StudyRoomPackageCatalogQuery;
 import cn.nicomoe.aimer.study.repository.StudyRoomPackageCatalogRepository;
 import cn.nicomoe.aimer.study.repository.StudyRoomPackageCatalogVenueAreaRepository;
 import cn.nicomoe.aimer.study.service.client.StudyRoomPackageService;
+import cn.nicomoe.aimer.study.service.packagecatalog.StudyRoomPackageCatalogRecommendService;
 import cn.nicomoe.aimer.study.service.packagecatalog.StudyRoomPackageCatalogService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
@@ -60,6 +61,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     private final StudyRoomPackageCatalogRepository catalogRepository;
     private final StudyRoomPackageCatalogVenueAreaRepository packageCatalogVenueAreaRepository;
     private final StudyRoomPackageService packageService;
+    private final StudyRoomPackageCatalogRecommendService packageCatalogRecommendService;
     private final TaskExecutor taskExecutor;
 
     @Override
@@ -294,6 +296,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         StudyRoomPackageCatalogInfoDTO catalogInfoDTO = MapstructUtils.convert(catalogDO, StudyRoomPackageCatalogInfoDTO.class);
         catalogInfoDTO.setVenueCount(CollUtil.size(venueDTOList));
         catalogInfoDTO.setVenueList(venueDTOList);
+        catalogInfoDTO.setPriceHour(packageCatalogRecommendService.calculatePriceHour(catalogInfoDTO));
         return catalogInfoDTO;
     }
 }

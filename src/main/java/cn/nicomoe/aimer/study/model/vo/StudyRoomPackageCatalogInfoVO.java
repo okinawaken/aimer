@@ -62,6 +62,11 @@ public class StudyRoomPackageCatalogInfoVO {
     private BigDecimal originalPrice;
 
     /**
+     * 每小时价格（元/小时），按套餐类型换算，无法换算时为空
+     */
+    private BigDecimal priceHour;
+
+    /**
      * 可用门店数量
      */
     private Integer venueCount;
