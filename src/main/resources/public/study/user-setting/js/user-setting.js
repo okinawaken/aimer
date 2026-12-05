@@ -14,8 +14,6 @@ async function loadProfile() {
         if (u) {
             $('#nick').textContent = u.nickName || u.userName || '未命名';
             $('#mobile').textContent = u.mobile ? ('手机号 ' + u.mobile) : '未绑定手机号';
-            $('#studyTime').textContent = dash(u.studyTotalTimeStr);
-            $('#signNum').textContent = dash(u.signTotalNum);
             const avatar = $('#avatar');
             if (u.headImg) {
                 avatar.style.backgroundImage = `url("${encodeURI(u.headImg).replace(/"/g, '%22')}")`;
@@ -27,8 +25,6 @@ async function loadProfile() {
     } catch (e) {
         $('#nick').textContent = '尚未绑定';
         $('#mobile').textContent = '保存小程序 Token 后将自动加载账号信息';
-        $('#studyTime').textContent = '—';
-        $('#signNum').textContent = '—';
     }
 }
 

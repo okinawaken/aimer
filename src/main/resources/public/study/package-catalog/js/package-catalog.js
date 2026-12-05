@@ -47,6 +47,13 @@ function shelfBadge(status) {
     return '<span class="tag ' + (offShelf ? 'pause' : 'ok') + '">' + (offShelf ? '下架' : '上架') + '</span>';
 }
 
+/* 在售状态：0 在售，1 不在售 */
+function onSaleBadge(status) {
+    if (status === null || status === undefined || status === '') return '<span class="muted">—</span>';
+    const offSale = Number(status) === 1;
+    return '<span class="tag ' + (offSale ? 'sale-off' : 'sale') + '">' + (offSale ? '不在售' : '在售') + '</span>';
+}
+
 function priceCell(row) {
     const price = Number(row.price);
     const orig = Number(row.originalPrice);
@@ -93,7 +100,7 @@ function renderTypeOptions() {
     });
     const groups = Array.from(groupMap.values()).sort((a, b) => a.firstType - b.firstType);
     const current = $('#fType').value;
-    /* 类型计数与当前上下架筛选保持一致，避免下拉数量与列表结果对不上 */
+    /* 类型计数与当前上下架、在售筛选保持一致，避免下拉数量与列表结果对不上 */
     const typeTotal = typeCounts.reduce((sum, t) => sum + (Number(t.count) || 0), 0);
     $('#fType').innerHTML = '<option value="">全部类型（' + fmt.format(typeTotal) + '）</option>'
         + groups.map(g => '<option value="' + esc(g.codes.join(',')) + '">'
@@ -104,7 +111,12 @@ function renderTypeOptions() {
 }
 
 async function loadStats() {
-    const data = await api('package-catalog/stats', {query: {shelfStatus: $('#fShelfStatus').value}});
+    const data = await api('package-catalog/stats', {
+        query: {
+            shelfStatus: $('#fShelfStatus').value,
+            onSale: $('#fOnSale').value
+        }
+    });
     if (data) stats = data;
     $('#headTotal').textContent = fmt.format(stats.total || 0);
     $('#statTotal').textContent = fmt.format(stats.total || 0);
@@ -140,7 +152,7 @@ function renderListHint() {
 /* ===== 列表与分页 ===== */
 async function loadList() {
     const tbody = $('#tbody');
-    tbody.innerHTML = '<tr><td class="empty" colspan="7">正在加载套餐数据…</td></tr>';
+    tbody.innerHTML = '<tr><td class="empty" colspan="8">正在加载套餐数据…</td></tr>';
     try {
         const data = await api('package-catalog', {
             query: {
@@ -149,6 +161,7 @@ async function loadList() {
                 venueId: venueSelected ? venueSelected.id : '',
                 packageType: $('#fType').value,
                 shelfStatus: $('#fShelfStatus').value,
+                onSale: $('#fOnSale').value,
                 packageId: $('#fPackageId').value.trim(),
                 packageName: $('#fPackageName').value.trim()
             }
@@ -164,7 +177,7 @@ async function loadList() {
         renderRows(rows);
         renderPager();
     } catch (e) {
-        tbody.innerHTML = '<tr><td class="empty" colspan="7"><span class="err-line">加载失败：'
+        tbody.innerHTML = '<tr><td class="empty" colspan="8"><span class="err-line">加载失败：'
             + esc(e.message) + '</span></td></tr>';
         $('#totalText').textContent = '共 0 条';
         $('#statFiltered').textContent = '0';
@@ -175,7 +188,7 @@ function renderRows(rows) {
     const tbody = $('#tbody');
     rowsById = new Map(rows.map(row => [String(row.packageId), row]));
     if (!rows.length) {
-        tbody.innerHTML = '<tr><td class="empty" colspan="7">没有匹配的套餐，试试放宽筛选条件。</td></tr>';
+        tbody.innerHTML = '<tr><td class="empty" colspan="8">没有匹配的套餐，试试放宽筛选条件。</td></tr>';
         return;
     }
     tbody.innerHTML = rows.map(row => {
@@ -184,7 +197,8 @@ function renderRows(rows) {
             + '<td class="pkg-name" data-label="套餐名称"><span class="td-val">' + esc(dash(row.packageName)) + '</span></td>'
             + '<td data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
             + '<td data-label="类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
-            + '<td data-label="状态"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
+            + '<td data-label="上下架"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
+            + '<td data-label="在售"><span class="td-val">' + onSaleBadge(row.onSale) + '</span></td>'
             + '<td class="count-cell" data-label="门店数"><span class="td-val">' + fmt.format(row.venueCount || 0) + '</span></td>'
             + '<td class="nw" data-label="操作"><span class="td-val"><span class="op-actions">'
             + '<button class="btn sm primary" type="button" data-quick-order="' + row.packageId + '">快捷下单</button>'
@@ -250,6 +264,7 @@ function reset() {
     $('#fVenueInput').value = '';
     $('#fType').value = '';
     $('#fShelfStatus').value = DEFAULT_SHELF_STATUS;
+    $('#fOnSale').value = '';
     $('#fPackageId').value = '';
     $('#fPackageName').value = '';
     $('#pageSize').value = String(DEFAULT_PAGE_SIZE);
@@ -593,6 +608,7 @@ function renderDetailHeader() {
     $('#dOrig').textContent = (pkg.orig > 0 && pkg.orig !== pkg.price) ? '原价 ' + fmtPrice(pkg.orig) : '';
     $('#dType').textContent = pkg.type || '—';
     $('#dShelf').innerHTML = shelfBadge(detailRow.shelfStatus);
+    $('#dOnSale').innerHTML = onSaleBadge(detailRow.onSale);
     $('#dVenueCount').textContent = fmt.format(detailVenues.length) + ' 家';
 }
 
@@ -707,6 +723,7 @@ async function openDetail(packageId) {
     $('#dOrig').textContent = '';
     $('#dType').textContent = '—';
     $('#dShelf').textContent = '';
+    $('#dOnSale').textContent = '';
     $('#dVenueCount').textContent = '—';
     $('#dVenueFilter').value = '';
     $('#dQty').value = '1';
@@ -997,6 +1014,11 @@ $('#btnReset').addEventListener('click', reset);
 
 $('#fType').addEventListener('change', applyFilters);
 $('#fShelfStatus').addEventListener('change', () => {
+    loadStats().catch(e => toast('统计加载失败：' + e.message, false));
+    applyFilters();
+});
+
+$('#fOnSale').addEventListener('change', () => {
     loadStats().catch(e => toast('统计加载失败：' + e.message, false));
     applyFilters();
 });

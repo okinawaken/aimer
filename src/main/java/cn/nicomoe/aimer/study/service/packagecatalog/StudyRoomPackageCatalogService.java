@@ -31,9 +31,9 @@ public interface StudyRoomPackageCatalogService {
     List<StudyRoomPackageVenueDTO> listVenues();
 
     /**
-     * 查询套餐库总览统计。参数 shelfStatus：上下架状态过滤（null 表示不限）。
+     * 查询套餐库总览统计。参数 shelfStatus：上下架状态过滤，onSale：在售状态过滤（null 表示不限）。
      */
-    StudyRoomPackageCatalogStatsDTO stats(Integer shelfStatus);
+    StudyRoomPackageCatalogStatsDTO stats(Integer shelfStatus, Integer onSale);
 
     /**
      * 按套餐 ID 区间批量生成套餐记录（一次性任务）：校验区间后异步执行。

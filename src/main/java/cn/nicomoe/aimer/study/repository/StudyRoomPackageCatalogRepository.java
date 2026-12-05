@@ -21,12 +21,14 @@ public interface StudyRoomPackageCatalogRepository extends JpaRepository<StudyRo
     Long findMaxPackageId();
 
     /**
-     * 按套餐类型分组统计数量，按类型编码升序返回。shelfStatus 为 null 时统计全部上下架状态。
+     * 按套餐类型分组统计数量，按类型编码升序返回。shelfStatus、onSale 为 null 时分别统计全部上下架、在售状态。
      */
     @Query(value = "select r.packageType, count(r) from StudyRoomPackageCatalogDO r "
             + "where (:shelfStatus is null or r.shelfStatus = :shelfStatus) "
+            + "and (:onSale is null or r.onSale = :onSale) "
             + "group by r.packageType order by r.packageType")
-    List<Object[]> countGroupByPackageType(@Param(value = "shelfStatus") Integer shelfStatus);
+    List<Object[]> countGroupByPackageType(@Param(value = "shelfStatus") Integer shelfStatus,
+                                           @Param(value = "onSale") Integer onSale);
 
     /**
      * 查询各套餐类型已落库的类型名称（同一编码取任意非空值，用于覆盖历史记录缺失名称的情况）。

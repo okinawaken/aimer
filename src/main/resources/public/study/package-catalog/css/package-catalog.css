@@ -122,6 +122,30 @@
     width: 176px;
 }
 
+#fOnSale {
+    width: 120px;
+}
+
+/* 查询 / 重置作为一组换行，避免两个按钮被拆到两行 */
+.filter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 在售状态标签：与上下架区分，在售用品牌色，不在售用中性色 */
+.tag.sale {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border-color: transparent;
+}
+
+.tag.sale-off {
+    background: var(--surface-2);
+    color: var(--muted-2);
+    border-color: var(--line);
+}
+
 .pkg-name {
     min-width: 220px;
     max-width: 420px;
@@ -1086,6 +1110,14 @@
 
     .toolbar .spacer {
         display: none;
+    }
+
+    .filter-actions {
+        width: 100%;
+    }
+
+    .filter-actions .btn {
+        flex: 1;
     }
 
     .pkg-name {

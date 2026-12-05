@@ -7,10 +7,9 @@ import lombok.Data;
 import lombok.ToString;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
- * 自习室 Token 记录响应视图（记录行 + 已购套餐列表）。
+ * 自习室 Token 记录基础信息响应视图。已购套餐与签到记录由独立接口返回。
  */
 @Data
 @AutoMapper(target = StudyRoomTokenRecordInfoDTO.class)
@@ -46,16 +45,6 @@ public class StudyRoomTokenRecordInfoVO {
      */
     @ToString.Exclude
     private String token;
-
-    /**
-     * 用户已购套餐列表
-     */
-    private List<StudyRoomUserPackageItemVO> packageList;
-
-    /**
-     * 用户最近的签到记录（仅详情查询时返回）
-     */
-    private List<StudyRoomUserSignVO> signList;
 
     /**
      * 创建时间

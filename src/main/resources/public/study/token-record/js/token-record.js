@@ -156,37 +156,89 @@ const useTokenBtn = $('#btnUseToken');
 
 async function openDetail(id) {
     currentId = id;
-    currentToken = '';
-    tokenVisible = false;
     useTokenBtn.disabled = true;
     $('#drawerMask').classList.add('show');
     $('#drawer').classList.add('show');
     await loadDetail();
 }
 
+/* 先取基础信息拿到小程序 Token，再用 Token 并发拉套餐与签到；任一区块失败不影响其他区块 */
 async function loadDetail() {
     if (currentId === null) return;
     const id = currentId;
+    resetBase();
+    $('#dPkgCount').textContent = '—';
+    $('#dSignCount').textContent = '—';
     setPkgPlaceholder('加载中…');
     setSignPlaceholder('加载中…');
-    $('#dToken').textContent = '加载中…';
     useTokenBtn.disabled = true;
+    await loadBase(id);
+    if (id !== currentId) return;
+    if (!currentToken) {
+        setPkgPlaceholder('无法加载：缺少小程序 Token', true);
+        setSignPlaceholder('无法加载：缺少小程序 Token', true);
+        return;
+    }
+    const token = currentToken;
+    await Promise.allSettled([loadPackages(id, token), loadSigns(id, token)]);
+}
+
+async function loadBase(id) {
     try {
         const data = await api('token/record/' + id);
         if (id !== currentId) return;
         if (!data) throw new Error('记录不存在');
-        renderDetail(data);
+        renderBase(data);
         useTokenBtn.disabled = false;
     } catch (e) {
         if (id !== currentId) return;
         $('#dToken').textContent = '加载失败';
-        setPkgPlaceholder('加载失败：' + e.message, true);
-        setSignPlaceholder('加载失败：' + e.message, true);
-        toast('详情加载失败：' + e.message, false);
+        toast('基础信息加载失败：' + e.message, false);
     }
 }
 
-function renderDetail(data) {
+async function loadPackages(id, token) {
+    try {
+        const list = await api('token/record/packages', {query: {token}});
+        if (id !== currentId) return;
+        const rows = Array.isArray(list) ? list : [];
+        $('#dPkgCount').textContent = String(rows.length);
+        renderPackages(rows);
+    } catch (e) {
+        if (id !== currentId) return;
+        $('#dPkgCount').textContent = '—';
+        setPkgPlaceholder('加载失败：' + e.message, true);
+    }
+}
+
+async function loadSigns(id, token) {
+    try {
+        const list = await api('token/record/signs', {query: {token}});
+        if (id !== currentId) return;
+        const rows = Array.isArray(list) ? list : [];
+        $('#dSignCount').textContent = String(rows.length);
+        renderSigns(rows);
+    } catch (e) {
+        if (id !== currentId) return;
+        $('#dSignCount').textContent = '—';
+        setSignPlaceholder('加载失败：' + e.message, true);
+    }
+}
+
+function resetBase() {
+    currentToken = '';
+    tokenVisible = false;
+    $('#dUserId').textContent = '—';
+    $('#dUserName').textContent = '—';
+    $('#dNickname').textContent = '—';
+    $('#dMobile').textContent = '—';
+    $('#dCreateTime').textContent = '—';
+    $('#dUpdateTime').textContent = '—';
+    renderToken();
+    $('#dToken').textContent = '加载中…';
+}
+
+function renderBase(data) {
     currentToken = data.token || '';
     tokenVisible = false;
     $('#dUserId').textContent = dash(data.userId);
@@ -196,14 +248,6 @@ function renderDetail(data) {
     $('#dCreateTime').textContent = fmtTime(data.createTime);
     $('#dUpdateTime').textContent = fmtTime(data.updateTime);
     renderToken();
-
-    const list = Array.isArray(data.packageList) ? data.packageList : [];
-    $('#dPkgCount').textContent = String(list.length);
-    renderPackages(list);
-
-    const signs = Array.isArray(data.signList) ? data.signList : [];
-    $('#dSignCount').textContent = String(signs.length);
-    renderSigns(signs);
 }
 
 function fmtYuan(v) {

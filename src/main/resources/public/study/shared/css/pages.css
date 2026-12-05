@@ -150,11 +150,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* 用户设置只保留账号概览两项指标 */
-.kpis.ledger.page-kpis.setting-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 @media (max-width: 720px) {
     .kpis.ledger.page-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));

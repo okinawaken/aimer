@@ -109,11 +109,11 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     }
 
     @Override
-    public StudyRoomPackageCatalogStatsDTO stats(Integer shelfStatus) {
+    public StudyRoomPackageCatalogStatsDTO stats(Integer shelfStatus, Integer onSale) {
         Long total = catalogRepository.count();
         Map<Integer, String> storedTypeStrMap = catalogRepository.listDistinctPackageTypeStr().stream()
                 .collect(Collectors.toMap(row -> Convert.toInt(row[0]), row -> Convert.toStr(row[1]), (first, second) -> first));
-        List<Object[]> typeCountRows = catalogRepository.countGroupByPackageType(shelfStatus);
+        List<Object[]> typeCountRows = catalogRepository.countGroupByPackageType(shelfStatus, onSale);
         List<StudyRoomPackageCatalogTypeCountDTO> typeCounts = typeCountRows.stream()
                 .map(row -> {
                     StudyRoomPackageCatalogTypeCountDTO typeCountDTO = new StudyRoomPackageCatalogTypeCountDTO();

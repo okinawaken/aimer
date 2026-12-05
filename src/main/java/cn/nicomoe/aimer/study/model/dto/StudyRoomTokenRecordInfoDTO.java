@@ -5,10 +5,9 @@ import lombok.Data;
 import lombok.ToString;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
- * 自习室 Token 记录（记录行 + 实时查询的已购套餐列表），在 Service 与 Controller 之间传递。
+ * 自习室 Token 记录基础信息，在 Service 与 Controller 之间传递。已购套餐与签到记录由独立接口返回。
  */
 @Data
 public class StudyRoomTokenRecordInfoDTO {
@@ -43,16 +42,6 @@ public class StudyRoomTokenRecordInfoDTO {
      */
     @ToString.Exclude
     private String token;
-
-    /**
-     * 用户已购套餐列表
-     */
-    private List<StudyRoomUserPackageItemClientRespDTO> packageList;
-
-    /**
-     * 用户最近的签到记录（仅详情查询时返回）
-     */
-    private List<StudyRoomUserSignClientRespDTO> signList;
 
     /**
      * 创建时间

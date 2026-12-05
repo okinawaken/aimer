@@ -51,12 +51,13 @@ public class StudyRoomPackageCatalogController {
     }
 
     /**
-     * 查询套餐库总览统计。shelfStatus 可选：0 上架、1 下架，不传统计全部。
+     * 查询套餐库总览统计。shelfStatus 可选：0 上架、1 下架；onSale 可选：0 在售、1 不在售；不传统计全部。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/stats")
-    public R<StudyRoomPackageCatalogStatsVO> stats(@RequestParam(value = "shelfStatus", required = false) Integer shelfStatus) {
-        StudyRoomPackageCatalogStatsDTO statsDTO = packageCatalogService.stats(shelfStatus);
+    public R<StudyRoomPackageCatalogStatsVO> stats(@RequestParam(value = "shelfStatus", required = false) Integer shelfStatus,
+                                                   @RequestParam(value = "onSale", required = false) Integer onSale) {
+        StudyRoomPackageCatalogStatsDTO statsDTO = packageCatalogService.stats(shelfStatus, onSale);
         StudyRoomPackageCatalogStatsVO statsVO = MapstructUtils.convert(statsDTO, StudyRoomPackageCatalogStatsVO.class);
         return R.ok(statsVO);
     }

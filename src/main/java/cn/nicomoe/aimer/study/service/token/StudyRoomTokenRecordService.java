@@ -3,8 +3,12 @@ package cn.nicomoe.aimer.study.service.token;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageItemClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
 import xyz.erupt.core.view.Page;
+
+import java.util.List;
 
 /**
  * 自习室 Token 记录服务：按自习室用户 ID 记录其关联的小程序 Token。
@@ -17,9 +21,19 @@ public interface StudyRoomTokenRecordService {
     PageResultDTO<StudyRoomTokenRecordInfoDTO> page(Page page, StudyRoomTokenRecordQuery query);
 
     /**
-     * 查询 Token 记录详情，不存在时抛出业务异常。
+     * 查询 Token 记录基础信息（不含套餐与签到），不存在时抛出业务异常。
      */
     StudyRoomTokenRecordInfoDTO get(Long id);
+
+    /**
+     * 按小程序 Token 查询该用户的已购套餐列表。
+     */
+    List<StudyRoomUserPackageItemClientRespDTO> listPackages(String token);
+
+    /**
+     * 按小程序 Token 查询该用户的最近签到列表。
+     */
+    List<StudyRoomUserSignClientRespDTO> listSigns(String token);
 
     /**
      * 批量生成 Token 记录（一次性任务）：校验用户 ID 区间后异步执行。

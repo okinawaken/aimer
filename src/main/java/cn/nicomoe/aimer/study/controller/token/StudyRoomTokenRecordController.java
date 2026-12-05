@@ -4,8 +4,12 @@ import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.model.vo.PageResultVO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageItemClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomTokenRecordInfoVO;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomUserPackageItemVO;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomUserSignVO;
 import cn.nicomoe.aimer.study.service.token.StudyRoomTokenRecordService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import jakarta.validation.Valid;
@@ -16,12 +20,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
 import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.R;
 import xyz.erupt.upms.service.EruptUserService;
+
+import java.util.List;
 
 /**
  * 自习室 Token 记录 API：分页查询、详情与一次性批量生成。
@@ -46,7 +53,7 @@ public class StudyRoomTokenRecordController {
     }
 
     /**
-     * 查询 Token 记录详情。
+     * 查询 Token 记录基础信息。已购套餐与最近签到由独立接口并发拉取，避免详情接口被上游耗时拖慢。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/{id}")
@@ -54,6 +61,26 @@ public class StudyRoomTokenRecordController {
         StudyRoomTokenRecordInfoDTO recordInfoDTO = tokenRecordService.get(id);
         StudyRoomTokenRecordInfoVO recordInfoVO = MapstructUtils.convert(recordInfoDTO, StudyRoomTokenRecordInfoVO.class);
         return R.ok(recordInfoVO);
+    }
+
+    /**
+     * 按前端传入的小程序 Token 查询该用户的已购套餐。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/packages")
+    public R<List<StudyRoomUserPackageItemVO>> packages(@RequestParam(value = "token") String token) {
+        List<StudyRoomUserPackageItemClientRespDTO> packageList = tokenRecordService.listPackages(token);
+        return R.ok(MapstructUtils.convert(packageList, StudyRoomUserPackageItemVO.class));
+    }
+
+    /**
+     * 按前端传入的小程序 Token 查询该用户的最近签到。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/signs")
+    public R<List<StudyRoomUserSignVO>> signs(@RequestParam(value = "token") String token) {
+        List<StudyRoomUserSignClientRespDTO> signList = tokenRecordService.listSigns(token);
+        return R.ok(MapstructUtils.convert(signList, StudyRoomUserSignVO.class));
     }
 
     /**

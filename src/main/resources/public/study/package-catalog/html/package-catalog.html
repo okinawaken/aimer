@@ -7,8 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>套餐中心</title>
     <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261222">
-    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261225">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261223">
+    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261205b">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -20,7 +20,7 @@
                 <div class="eyebrow" id="heroDate">套餐中心</div>
                 <h1 class="hero-title">套餐中心</h1>
                 <p class="hero-sub">套餐库共 <b id="headTotal">—</b>
-                    个（含下架）；当前列表默认只展示上架套餐，支持按门店、类型、名称筛选，点击「快捷下单」使用上方筛选的门店直接下单，点击「详情」可查看可用门店并选择门店下单。
+                    个（含下架）；当前列表默认只展示上架套餐，支持按门店、类型、上下架、在售状态、名称筛选，点击「快捷下单」使用上方筛选的门店直接下单，点击「详情」可查看可用门店并选择门店下单。
                 </p>
                 <div class="hero-tags">
                     <span class="tag ok">数据库存储</span>
@@ -87,11 +87,19 @@
             </select>
         </label>
         <label class="filter-field">
-            <span class="filter-label">状态</span>
+            <span class="filter-label">上下架</span>
             <select id="fShelfStatus" class="filter-select" aria-label="按上下架状态筛选">
                 <option value="">全部状态</option>
                 <option value="0" selected>上架</option>
                 <option value="1">下架</option>
+            </select>
+        </label>
+        <label class="filter-field">
+            <span class="filter-label">在售</span>
+            <select id="fOnSale" class="filter-select" aria-label="按在售状态筛选">
+                <option value="">全部</option>
+                <option value="0">在售</option>
+                <option value="1">不在售</option>
             </select>
         </label>
         <label class="filter-field">
@@ -104,8 +112,10 @@
             <input type="text" id="fPackageName" class="filter-input" placeholder="套餐名称"
                    aria-label="按套餐名称筛选" maxlength="128">
         </label>
-        <button class="btn primary" id="btnSearch" type="button">查询</button>
-        <button class="btn ghost" id="btnReset" type="button">重置</button>
+        <div class="filter-actions">
+            <button class="btn primary" id="btnSearch" type="button">查询</button>
+            <button class="btn ghost" id="btnReset" type="button">重置</button>
+        </div>
         <span class="spacer"></span>
         <span class="muted" id="totalText">共 0 条</span>
     </div>
@@ -124,14 +134,15 @@
                     <th>套餐名称</th>
                     <th aria-sort="ascending">售价</th>
                     <th>类型</th>
-                    <th>状态</th>
+                    <th>上下架</th>
+                    <th>在售</th>
                     <th>门店数</th>
                     <th>操作</th>
                 </tr>
                 </thead>
                 <tbody id="tbody">
                 <tr>
-                    <td class="empty" colspan="7">正在加载套餐数据…</td>
+                    <td class="empty" colspan="8">正在加载套餐数据…</td>
                 </tr>
                 </tbody>
             </table>
@@ -207,6 +218,7 @@
                 <h3 class="detail-title" id="dName">—</h3>
                 <div class="detail-badges" id="dBadges">
                     <span id="dShelf"></span>
+                    <span id="dOnSale"></span>
                 </div>
             </div>
             <button type="button" class="detail-close" id="btnDetailClose" aria-label="关闭套餐详情">
@@ -318,6 +330,6 @@
 <script src="study/shared/js/study-confirm.js?v=20261202"></script>
 <script src="study/shared/js/study-token-guard.js?v=20261204"></script>
 <script src="study/shared/js/study-common.js?v=20261204b"></script>
-<script src="study/package-catalog/js/package-catalog.js?v=20261205a"></script>
+<script src="study/package-catalog/js/package-catalog.js?v=20261205b"></script>
 </body>
 </html>
