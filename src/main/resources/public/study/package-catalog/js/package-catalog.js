@@ -67,6 +67,22 @@ function priceCell(row) {
         + origText + '</span>';
 }
 
+/* 每小时价格：列头已说明口径，单元格只保留金额；2 位小数，极小值补足 4 位 */
+function fmtPriceHour(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '';
+    const digits = n > 0 && n < 0.01 ? 4 : 2;
+    return '¥' + n.toFixed(digits);
+}
+
+function priceHourCell(row) {
+    if (row.priceHour === null || row.priceHour === undefined || row.priceHour === '') {
+        return '<span class="muted">—</span>';
+    }
+    const text = fmtPriceHour(row.priceHour);
+    return text ? '<span class="price-hour-cell">' + esc(text) + '</span>' : '<span class="muted">—</span>';
+}
+
 
 /* 按钮忙碌态：返回还原函数 */
 function setBusy(btn, text) {
@@ -206,6 +222,7 @@ function renderSkeleton(tbody) {
         + '<td data-label="套餐 ID"><span class="sk sk-id"></span></td>'
         + '<td data-label="套餐名称"><span class="sk sk-name"></span></td>'
         + '<td data-label="售价"><span class="sk sk-price"></span></td>'
+        + '<td data-label="每小时价格"><span class="sk sk-price-hour"></span></td>'
         + '<td data-label="类型"><span class="sk sk-type"></span></td>'
         + '<td data-label="上下架"><span class="sk sk-tag"></span></td>'
         + '<td data-label="在售"><span class="sk sk-tag"></span></td>'
@@ -308,7 +325,7 @@ async function loadList() {
         renderRows(rows);
         renderPager();
     } catch (e) {
-        tbody.innerHTML = '<tr><td class="empty" colspan="8"><span class="err-line">加载失败：'
+        tbody.innerHTML = '<tr><td class="empty" colspan="9"><span class="err-line">加载失败：'
             + esc(e.message) + '</span></td></tr>';
         $('#totalText').textContent = '共 0 条';
         $('#statFiltered').textContent = '0';
@@ -320,7 +337,7 @@ function renderRows(rows) {
     rowsById = new Map(rows.map(row => [String(row.packageId), row]));
     if (!rows.length) {
         tbody.classList.remove('is-fresh');
-        tbody.innerHTML = '<tr><td class="empty" colspan="8">'
+        tbody.innerHTML = '<tr><td class="empty" colspan="9">'
             + '<div class="tbl-empty">'
             + '<svg viewBox="0 0 24 24" aria-hidden="true">'
             + '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>'
@@ -339,6 +356,7 @@ function renderRows(rows) {
             + '<button type="button" class="pkg-link" data-detail="' + row.packageId + '" title="查看详情 · '
             + esc(dash(row.packageName)) + '">' + esc(dash(row.packageName)) + '</button></span></td>'
             + '<td class="col-price" data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
+            + '<td class="col-price-hour" data-label="每小时价格"><span class="td-val">' + priceHourCell(row) + '</span></td>'
             + '<td class="col-type" data-label="类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
             + '<td class="col-state" data-label="上下架"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
             + '<td class="col-state" data-label="在售"><span class="td-val">' + onSaleBadge(row.onSale) + '</span></td>'

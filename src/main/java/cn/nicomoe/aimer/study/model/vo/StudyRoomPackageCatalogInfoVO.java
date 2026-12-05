@@ -62,6 +62,16 @@ public class StudyRoomPackageCatalogInfoVO {
     private BigDecimal originalPrice;
 
     /**
+     * 可用时长说明，取自上游详情接口的 consumeUseNumDesc，如“30小时”“3天”“1月(请假5天)”
+     */
+    private String consumeUseNumDesc;
+
+    /**
+     * 每小时价格（元/小时），按套餐可用时长换算，无法换算时为空
+     */
+    private BigDecimal priceHour;
+
+    /**
      * 可用门店数量
      */
     private Integer venueCount;

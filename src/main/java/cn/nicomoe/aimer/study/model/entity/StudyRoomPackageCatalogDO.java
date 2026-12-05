@@ -99,4 +99,11 @@ public class StudyRoomPackageCatalogDO extends MetaModel {
     @Column(name = "original_price", precision = 10, scale = 2)
     @Comment(value = "原价（元）")
     private BigDecimal originalPrice;
+
+    /**
+     * 可用时长说明，取自上游详情接口的 {@code consumeUseNumDesc}，如“30小时”“3天”“1月(请假5天)”
+     */
+    @Column(name = "consume_use_num_desc", length = 64)
+    @Comment(value = "可用时长说明")
+    private String consumeUseNumDesc;
 }
