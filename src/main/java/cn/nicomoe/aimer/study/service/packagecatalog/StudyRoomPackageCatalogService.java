@@ -7,7 +7,6 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogStatsDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomPackageCatalogVenueDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomPackageCatalogQuery;
 import xyz.erupt.core.view.Page;
-import xyz.erupt.upms.model.EruptUser;
 
 import java.util.List;
 
@@ -19,7 +18,7 @@ public interface StudyRoomPackageCatalogService {
     /**
      * 分页查询套餐记录，分页与排序参数使用 Erupt 的 {@link Page}，结果返回 {@link PageResultDTO}。
      */
-    PageResultDTO<StudyRoomPackageCatalogInfoDTO> page(Page page, StudyRoomPackageCatalogQuery query, EruptUser eruptUser);
+    PageResultDTO<StudyRoomPackageCatalogInfoDTO> page(Page page, StudyRoomPackageCatalogQuery query);
 
     /**
      * 按套餐 ID 查询记录详情，不存在时抛出业务异常。
@@ -30,6 +29,11 @@ public interface StudyRoomPackageCatalogService {
      * 查询套餐库门店与座位区域筛选项。
      */
     List<StudyRoomPackageCatalogVenueDTO> listVenueOptions();
+
+    /**
+     * 查询套餐库可用时长筛选项（去重后的可用时长说明），筛选条件与分页查询保持一致。
+     */
+    List<String> listDurationOptions(StudyRoomPackageCatalogQuery query);
 
     /**
      * 查询套餐库总览统计：套餐总数与套餐类型筛选项（不含各类型数量）。

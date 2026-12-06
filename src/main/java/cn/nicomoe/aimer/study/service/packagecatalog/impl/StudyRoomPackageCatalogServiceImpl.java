@@ -2,7 +2,6 @@ package cn.nicomoe.aimer.study.service.packagecatalog.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
-import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.constant.StudyRoomCacheConstants;
@@ -41,9 +40,7 @@ import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 import xyz.erupt.jpa.dao.EruptLambdaQuery;
-import xyz.erupt.upms.model.EruptUser;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -65,13 +62,13 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     private final TaskExecutor taskExecutor;
 
     @Override
-    public PageResultDTO<StudyRoomPackageCatalogInfoDTO> page(Page page, StudyRoomPackageCatalogQuery query, EruptUser eruptUser) {
+    public PageResultDTO<StudyRoomPackageCatalogInfoDTO> page(Page page, StudyRoomPackageCatalogQuery query) {
         EruptLambdaQuery<StudyRoomPackageCatalogDO> lambdaQuery = eruptDao.lambdaQuery(StudyRoomPackageCatalogDO.class)
-                .eq(Objects.nonNull(query.getPackageId()), StudyRoomPackageCatalogDO::getPackageId, query.getPackageId())
                 .in(CollUtil.isNotEmpty(query.getPackageType()), StudyRoomPackageCatalogDO::getPackageType, query.getPackageType())
                 .like(StrUtil.isNotEmpty(query.getPackageName()), StudyRoomPackageCatalogDO::getPackageName, query.getPackageName())
-                .eq(Objects.nonNull(query.getShelfStatus()), StudyRoomPackageCatalogDO::getShelfStatus, query.getShelfStatus())
+                .eq(StrUtil.isNotEmpty(query.getConsumeUseNumDesc()), StudyRoomPackageCatalogDO::getConsumeUseNumDesc, query.getConsumeUseNumDesc())
                 .eq(Objects.nonNull(query.getOnSale()), StudyRoomPackageCatalogDO::getOnSale, query.getOnSale())
+                .eq(StudyRoomPackageCatalogDO::getShelfStatus, StudyRoomPackageShelfStatusEnum.ON_SHELF.getValue())
                 .orderByAsc(StudyRoomPackageCatalogDO::getPrice)
                 .orderByDesc(StudyRoomPackageCatalogDO::getId);
         if (Objects.nonNull(query.getVenueId()) || CollUtil.isNotEmpty(query.getVenueAreaId())) {
@@ -84,9 +81,6 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 return PageResultDTO.build();
             }
             lambdaQuery.in(StudyRoomPackageCatalogDO::getPackageId, venueAreaPackageIdList);
-        }
-        if (!BooleanUtil.isTrue(eruptUser.getIsAdmin())) {
-            lambdaQuery.ge(StudyRoomPackageCatalogDO::getPrice, BigDecimal.ONE);
         }
         SimplePage<StudyRoomPackageCatalogDO> resultPage = lambdaQuery.page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
 
@@ -110,9 +104,9 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         StudyRoomPackageCatalogDO catalogDO = catalogRepository.findByPackageId(packageId);
         CheckUtils.throwIfNull(catalogDO, "套餐记录不存在");
         List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = packageCatalogVenueAreaRepository.findAllByPackageId(packageId);
-        Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaMap = venueAreaRelationList.stream()
+        Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaaRelationMap = venueAreaRelationList.stream()
                 .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, Collectors.toList()));
-        return this.toInfoDTO(catalogDO, venueAreaMap);
+        return this.toInfoDTO(catalogDO, venueAreaaRelationMap);
     }
 
     @Override
@@ -154,9 +148,34 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     }
 
     @Override
+    public List<String> listDurationOptions(StudyRoomPackageCatalogQuery query) {
+        EruptLambdaQuery<StudyRoomPackageCatalogDO> lambdaQuery = eruptDao.lambdaQuery(StudyRoomPackageCatalogDO.class)
+                .in(CollUtil.isNotEmpty(query.getPackageType()), StudyRoomPackageCatalogDO::getPackageType, query.getPackageType())
+                .like(StrUtil.isNotEmpty(query.getPackageName()), StudyRoomPackageCatalogDO::getPackageName, query.getPackageName())
+                .eq(StrUtil.isNotEmpty(query.getConsumeUseNumDesc()), StudyRoomPackageCatalogDO::getConsumeUseNumDesc, query.getConsumeUseNumDesc())
+                .eq(Objects.nonNull(query.getOnSale()), StudyRoomPackageCatalogDO::getOnSale, query.getOnSale())
+                .eq(StudyRoomPackageCatalogDO::getShelfStatus, StudyRoomPackageShelfStatusEnum.ON_SHELF.getValue())
+                .distinct();
+        if (Objects.nonNull(query.getVenueId()) || CollUtil.isNotEmpty(query.getVenueAreaId())) {
+            List<Long> venueAreaPackageIdList = eruptDao.lambdaQuery(StudyRoomPackageCatalogVenueAreaDO.class)
+                    .eq(Objects.nonNull(query.getVenueId()), StudyRoomPackageCatalogVenueAreaDO::getVenueId, query.getVenueId())
+                    .in(CollUtil.isNotEmpty(query.getVenueAreaId()), StudyRoomPackageCatalogVenueAreaDO::getAreaId, query.getVenueAreaId())
+                    .distinct()
+                    .listSelect(StudyRoomPackageCatalogVenueAreaDO::getPackageId);
+            if (CollUtil.isEmpty(venueAreaPackageIdList)) {
+                return new ArrayList<>();
+            }
+            lambdaQuery.in(StudyRoomPackageCatalogDO::getPackageId, venueAreaPackageIdList);
+        }
+        return lambdaQuery.listSelect(StudyRoomPackageCatalogDO::getConsumeUseNumDesc);
+    }
+
+    @Override
     public StudyRoomPackageCatalogStatsDTO stats() {
+        long count = catalogRepository.count();
+
         StudyRoomPackageCatalogStatsDTO statsDTO = new StudyRoomPackageCatalogStatsDTO();
-        statsDTO.setTotal(catalogRepository.count());
+        statsDTO.setTotal(count);
         return statsDTO;
     }
 

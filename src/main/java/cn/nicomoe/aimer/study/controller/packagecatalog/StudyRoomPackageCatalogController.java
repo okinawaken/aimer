@@ -25,8 +25,6 @@ import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
 import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.R;
-import xyz.erupt.upms.model.EruptUser;
-import xyz.erupt.upms.service.EruptUserService;
 
 import java.util.List;
 
@@ -39,7 +37,6 @@ import java.util.List;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/study/package-catalog")
 public class StudyRoomPackageCatalogController {
 
-    private final EruptUserService eruptUserService;
     private final StudyRoomPackageCatalogService packageCatalogService;
 
     /**
@@ -48,8 +45,7 @@ public class StudyRoomPackageCatalogController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping
     public R<PageResultVO<StudyRoomPackageCatalogInfoVO>> page(Page page, StudyRoomPackageCatalogQuery query) {
-        EruptUser eruptUser = eruptUserService.getCurrentEruptUser();
-        PageResultDTO<StudyRoomPackageCatalogInfoDTO> catalogPage = packageCatalogService.page(page, query, eruptUser);
+        PageResultDTO<StudyRoomPackageCatalogInfoDTO> catalogPage = packageCatalogService.page(page, query);
         return R.ok(catalogPage.toVO(StudyRoomPackageCatalogInfoVO.class));
     }
 
@@ -104,5 +100,15 @@ public class StudyRoomPackageCatalogController {
         List<StudyRoomPackageCatalogVenueDTO> venueDTOList = packageCatalogService.listVenueOptions();
         List<StudyRoomPackageCatalogVenueVO> venueVOList = MapstructUtils.convert(venueDTOList, StudyRoomPackageCatalogVenueVO.class);
         return R.ok(venueVOList);
+    }
+
+    /**
+     * 查询套餐库可用时长筛选项（去重后的可用时长说明），筛选条件与分页查询保持一致。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/duration-options")
+    public R<List<String>> durationOptions(StudyRoomPackageCatalogQuery query) {
+        List<String> result = packageCatalogService.listDurationOptions(query);
+        return R.ok(result);
     }
 }

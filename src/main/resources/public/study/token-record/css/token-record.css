@@ -624,3 +624,34 @@
         padding: 16px;
     }
 }
+
+/* 筛选字段按等宽网格排列，避免首尾窄、中间宽 */
+@media (min-width: 1081px) {
+    .filter-fields .filter-row:first-child {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-fields .filter-row:first-child .filter-field {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 1080px) {
+    .filter-fields .filter-row:first-child {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-fields .filter-row:first-child .filter-field {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+}
