@@ -49,6 +49,14 @@ public class StudyRoomTplHandler {
     }
 
     /**
+     * 下单向导。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.ORDER_WIZARD, path = "/public/study/order-wizard/html/order-wizard.html")
+    public Map<String, Object> orderWizard() {
+        return new HashMap<>();
+    }
+
+    /**
      * 凭证管理。 返回：空模型（Native 不使用）
      */
     @TplAction(value = StudyRoomTplConstants.TOKEN_RECORD, path = "/public/study/token-record/html/token-record.html")

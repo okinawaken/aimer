@@ -38,4 +38,9 @@ public final class StudyRoomTplConstants {
      * 套餐库（套餐中心）
      */
     public static final String PACKAGE_CATALOG = "study/package-catalog";
+
+    /**
+     * 下单向导
+     */
+    public static final String ORDER_WIZARD = "study/order-wizard";
 }

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <base href="${base}/">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="自习室下单向导：按用户 ID、用户名、昵称或手机号选择执行用户，按门店、区域、类型、时长筛选套餐，创建订单并核对我的订单。">
+    <meta name="theme-color" content="#eff1ec">
+    <title>下单向导 · 自习室</title>
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261223">
+    <link rel="stylesheet" href="study/order-wizard/css/order-wizard.css?v=20261206c">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<main class="wrap" id="main">
+    <header class="page-hero ow-hero" data-enter>
+        <div class="hero-watermark" id="owWatermark" aria-hidden="true">—</div>
+        <div class="hero-main">
+            <div class="hero-id">
+                <div class="eyebrow">自习室 · 运营</div>
+                <h1 class="hero-title">下单向导</h1>
+                <p class="hero-sub">3 步完成：定位执行用户，挑选套餐与门店，创建订单并核对「我的订单」。</p>
+                <div class="hero-tags">
+                    <span class="tag">选择执行用户</span>
+                    <span class="tag">套餐下单</span>
+                    <span class="tag">订单核对</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-actions ow-hero-actions">
+            <div class="ow-identity" id="owIdentity" data-empty="true"></div>
+            <button class="btn ghost ow-reset" id="btnReset" type="button">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                    <path d="M3 4v5h5"/>
+                </svg>
+                重新开始
+            </button>
+        </div>
+    </header>
+
+    <nav class="ow-nav" id="owSteps" aria-label="下单步骤"></nav>
+    <div class="ow-sr-only" id="owAnnounce" role="status" aria-live="polite"></div>
+
+    <section class="ow-panel" id="owStep1" data-step="1" role="region" aria-labelledby="owStep1Title">
+        <div class="card ow-card">
+            <div class="hd ow-hd">
+                <span class="ow-hd-no" aria-hidden="true">01</span>
+                <div class="ow-hd-main">
+                    <h2 id="owStep1Title" tabindex="-1">选择用户</h2>
+                    <div class="sub">按用户 ID、用户名、昵称或手机号定位凭证，选中后切换当前执行身份</div>
+                </div>
+            </div>
+            <div class="bd">
+                <form class="ow-filter" id="owUserForm" role="search" novalidate>
+                    <div class="ow-filter-head">
+                        <span class="ow-filter-title">
+                            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"/>
+                            </svg>
+                            筛选凭证
+                        </span>
+                        <span class="ow-filter-note">多个条件同时生效，按回车可直接查询</span>
+                        <span class="spacer"></span>
+                        <div class="ow-filter-actions">
+                            <button class="btn primary" id="btnSearchUser" type="submit">查询</button>
+                            <button class="btn ghost" id="btnUserReset" type="button">重置</button>
+                        </div>
+                    </div>
+                    <div class="ow-filter-grid ow-filter-grid-4">
+                        <label class="ow-field" for="fUserId">
+                            <span>用户 ID</span>
+                            <input type="number" id="fUserId" class="ow-input" min="1" inputmode="numeric"
+                                   placeholder="如 10248" autocomplete="off">
+                        </label>
+                        <label class="ow-field" for="fUserName">
+                            <span>用户名</span>
+                            <input type="text" id="fUserName" class="ow-input" maxlength="64"
+                                   placeholder="按用户名查询" autocomplete="off">
+                        </label>
+                        <label class="ow-field" for="fNickname">
+                            <span>昵称</span>
+                            <input type="text" id="fNickname" class="ow-input" maxlength="64"
+                                   placeholder="按昵称查询" autocomplete="off">
+                        </label>
+                        <label class="ow-field" for="owMobile">
+                            <span>手机号</span>
+                            <input type="tel" id="owMobile" class="ow-input" inputmode="numeric" maxlength="20"
+                                   placeholder="支持前缀匹配" autocomplete="tel" aria-describedby="owUserHint">
+                        </label>
+                    </div>
+                    <p class="hint" id="owUserHint" role="status" aria-live="polite">
+                        填写任一条件后查询；选择用户会切换当前后台账号绑定的小程序 Token，后续下单与订单查询都以该用户执行。
+                    </p>
+                </form>
+
+                <div class="ow-result-head" id="owUserResultHead" hidden>
+                    <h3 class="ow-result-title">匹配凭证</h3>
+                    <span class="ow-count" id="owUserCount">0</span>
+                    <span class="spacer"></span>
+                    <span class="ow-result-note">按用户 ID 倒序</span>
+                </div>
+                <div class="ow-user-list" id="owUserList" aria-live="polite"></div>
+                <div class="ow-selected" id="owSelectedUser" hidden></div>
+                <div class="ow-action-bar" id="owUserActions" hidden>
+                    <div class="ow-action-info">
+                        <span class="ow-action-cap">即将切换为</span>
+                        <b id="owActionName">—</b>
+                        <span id="owActionMeta"></span>
+                    </div>
+                    <button class="btn primary" id="btnBindUser" type="button" disabled>
+                        下一步：使用该用户选套餐
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ow-panel" id="owStep2" data-step="2" role="region" aria-labelledby="owStep2Title" hidden>
+        <div class="card ow-card">
+            <div class="hd ow-hd">
+                <span class="ow-hd-no" aria-hidden="true">02</span>
+                <div class="ow-hd-main">
+                    <h2 id="owStep2Title" tabindex="-1">选择套餐</h2>
+                    <div class="sub" id="owStep2User">—</div>
+                </div>
+                <span class="spacer"></span>
+                <div class="ow-hd-actions">
+                    <button class="btn sm" id="btnChangeUser" type="button">更换用户</button>
+                </div>
+            </div>
+            <div class="bd">
+                <form class="ow-filter" id="owPkgForm" role="search" novalidate>
+                    <div class="ow-filter-head">
+                        <span class="ow-filter-title">
+                            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"/>
+                            </svg>
+                            筛选套餐
+                        </span>
+                        <span class="ow-filter-note" id="owPkgFilterNote">默认显示全部套餐</span>
+                        <span class="spacer"></span>
+                        <div class="ow-filter-actions">
+                            <button class="btn primary" type="submit">查询</button>
+                            <button class="btn ghost" id="btnPkgReset" type="button">重置</button>
+                        </div>
+                    </div>
+                    <div class="ow-filter-grid ow-filter-grid-6">
+                        <div class="ow-field">
+                            <label class="ow-field-label" for="fVenueInput">门店</label>
+                            <div class="ow-combo">
+                                <input type="text" id="fVenueInput" class="ow-input ow-combo-input"
+                                       role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="fVenueMenu"
+                                       aria-autocomplete="list" autocomplete="off" placeholder="全部门店">
+                                <button type="button" class="ow-combo-toggle" tabindex="-1"
+                                        aria-label="展开门店列表">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor"
+                                              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                                <div class="ow-combo-menu" id="fVenueMenu" role="listbox"
+                                     aria-label="门店列表" hidden></div>
+                                <select id="fVenue" class="ow-native-select" tabindex="-1" aria-hidden="true">
+                                    <option value="">全部门店</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ow-field">
+                            <label class="ow-field-label" for="fVenueAreaInput">座位区域</label>
+                            <div class="ow-combo">
+                                <input type="text" id="fVenueAreaInput" class="ow-input ow-combo-input"
+                                       role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="fVenueAreaMenu"
+                                       aria-autocomplete="list" autocomplete="off" placeholder="全部区域">
+                                <button type="button" class="ow-combo-toggle" tabindex="-1"
+                                        aria-label="展开座位区域列表">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor"
+                                              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                                <div class="ow-combo-menu" id="fVenueAreaMenu" role="listbox"
+                                     aria-label="座位区域列表" hidden></div>
+                                <select id="fVenueArea" class="ow-native-select" tabindex="-1" aria-hidden="true">
+                                    <option value="">全部区域</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ow-field">
+                            <label class="ow-field-label" for="fPackageTypeInput">套餐类型</label>
+                            <div class="ow-combo">
+                                <input type="text" id="fPackageTypeInput" class="ow-input ow-combo-input"
+                                       role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="fPackageTypeMenu"
+                                       aria-autocomplete="list" autocomplete="off" placeholder="全部类型">
+                                <button type="button" class="ow-combo-toggle" tabindex="-1"
+                                        aria-label="展开套餐类型列表">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor"
+                                              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                                <div class="ow-combo-menu" id="fPackageTypeMenu" role="listbox"
+                                     aria-label="套餐类型列表" hidden></div>
+                                <select id="fPackageType" class="ow-native-select" tabindex="-1" aria-hidden="true">
+                                    <option value="">全部类型</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ow-field">
+                            <label class="ow-field-label" for="fDurationInput">可用时长</label>
+                            <div class="ow-combo">
+                                <input type="text" id="fDurationInput" class="ow-input ow-combo-input"
+                                       role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="fDurationMenu"
+                                       aria-autocomplete="list" autocomplete="off" placeholder="全部时长">
+                                <button type="button" class="ow-combo-toggle" tabindex="-1"
+                                        aria-label="展开可用时长列表">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor"
+                                              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                                <div class="ow-combo-menu" id="fDurationMenu" role="listbox"
+                                     aria-label="可用时长列表" hidden></div>
+                                <select id="fDuration" class="ow-native-select" tabindex="-1" aria-hidden="true">
+                                    <option value="">全部时长</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ow-field">
+                            <label class="ow-field-label" for="fOnSaleInput">在售</label>
+                            <div class="ow-combo">
+                                <input type="text" id="fOnSaleInput" class="ow-input ow-combo-input"
+                                       role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="fOnSaleMenu"
+                                       aria-autocomplete="list" autocomplete="off" placeholder="全部">
+                                <button type="button" class="ow-combo-toggle" tabindex="-1"
+                                        aria-label="展开在售状态列表">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor"
+                                              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                                <div class="ow-combo-menu" id="fOnSaleMenu" role="listbox"
+                                     aria-label="在售状态列表" hidden></div>
+                                <select id="fOnSale" class="ow-native-select" tabindex="-1" aria-hidden="true">
+                                    <option value="" selected>全部</option>
+                                    <option value="0">在售</option>
+                                    <option value="1">不在售</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label class="ow-field ow-field-name" for="owPkgKeyword">
+                            <span>套餐名称</span>
+                            <input type="text" id="owPkgKeyword" class="ow-input" maxlength="64"
+                                   placeholder="按套餐名称搜索" autocomplete="off">
+                        </label>
+                    </div>
+                </form>
+
+                <div class="ow-grid">
+                    <div class="ow-pkg-col">
+                        <div class="ow-list-head">
+                            <span class="ow-list-count" id="owPkgTotal" aria-live="polite">正在读取套餐…</span>
+                            <span class="spacer"></span>
+                            <span class="ow-list-note" id="owPkgFilterSummary"></span>
+                        </div>
+                        <div class="ow-pkg-grid" id="owPkgGrid" aria-live="polite"></div>
+                        <nav class="pager ow-pager" id="owPkgPager" aria-label="套餐分页" hidden>
+                            <span class="pager-info" id="owPkgPageInfo"></span>
+                            <div class="pager-nav">
+                                <button class="page-btn page-arrow" id="btnPkgPrev" type="button">上一页</button>
+                                <button class="page-btn page-arrow" id="btnPkgNext" type="button">下一页</button>
+                            </div>
+                        </nav>
+                        <div class="ow-pkg-summary" id="owPkgSummary">
+                            <div class="ow-pkg-summary-head">
+                                <span class="ow-pkg-summary-title">当前筛选</span>
+                                <button class="ow-summary-clear" id="btnClearPkgFilters" type="button" hidden>
+                                    清除全部
+                                </button>
+                            </div>
+                            <div class="ow-pkg-chips" id="owPkgChips"></div>
+                            <p class="ow-pkg-summary-note">
+                                价格与可用门店以实时接口为准；选中套餐后可在配置栏切换门店、调整数量并提交订单。
+                            </p>
+                        </div>
+                    </div>
+                    <aside class="ow-config" id="owConfig" aria-label="下单配置"></aside>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ow-panel" id="owStep3" data-step="3" role="region" aria-labelledby="owStep3Title" hidden>
+        <div class="card ow-card">
+            <div class="hd ow-hd">
+                <span class="ow-hd-no" aria-hidden="true">03</span>
+                <div class="ow-hd-main">
+                    <h2 id="owStep3Title" tabindex="-1">查看订单</h2>
+                    <div class="sub" id="owStep3User">—</div>
+                </div>
+                <span class="spacer"></span>
+                <div class="ow-hd-actions">
+                    <button class="btn sm" id="btnReloadOrders" type="button">刷新订单</button>
+                </div>
+            </div>
+            <div class="bd">
+                <div class="ow-success" id="owSuccess" hidden></div>
+                <div class="ow-actions ow-actions-wrap">
+                    <button class="btn primary" id="btnAgain" type="button">再下一单</button>
+                    <button class="btn" id="btnChangeUser2" type="button">更换用户</button>
+                    <a class="btn" href="#/tpl/study/dashboard" data-tpl="study/dashboard">前往运营看板</a>
+                </div>
+                <div class="ow-orders-head">
+                    <h3>我的订单</h3>
+                    <span class="ow-count" id="owOrderCount" aria-live="polite"></span>
+                </div>
+                <div class="ow-order-list" id="owOrderList" aria-live="polite"></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="study/shared/js/study-confirm.js?v=20261202"></script>
+<script src="study/shared/js/study-common.js?v=20261204b"></script>
+<script src="study/order-wizard/js/order-wizard.js?v=20261206c"></script>
+</body>
+</html>

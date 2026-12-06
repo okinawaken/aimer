@@ -42,7 +42,8 @@ public class StudyRoomTplModule implements EruptModule {
         menus.add(this.page(root, "study-room-sign", "签到签退", StudyRoomTplConstants.SIGN, "fa fa-sign-in", 30, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-package-catalog", "套餐中心", StudyRoomTplConstants.PACKAGE_CATALOG, "fa fa-tags", 40, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-token-record", "凭证管理", StudyRoomTplConstants.TOKEN_RECORD, "fa fa-key", 50, MenuStatus.OPEN));
-        menus.add(this.page(root, "study-room-user-setting", "用户设置", StudyRoomTplConstants.USER_SETTING, "fa fa-sliders", 60, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-order-wizard", "下单向导", StudyRoomTplConstants.ORDER_WIZARD, "fa fa-shopping-cart", 60, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-user-setting", "用户设置", StudyRoomTplConstants.USER_SETTING, "fa fa-sliders", 70, MenuStatus.OPEN));
         return menus;
     }
 
