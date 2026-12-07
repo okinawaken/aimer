@@ -59,10 +59,13 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
 
     @Override
     public StudyRoomAutoReserveTaskInfoDTO getById(Long id) {
-        return this.toInfoDTO(this.findTaskDo(id));
+        StudyRoomAutoReserveTaskDO taskDO = taskRepository.findById(id).orElse(null);
+        CheckUtils.throwIfNull(taskDO, "任务不存在");
+        return this.toInfoDTO(taskDO);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long create(Long userId, StudyRoomAutoReserveTaskReqDTO req) {
         StudyRoomVenueClientRespDTO venueClientRespDTO = venueService.reserveVenueDetail(req.getVenueId());
         CheckUtils.throwIfNull(venueClientRespDTO, "未查询到门店数据");
@@ -79,6 +82,7 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void update(Long userId, StudyRoomAutoReserveTaskReqDTO req, Long id) {
         StudyRoomAutoReserveTaskDO taskDO = this.getTaskDo(id, userId);
         StudyRoomVenueClientRespDTO venueClientRespDTO = venueService.reserveVenueDetail(req.getVenueId());
@@ -152,12 +156,6 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
 
     private StudyRoomAutoReserveTaskDO getTaskDo(Long id, Long userId) {
         StudyRoomAutoReserveTaskDO taskDO = taskRepository.findByIdAndUserId(id, userId);
-        CheckUtils.throwIfNull(taskDO, "任务不存在");
-        return taskDO;
-    }
-
-    private StudyRoomAutoReserveTaskDO findTaskDo(Long id) {
-        StudyRoomAutoReserveTaskDO taskDO = taskRepository.findById(id).orElse(null);
         CheckUtils.throwIfNull(taskDO, "任务不存在");
         return taskDO;
     }

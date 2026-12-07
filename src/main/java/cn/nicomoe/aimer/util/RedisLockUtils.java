@@ -104,6 +104,10 @@ public final class RedisLockUtils {
             }
         }
 
+        /**
+         * 获取指定 key 对应的锁对象，仅构造锁实例，不会真正加锁。
+         * <p>同一 key 多次调用得到的是指向同一把锁的不同实例，加锁状态由 Redis 按 key 维护；锁与持有线程绑定，可重入。</p>
+         */
         private static RLock getLock(String key) {
             return CLIENT.getLock(key);
         }

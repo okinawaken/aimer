@@ -1414,6 +1414,14 @@ async function submitOrder() {
         venueId: Number(detailVenueId),
         purchaseNum: qty
     };
+    /* 套餐类型与名称用于下单确认记录，缺失时后端仍按套餐 ID 正常下单 */
+    const packageType = (detailLive && detailLive.packageType !== null && detailLive.packageType !== undefined)
+        ? detailLive.packageType
+        : (detailRow && detailRow.packageType);
+    if (packageType !== null && packageType !== undefined && packageType !== '') {
+        body.packageType = Number(packageType);
+    }
+    if (pkg.name) body.packageName = pkg.name;
 
     detailOrdering = true;
     const restore = setBusy($('#btnOrder'), '下单中…');
@@ -1475,9 +1483,15 @@ async function quickOrder(packageId, btn) {
 
     const restore = setBusy(btn, '下单中…');
     try {
+        const body = {packageId: Number(packageId), venueId: Number(venue.id), purchaseNum: qty};
+        /* 套餐类型与名称用于下单确认记录，缺失时后端仍按套餐 ID 正常下单 */
+        if (row.packageType !== null && row.packageType !== undefined && row.packageType !== '') {
+            body.packageType = Number(row.packageType);
+        }
+        if (row.packageName) body.packageName = row.packageName;
         const order = await api('order/v2/confirm', {
             method: 'POST',
-            body: {packageId: Number(packageId), venueId: Number(venue.id), purchaseNum: qty}
+            body
         });
         if (!order) throw new Error('下单接口未返回订单信息');
         renderQuickOrderResult(order, pkgName, venue.name, qty, totalPrice);

@@ -1,0 +1,125 @@
+package cn.nicomoe.aimer.study.model.entity;
+
+import cn.nicomoe.aimer.study.enums.StudyRoomOrderConfirmStatusEnum;
+import cn.nicomoe.aimer.study.enums.StudyRoomPackageTypeEnum;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomOrderConfirmRecordInfoDTO;
+import io.github.linpeilie.annotations.AutoMapper;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import xyz.erupt.jpa.model.MetaModel;
+
+import java.io.Serial;
+
+/**
+ * 自习室下单确认记录实体（表 {@code study_room_order_confirm_record}），记录用户入口每次下单的请求与结果，成功失败均落库。
+ */
+@Getter
+@Setter
+@ToString
+@AutoMapper(target = StudyRoomOrderConfirmRecordInfoDTO.class)
+@Entity
+@Table(name = "study_room_order_confirm_record",
+        indexes = {
+                @Index(name = "idx_user_id", columnList = "user_id")
+        })
+@Comment(value = "自习室下单确认记录表")
+public class StudyRoomOrderConfirmRecordDO extends MetaModel {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 系统用户 ID
+     */
+    @Column(name = "user_id", nullable = false)
+    @Comment(value = "系统用户 ID")
+    private Long userId;
+
+    /**
+     * 小程序用户名称
+     */
+    @Column(name = "user_name", length = 64)
+    @Comment(value = "小程序用户名称")
+    private String userName;
+
+    /**
+     * 小程序用户昵称
+     */
+    @Column(name = "nickname", length = 64)
+    @Comment(value = "小程序用户昵称")
+    private String nickname;
+
+    /**
+     * 小程序用户手机号
+     */
+    @Column(name = "mobile", length = 20)
+    @Comment(value = "小程序用户手机号")
+    private String mobile;
+
+    /**
+     * 套餐 ID
+     */
+    @Column(name = "package_id")
+    @Comment(value = "套餐 ID")
+    private Long packageId;
+
+    /**
+     * 套餐类型编码，见 {@link StudyRoomPackageTypeEnum}
+     */
+    @Column(name = "package_type")
+    @Comment(value = "套餐类型编码")
+    private Integer packageType;
+
+    /**
+     * 套餐名称
+     */
+    @Column(name = "package_name", length = 512)
+    @Comment(value = "套餐名称")
+    private String packageName;
+
+    /**
+     * 购买数量
+     */
+    @Column(name = "purchase_num")
+    @Comment(value = "购买数量")
+    private Integer purchaseNum;
+
+    /**
+     * 完整下单请求 JSON，对应 {@link cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageConfirmClientReqDTO}
+     */
+    @Column(name = "request_json", nullable = false, length = 4096)
+    @Comment(value = "完整下单请求 JSON")
+    private String requestJson;
+
+    /**
+     * 下单返回 JSON，对应 {@link cn.nicomoe.aimer.study.model.dto.StudyRoomBuyOrderClientRespDTO}，失败时为空
+     */
+    @Column(name = "response_json", length = 4096)
+    @Comment(value = "下单返回 JSON")
+    private String responseJson;
+
+    /**
+     * 失败原因，成功时为空
+     */
+    @Column(name = "error_message", length = 4096)
+    @Comment(value = "失败原因")
+    private String errorMessage;
+
+    /**
+     * 下单状态，见 {@link StudyRoomOrderConfirmStatusEnum}
+     */
+    @JdbcTypeCode(value = SqlTypes.TINYINT)
+    @ColumnDefault(value = "0")
+    @Column(name = "status", nullable = false)
+    @Comment(value = "下单状态：0 成功，1 失败")
+    private Integer status;
+}

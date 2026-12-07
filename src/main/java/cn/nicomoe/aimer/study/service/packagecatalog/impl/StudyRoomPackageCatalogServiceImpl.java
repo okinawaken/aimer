@@ -36,12 +36,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 import xyz.erupt.jpa.dao.EruptLambdaQuery;
-import xyz.erupt.upms.model.EruptUser;
-import xyz.erupt.upms.service.EruptUserService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,7 +57,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
 
     private final EruptDao eruptDao;
     private final TaskExecutor taskExecutor;
-    private final EruptUserService eruptUserService;
+    private final TransactionTemplate transactionTemplate;
     private final StudyRoomPackageCatalogRepository catalogRepository;
     private final StudyRoomPackageCatalogVenueAreaRepository packageCatalogVenueAreaRepository;
     private final StudyRoomPackageService packageService;
@@ -85,7 +84,6 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             }
             lambdaQuery.in(StudyRoomPackageCatalogDO::getPackageId, venueAreaPackageIdList);
         }
-        this.excludeNonAdminKeywords(lambdaQuery);
         SimplePage<StudyRoomPackageCatalogDO> resultPage = lambdaQuery.page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
 
         List<Long> packageIdList = resultPage.getList().stream()
@@ -248,7 +246,6 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             catalogDO.setPrice(detailDTO.getPackageAccountPriceYuan());
             catalogDO.setOriginalPrice(detailDTO.getOriginalPriceYuan());
             catalogDO.setConsumeUseNumDesc(detailDTO.getConsumeUseNumDesc());
-            catalogRepository.save(catalogDO);
 
             List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = CollUtil.emptyIfNull(detailDTO.getVenueList()).stream()
                     .flatMap(venue -> CollUtil.emptyIfNull(venue.getVenueAreaList()).stream()
@@ -262,8 +259,12 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                                 return relationDO;
                             }))
                     .toList();
-            packageCatalogVenueAreaRepository.deleteByPackageId(packageId);
-            packageCatalogVenueAreaRepository.saveAll(venueAreaRelationList);
+
+            transactionTemplate.executeWithoutResult(status -> {
+                catalogRepository.save(catalogDO);
+                packageCatalogVenueAreaRepository.deleteByPackageId(packageId);
+                packageCatalogVenueAreaRepository.saveAll(venueAreaRelationList);
+            });
             log.info("套餐记录生成成功，packageId={}", packageId);
         } catch (Exception e) {
             log.debug("套餐记录生成失败，packageId={}，原因={}", packageId, e.getMessage());
@@ -322,32 +323,5 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         catalogInfoDTO.setVenueList(venueDTOList);
         catalogInfoDTO.setPriceHour(packageCatalogRecommendService.calculatePriceHour(catalogInfoDTO));
         return catalogInfoDTO;
-    }
-
-    private void excludeNonAdminKeywords(EruptLambdaQuery<StudyRoomPackageCatalogDO> lambdaQuery) {
-        EruptUser eruptUser = eruptUserService.getCurrentEruptUser();
-        if (!eruptUser.getIsAdmin()) {
-            List<String> blackPackageNameList = List.of(
-                    // 赠送/补时长/员工等内部或补偿类
-                    "赠送", "员工", "补时长", "过期", "加赠", "学委", "管理员",
-                    // 测试/占位/勿拍类
-                    "测试", "test", "勿拍", "误拍", "占位", "演示", "作废", "停用", "请勿",
-                    // 1 分钱测试类
-                    "1分钱", "一分钱",
-                    // 复制/副本类
-                    "复制", "副本", "拷贝",
-                    // 补差/补卡/押金类
-                    "补差", "补卡", "押金", "定金",
-                    // 内部/客服/值班类
-                    "内部", "客服", "前台", "值班", "微信", "电话", "联系",
-                    // 免费/福利类
-                    "免费", "福利", "白嫖"
-            );
-            String packageNameField = StudyRoomPackageCatalogDO.class.getSimpleName() + ".packageName";
-            for (int i = 0; i < blackPackageNameList.size(); i++) {
-                String paramName = "excludePackageNameKeyword" + i;
-                lambdaQuery.addCondition(packageNameField + " not like :" + paramName, Map.of(paramName, "%" + blackPackageNameList.get(i) + "%"));
-            }
-        }
     }
 }

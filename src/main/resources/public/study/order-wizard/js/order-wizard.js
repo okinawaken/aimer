@@ -1309,6 +1309,7 @@
             const db = dbResult.value;
             pkg.packageName = db.packageName || pkg.packageName;
             pkg.packageTypeStr = db.packageTypeStr || pkg.packageTypeStr;
+            if (db.packageType !== null && db.packageType !== undefined) pkg.packageType = db.packageType;
             if (db.price !== null && db.price !== undefined) pkg.price = db.price;
             if (db.originalPrice !== null && db.originalPrice !== undefined) pkg.originalPrice = db.originalPrice;
             pkg.consumeUseNumDesc = db.consumeUseNumDesc || pkg.consumeUseNumDesc;
@@ -1321,6 +1322,7 @@
             liveOk = true;
             pkg.packageName = live.packageName || pkg.packageName;
             pkg.packageTypeStr = live.packageTypeStr || pkg.packageTypeStr;
+            if (live.packageType !== null && live.packageType !== undefined) pkg.packageType = live.packageType;
             if (live.packageAccountPriceYuan !== null && live.packageAccountPriceYuan !== undefined) {
                 pkg.price = live.packageAccountPriceYuan;
             }
@@ -1499,13 +1501,19 @@
         state.busy.order = true;
         const restore = setBusy(btn, '下单中…');
         try {
+            const body = {
+                packageId: Number(pkg.packageId),
+                venueId: Number(venue.id),
+                purchaseNum: state.qty
+            };
+            /* 套餐类型与名称用于下单确认记录，缺失时后端仍按套餐 ID 正常下单 */
+            if (pkg.packageType !== null && pkg.packageType !== undefined && pkg.packageType !== '') {
+                body.packageType = Number(pkg.packageType);
+            }
+            if (pkg.packageName) body.packageName = pkg.packageName;
             const order = await api('order/v2/confirm', {
                 method: 'POST',
-                body: {
-                    packageId: Number(pkg.packageId),
-                    venueId: Number(venue.id),
-                    purchaseNum: state.qty
-                }
+                body
             });
             if (!order) throw new Error('下单接口未返回订单信息');
             /* 下单接口只保证返回订单号；用当前选择补齐回执与兜底订单卡需要的展示字段 */

@@ -43,4 +43,9 @@ public final class StudyRoomTplConstants {
      * 下单向导
      */
     public static final String ORDER_WIZARD = "study/order-wizard";
+
+    /**
+     * 下单记录
+     */
+    public static final String ORDER_RECORD = "study/order-record";
 }

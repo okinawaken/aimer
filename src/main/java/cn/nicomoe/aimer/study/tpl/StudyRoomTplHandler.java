@@ -65,6 +65,14 @@ public class StudyRoomTplHandler {
     }
 
     /**
+     * 下单记录。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.ORDER_RECORD, path = "/public/study/order-record/html/order-record.html")
+    public Map<String, Object> orderRecord() {
+        return new HashMap<>();
+    }
+
+    /**
      * 用户设置。 返回：空模型（Native 不使用）
      */
     @TplAction(value = StudyRoomTplConstants.USER_SETTING, path = "/public/study/user-setting/html/user-setting.html")

@@ -43,4 +43,9 @@ public class StudyRoomBuyV2PackageConfirmClientReqDTO {
      */
     private Integer packageType;
 
+    /**
+     * 套餐名称（可选，用于下单记录）
+     */
+    private String packageName;
+
 }

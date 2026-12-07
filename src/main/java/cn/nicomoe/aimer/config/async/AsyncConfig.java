@@ -1,6 +1,7 @@
 package cn.nicomoe.aimer.config.async;
 
 import cn.nicomoe.aimer.util.GsonUtils;
+import com.alibaba.ttl.TtlRunnable;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,8 @@ public class AsyncConfig implements AsyncConfigurer {
 
     /**
      * 全局共享线程池：{@code @Async} 默认执行器，也是 {@code TaskExecutor} 注入的首选。 队列满时由调用线程执行，形成背压而非丢弃任务。
+     * <p>
+     * 通过 {@link TtlRunnable} 装饰任务，使提交任务时的 ThreadLocal（含 {@code TransmittableThreadLocal}）上下文能够传递到线程池工作线程。
      */
     @Bean(value = "taskExecutor")
     public ThreadPoolTaskExecutor taskExecutor() {
@@ -37,6 +40,7 @@ public class AsyncConfig implements AsyncConfigurer {
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(30);
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.setTaskDecorator(TtlRunnable::get);
         return executor;
     }
 

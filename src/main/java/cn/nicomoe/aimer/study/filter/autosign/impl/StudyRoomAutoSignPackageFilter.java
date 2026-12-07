@@ -14,6 +14,8 @@ import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * 按待签到预约的门店查签到首页，取 {@code signInUserPackage.signInUserPackageId} 作为扣费套餐。
  */
@@ -42,6 +44,10 @@ public class StudyRoomAutoSignPackageFilter implements StudyRoomAutoSignFilter {
 
         StudyRoomUserPackageClientRespDTO userPackageClientRespDTO = indexClientRespDTO.getSignInUserPackage();
         context.setUserPackageClientRespDTO(userPackageClientRespDTO);
+        if (Objects.isNull(userPackageClientRespDTO)
+                || Objects.isNull(userPackageClientRespDTO.getSignInUserPackageId())) {
+            return FilterResultDTO.fail("未找到签到扣费套餐");
+        }
         return FilterResultDTO.success(userPackageClientRespDTO);
     }
 }

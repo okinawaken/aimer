@@ -37,7 +37,7 @@ public final class CheckUtils {
      * 断言字符串不为空白（{@code null}、空串或仅空白字符）。 参数 msg：校验失败时的提示信息
      */
     public static void throwIfEmpty(String str, String msg) {
-        if (StrUtil.isBlank(str)) {
+        if (StrUtil.isEmpty(str)) {
             throw new EruptWebApiRuntimeException(msg);
         }
     }

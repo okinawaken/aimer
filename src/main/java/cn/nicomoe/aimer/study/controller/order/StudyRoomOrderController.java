@@ -12,6 +12,7 @@ import cn.nicomoe.aimer.study.model.vo.StudyRoomUserOrderListVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomWxPayParamVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomWxPayQueryVO;
 import cn.nicomoe.aimer.study.service.client.StudyRoomPackageService;
+import cn.nicomoe.aimer.study.service.order.StudyRoomOrderConfirmRecordService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -35,6 +36,7 @@ import xyz.erupt.core.view.R;
 public class StudyRoomOrderController {
 
     private final StudyRoomPackageService packageService;
+    private final StudyRoomOrderConfirmRecordService orderConfirmRecordService;
 
     /**
      * 确认下单（旧版）
@@ -53,9 +55,15 @@ public class StudyRoomOrderController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/v2/confirm")
     public R<StudyRoomBuyOrderVO> buyV2PackageConfirm(@RequestBody StudyRoomBuyV2PackageConfirmClientReqDTO form) {
-        StudyRoomBuyOrderClientRespDTO buyOrderDTO = packageService.buyV2PackageConfirm(form);
-        StudyRoomBuyOrderVO buyOrderVO = MapstructUtils.convert(buyOrderDTO, StudyRoomBuyOrderVO.class);
-        return R.ok(buyOrderVO);
+        try {
+            StudyRoomBuyOrderClientRespDTO buyOrderDTO = packageService.buyV2PackageConfirm(form);
+            orderConfirmRecordService.recordSuccess(form, buyOrderDTO);
+            StudyRoomBuyOrderVO buyOrderVO = MapstructUtils.convert(buyOrderDTO, StudyRoomBuyOrderVO.class);
+            return R.ok(buyOrderVO);
+        } catch (Exception e) {
+            orderConfirmRecordService.recordFailure(form, e.getMessage());
+            throw e;
+        }
     }
 
     /**

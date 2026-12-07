@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.study.filter.autoreserve.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.nicomoe.aimer.study.enums.StudyRoomAutoReserveFilterOrderEnum;
 import cn.nicomoe.aimer.study.enums.StudyRoomSeatStatusEnum;
 import cn.nicomoe.aimer.study.filter.FilterResultDTO;
@@ -62,12 +63,12 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
         StudyRoomSeatClientRespDTO areaSeatClientRespDTO = null;
         StudyRoomSeatClientRespDTO anySeatClientRespDTO = null;
 
-        for (StudyRoomSeatAreaClientRespDTO seatAreaClientRespDTO : seatMapClientRespDTO
-                .getVenueAreaList()) {
+        for (StudyRoomSeatAreaClientRespDTO seatAreaClientRespDTO : CollUtil.emptyIfNull(seatMapClientRespDTO
+                .getVenueAreaList())) {
             boolean isPreferredArea =
                     Objects.equals(seatAreaClientRespDTO.getId(), taskInfoDTO.getAreaId());
-            for (StudyRoomSeatClientRespDTO seatClientRespDTO : seatAreaClientRespDTO
-                    .getVenueAreaSeatList()) {
+            for (StudyRoomSeatClientRespDTO seatClientRespDTO : CollUtil.emptyIfNull(seatAreaClientRespDTO
+                    .getVenueAreaSeatList())) {
                 boolean seatAvailable = this.isSeatAvailable(seatClientRespDTO,
                         taskInfoDTO.getReserveStartTime(), taskInfoDTO.getReserveEndTime());
                 if (!seatAvailable) {
@@ -93,7 +94,8 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
             return false;
         }
 
-        for (StudyRoomSeatValidTimeClientRespDTO validTime : seatClientRespDTO.getValidTimeStrList()) {
+        for (StudyRoomSeatValidTimeClientRespDTO validTime : CollUtil.emptyIfNull(seatClientRespDTO
+                .getValidTimeStrList())) {
             if (!startTime.isBefore(validTime.getValidStartTimeStr())
                     && !endTime.isAfter(validTime.getValidEndTimeStr())) {
                 return true;

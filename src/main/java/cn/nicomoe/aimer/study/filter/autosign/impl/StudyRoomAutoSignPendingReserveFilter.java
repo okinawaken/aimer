@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.study.filter.autosign.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.study.enums.StudyRoomAutoSignFilterOrderEnum;
 import cn.nicomoe.aimer.study.enums.StudyRoomUserReserveStatusEnum;
@@ -44,7 +45,7 @@ public class StudyRoomAutoSignPendingReserveFilter implements StudyRoomAutoSignF
     private StudyRoomUserReserveClientRespDTO findPendingReserve(Long userId) {
         StudyRoomUserReserveListClientRespDTO userReserveListClientRespDTO = reserveV2Service.userReserveList(userId);
         CheckUtils.throwIfNull(userReserveListClientRespDTO, "我的预约返回为空");
-        return userReserveListClientRespDTO.getList().stream()
+        return CollUtil.emptyIfNull(userReserveListClientRespDTO.getList()).stream()
                 .filter(reserve -> Objects.equals(reserve.getReserveStatusDesc(), StudyRoomUserReserveStatusEnum.PENDING_SIGN.getValue()))
                 .filter(reserve -> Objects.equals(reserve.getReserveDateStr(), LocalDate.now()))
                 .filter(reserve -> {

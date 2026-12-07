@@ -66,6 +66,9 @@ public final class GsonUtils {
         return GSON.fromJson(json, typeToken.getType());
     }
 
+    /**
+     * 构建项目统一 Gson 实例：复用 Erupt 的 {@link GsonFactory#getGsonBuilder()}，在其基础上注册 {@link LocalTime} 的序列化与反序列化适配器。 返回：构建完成的 Gson 实例
+     */
     private static Gson buildGson() {
         GsonBuilder gsonBuilder = GsonFactory.getGsonBuilder();
         gsonBuilder.registerTypeAdapter(LocalTime.class, new LocalTimeSerializer());
