@@ -17,7 +17,7 @@ public interface StudyRoomAutoReserveTaskService {
     /**
      * 分页查询指定用户的任务列表，分页参数使用 Erupt 的 {@link Page}，结果返回 {@link PageResultDTO}。
      */
-    PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskQuery query);
+    PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> page(Long userId, Page page, StudyRoomAutoReserveTaskQuery query);
 
     /**
      * 查询指定用户的任务详情。
@@ -60,9 +60,9 @@ public interface StudyRoomAutoReserveTaskService {
     void executeTask(Long userId, Long taskId);
 
     /**
-     * 查询全部启用中的任务。
+     * 查询指定用户启用中的任务。
      */
-    List<StudyRoomAutoReserveTaskInfoDTO> listEnabledTasks();
+    List<StudyRoomAutoReserveTaskInfoDTO> listEnabledTasks(Long userId);
 
     /**
      * 条件推进放号基线日期。

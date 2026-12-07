@@ -12,6 +12,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import xyz.erupt.jpa.model.MetaModel;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 @Setter
 @ToString
 @AutoMapper(target = StudyRoomAutoReserveTaskRecordInfoDTO.class)
+@DynamicInsert
 @Entity
 @Table(name = "study_room_auto_reserve_task_record",
         indexes = {
@@ -40,6 +42,7 @@ public class StudyRoomAutoReserveTaskRecordDO extends MetaModel {
     /**
      * 任务 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "task_id", nullable = false)
     @Comment(value = "任务 ID")
     private Long taskId;
@@ -47,6 +50,7 @@ public class StudyRoomAutoReserveTaskRecordDO extends MetaModel {
     /**
      * 系统用户 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "user_id", nullable = false)
     @Comment(value = "系统用户 ID")
     private Long userId;
@@ -61,8 +65,9 @@ public class StudyRoomAutoReserveTaskRecordDO extends MetaModel {
     private Integer triggerType;
 
     /**
-     * 目标预约日期
+     * 目标预约日期，默认 1970-01-01 为占位值
      */
+    @ColumnDefault(value = "'1970-01-01'")
     @Column(name = "target_date", nullable = false)
     @Comment(value = "目标预约日期")
     private LocalDate targetDate;
@@ -79,7 +84,8 @@ public class StudyRoomAutoReserveTaskRecordDO extends MetaModel {
     /**
      * 尝试明细 JSON，结构见 {@link StudyRoomAutoReserveTaskRecordDetailBO}
      */
-    @Column(name = "detail_json", nullable = false, length = 16_777_215)
+    @ColumnDefault(value = "'{}'")
+    @Column(name = "detail_json", nullable = false, length = 4096)
     @Comment(value = "尝试明细 JSON")
     private String detailJson;
 }

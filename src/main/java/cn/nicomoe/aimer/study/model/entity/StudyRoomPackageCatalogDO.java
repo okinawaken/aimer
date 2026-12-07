@@ -14,6 +14,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import xyz.erupt.jpa.model.MetaModel;
@@ -28,6 +29,7 @@ import java.math.BigDecimal;
 @Setter
 @ToString
 @AutoMapper(target = StudyRoomPackageCatalogInfoDTO.class)
+@DynamicInsert
 @Entity
 @Table(name = "study_room_package_catalog",
         uniqueConstraints = @UniqueConstraint(name = "uk_package_id", columnNames = "package_id"),
@@ -43,6 +45,7 @@ public class StudyRoomPackageCatalogDO extends MetaModel {
     /**
      * 套餐 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "package_id", nullable = false)
     @Comment(value = "套餐 ID")
     private Long packageId;
@@ -50,21 +53,24 @@ public class StudyRoomPackageCatalogDO extends MetaModel {
     /**
      * 套餐名称
      */
-    @Column(name = "package_name", length = 512)
+    @ColumnDefault(value = "''")
+    @Column(name = "package_name", nullable = false, length = 512)
     @Comment(value = "套餐名称")
     private String packageName;
 
     /**
      * 套餐类型编码（上游详情接口 {@code packageType}）
      */
-    @Column(name = "package_type")
+    @ColumnDefault(value = "0")
+    @Column(name = "package_type", nullable = false)
     @Comment(value = "套餐类型编码")
     private Integer packageType;
 
     /**
      * 套餐类型名称，取自套餐详情接口返回的 {@code packageTypeStr}，与小程序详情保持一致
      */
-    @Column(name = "package_type_str", length = 32)
+    @ColumnDefault(value = "''")
+    @Column(name = "package_type_str", nullable = false, length = 32)
     @Comment(value = "套餐类型名称")
     private String packageTypeStr;
 
@@ -89,21 +95,32 @@ public class StudyRoomPackageCatalogDO extends MetaModel {
     /**
      * 实际售价（元）
      */
-    @Column(name = "price", precision = 10, scale = 2)
+    @ColumnDefault(value = "0.00")
+    @Column(name = "price", nullable = false, precision = 10, scale = 2)
     @Comment(value = "实际售价（元）")
     private BigDecimal price;
 
     /**
      * 原价（元）
      */
-    @Column(name = "original_price", precision = 10, scale = 2)
+    @ColumnDefault(value = "0.00")
+    @Column(name = "original_price", nullable = false, precision = 10, scale = 2)
     @Comment(value = "原价（元）")
     private BigDecimal originalPrice;
 
     /**
      * 可用时长说明，取自上游详情接口的 {@code consumeUseNumDesc}，如“30小时”“3天”“1月(请假5天)”
      */
-    @Column(name = "consume_use_num_desc", length = 64)
+    @ColumnDefault(value = "''")
+    @Column(name = "consume_use_num_desc", nullable = false, length = 64)
     @Comment(value = "可用时长说明")
     private String consumeUseNumDesc;
+
+    /**
+     * 限购数量，取自上游详情接口的 {@code maxPerBuyNum}
+     */
+    @ColumnDefault(value = "0")
+    @Column(name = "max_per_buy_num", nullable = false)
+    @Comment(value = "限购数量（最多购买份数）")
+    private Integer maxPerBuyNum;
 }

@@ -1,10 +1,7 @@
 package cn.nicomoe.aimer.study.client.http.v1;
 
 import cn.nicomoe.aimer.study.client.http.StudyRoomBaseClient;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomAreaSelectClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomClientResult;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomDouYinVenueSelectClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveIndexClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueSelectClientRespDTO;
 import com.dtflys.forest.annotation.Get;
@@ -32,29 +29,5 @@ public interface StudyRoomVenueClient extends StudyRoomBaseClient {
      */
     @Get(url = "/mp/reserve/venue/detail")
     StudyRoomClientResult<StudyRoomVenueClientRespDTO> reserveVenueDetail(@Query(value = "venueId") Long venueId);
-
-    /**
-     * 预约首页（banner + 门店列表 + 区域筛选），channelBili 为渠道标识。
-     */
-    @Get(url = "/mp/reserve/index")
-    StudyRoomClientResult<StudyRoomReserveIndexClientRespDTO> reserveIndex(@Query(value = "currentLng") Double currentLng, @Query(value = "currentLat") Double currentLat, @Query(value = "venueName") String venueName, @Query(value = "channelBili") Integer channelBili, @Query(value = "areaId") Long areaId);
-
-    /**
-     * 区域列表（预约首页筛选）
-     */
-    @Get(url = "/mp/reserve/area/select")
-    StudyRoomClientResult<StudyRoomAreaSelectClientRespDTO> reserveAreaSelect();
-
-    /**
-     * 收银台门店列表（美团团购核销）
-     */
-    @Get(url = "/mp/receipt/venue/select")
-    StudyRoomClientResult<StudyRoomVenueSelectClientRespDTO> receiptVenueSelect(@Query(value = "currentLng") Double currentLng, @Query(value = "currentLat") Double currentLat);
-
-    /**
-     * 抖音门店列表（比普通门店多 poiId / poiName）
-     */
-    @Get(url = "/mp/douYin/venue/select")
-    StudyRoomClientResult<StudyRoomDouYinVenueSelectClientRespDTO> douYinVenueSelect(@Query(value = "currentLng") Double currentLng, @Query(value = "currentLat") Double currentLat);
 
 }

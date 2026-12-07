@@ -7,11 +7,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <meta name="description" content="自习室套餐中心：按门店、区域、类型与可用时长筛选套餐，选中门店后快捷下单。">
-    <meta name="theme-color" content="#f3f2ea">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml"
+          href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231f5b45%27/%3E%3Cpath d=%27M9 10h6a3 3 0 0 1 3 3v10a2 2 0 0 0-2-2H9z%27 fill=%27%23fff%27 opacity=%27.92%27/%3E%3Cpath d=%27M23 10h-6a3 3 0 0 0-3 3v10a2 2 0 0 1 2-2h7z%27 fill=%27%23fff%27 opacity=%27.7%27/%3E%3C/svg%3E">
+    <meta property="og:title" content="套餐中心 · 自习室">
+    <meta property="og:description" content="自习室套餐中心：按门店、区域、类型与可用时长筛选套餐，选中门店后快捷下单。">
+    <meta name="theme-color" content="#f3f2ec">
     <title>套餐中心 · 自习室</title>
-    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261223">
-    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261206z7">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261210c">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261209j">
+    <link rel="stylesheet" href="study/package-catalog/css/package-catalog.css?v=20261210a">
+    <link rel="stylesheet" href="study/shared/css/select.css?v=20261210b">
 </head>
 <body class="pkg-page">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -22,7 +29,8 @@
                 <div class="hero-id">
                     <div class="eyebrow" id="heroDate">自习室 · 运营</div>
                     <h1 class="hero-title">套餐中心</h1>
-                    <p class="hero-sub">按门店、区域、类型与可用时长筛选套餐；选中门店后可直接下单，详情里还能切换可用门店。</p>
+                    <p class="hero-sub">
+                        按门店、区域、类型与可用时长筛选套餐；选中门店后可直接下单，详情里还能切换可用门店。</p>
                 </div>
             </div>
             <div class="hero-side">
@@ -111,7 +119,8 @@
                             </svg>
                         </button>
                         <div class="combo-menu" id="fVenueAreaMenu" hidden>
-                            <div class="combo-options" id="fVenueAreaOptions" role="listbox" aria-label="座位区域列表"></div>
+                            <div class="combo-options" id="fVenueAreaOptions" role="listbox"
+                                 aria-label="座位区域列表"></div>
                         </div>
                         <select id="fVenueArea" class="filter-select" hidden aria-label="按座位区域筛选">
                             <option value="">全部区域</option>
@@ -131,7 +140,8 @@
                             </svg>
                         </button>
                         <div class="combo-menu" id="fPackageTypeMenu" hidden>
-                            <div class="combo-options" id="fPackageTypeOptions" role="listbox" aria-label="套餐类型列表"></div>
+                            <div class="combo-options" id="fPackageTypeOptions" role="listbox"
+                                 aria-label="套餐类型列表"></div>
                         </div>
                         <select id="fPackageType" class="filter-select" hidden aria-label="按套餐类型筛选">
                             <option value="">全部类型</option>
@@ -141,7 +151,8 @@
                 <div class="filter-field field-duration">
                     <label class="filter-label" for="fDurationInput">可用时长</label>
                     <div class="duration-combo" id="fDuration">
-                        <input type="text" id="fDurationInput" class="filter-input combo-input" placeholder="搜索可用时长"
+                        <input type="text" id="fDurationInput" class="filter-input combo-input"
+                               placeholder="搜索可用时长"
                                autocomplete="off" role="combobox" aria-label="按可用时长筛选" aria-expanded="false"
                                aria-controls="fDurationOptions" aria-autocomplete="list" maxlength="64">
                         <button class="combo-toggle" id="fDurationToggle" type="button" tabindex="-1"
@@ -152,7 +163,8 @@
                             </svg>
                         </button>
                         <div class="combo-menu duration-menu" id="fDurationMenu" hidden>
-                            <div class="combo-options" id="fDurationOptions" role="listbox" aria-label="可用时长列表"></div>
+                            <div class="combo-options" id="fDurationOptions" role="listbox"
+                                 aria-label="可用时长列表"></div>
                         </div>
                     </div>
                 </div>
@@ -169,7 +181,8 @@
                             </svg>
                         </button>
                         <div class="combo-menu" id="fOnSaleMenu" hidden>
-                            <div class="combo-options" id="fOnSaleOptions" role="listbox" aria-label="在售状态列表"></div>
+                            <div class="combo-options" id="fOnSaleOptions" role="listbox"
+                                 aria-label="在售状态列表"></div>
                         </div>
                         <select id="fOnSale" class="filter-select" hidden aria-label="按在售状态筛选">
                             <option value="">全部</option>
@@ -217,7 +230,10 @@
                     <th class="col-name">套餐名称</th>
                     <th class="col-price">售价</th>
                     <th class="col-duration">可用时长</th>
-                    <th class="col-price-hour" title="按套餐可用时长换算：如 30 小时、3 天 = 3×24 小时、季卡 = 3×720 小时">每小时价格</th>
+                    <th class="col-limit" title="取自上游最多购买份数，未返回表示不限制">限购数量</th>
+                    <th class="col-price-hour" title="按套餐可用时长换算：如 30 小时、3 天 = 3×24 小时、季卡 = 3×720 小时">
+                        每小时价格
+                    </th>
                     <th class="col-type">套餐类型</th>
                     <th class="col-state">上下架</th>
                     <th class="col-state">在售</th>
@@ -227,7 +243,7 @@
                 </thead>
                 <tbody id="tbody">
                 <tr>
-                    <td class="empty" colspan="10">
+                    <td class="empty" colspan="11">
                         <div class="loading">正在加载套餐数据…</div>
                     </td>
                 </tr>
@@ -246,7 +262,7 @@
             </nav>
             <div class="pager-tools">
                 <label class="pager-size">每页
-                    <select id="pageSize">
+                    <select id="pageSize" data-combo data-combo-compact data-combo-width="72">
                         <option value="20">20</option>
                         <option value="50" selected>50</option>
                         <option value="100">100</option>
@@ -330,6 +346,10 @@
                         <span class="v" id="dType">—</span>
                     </div>
                     <div class="detail-fact">
+                        <span class="k">限购数量</span>
+                        <span class="v" id="dLimit">—</span>
+                    </div>
+                    <div class="detail-fact">
                         <span class="k">可用门店</span>
                         <span class="v" id="dVenueCount">—</span>
                     </div>
@@ -409,9 +429,14 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="study/shared/js/study-confirm.js?v=20261202"></script>
-<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
-<script src="study/shared/js/study-common.js?v=20261204b"></script>
-<script src="study/package-catalog/js/package-catalog.js?v=20261207a"></script>
+<script src="study/shared/js/study-confirm.js?v=20261209j"></script>
+<script src="study/shared/js/study-common.js?v=20261209j"></script>
+<script src="study/shared/js/study-select.js?v=20261210b"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261210c"></script>
+<script src="study/shared/js/study-pager.js?v=20261209j"></script>
+<script src="study/shared/js/study-filter.js?v=20261209j"></script>
+<script src="study/shared/js/study-package.js?v=20261209j"></script>
+<script src="study/shared/js/study-order.js?v=20261209j"></script>
+<script src="study/package-catalog/js/package-catalog.js?v=20261210a"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ public class StudyRoomAutoSignExecutorServiceImpl implements StudyRoomAutoSignEx
     @Override
     public void execute(Long userId) {
         String lockKey = StudyRoomCacheConstants.Lock.AUTO_SIGN_EXECUTE + userId;
-        if (!RedisLockUtils.Locks.tryLock(lockKey)) {
+        if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
             log.error("自动签到正在执行中，加锁失败，忽略，userId={}", userId);
             return;
         }
@@ -52,7 +52,7 @@ public class StudyRoomAutoSignExecutorServiceImpl implements StudyRoomAutoSignEx
             reqDTO.setVenueId(reserveRespDTO.getVenueId());
             reqDTO.setSignInUserPackageId(userPackageRespDTO.getSignInUserPackageId());
             reqDTO.setSignAnotherFlag(0);
-            signV2Service.studySeatList(reqDTO, userId);
+            signV2Service.studySeatList(userId, reqDTO);
             eventPublisher.publishEvent(new StudyRoomBarkNotifyEvent(userId, "自动签到成功", StrUtil.format("门店：{}\n座位：{}", reserveRespDTO.getVenueName(), reserveRespDTO.getSeatNumber())));
         } catch (Exception e) {
             log.error("自动签到执行失败，userId={}，context={}", userId, GsonUtils.toJson(context), e);

@@ -1,0 +1,1284 @@
+/* ==========================================================================
+   门店中心页面局部样式
+   筛选工作台与凭证管理、套餐中心保持同一套视觉；列表沿用「载入骨架 + 表体上浮」的反馈。
+   ========================================================================== */
+
+/* ==============================
+   页头：右侧日期与操作
+   ============================== */
+.venue-hero .hero-side {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+}
+
+.venue-hero .hero-date {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.venue-hero .hero-day {
+    color: var(--accent-ink);
+    font: 600 24px/1 var(--font-display);
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.venue-hero .hero-month {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+
+.venue-hero .hero-actions {
+    justify-content: flex-end;
+}
+
+/* ==============================
+   概览
+   ============================== */
+.kpi .kpi-foot {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 本页定位覆盖率：数字之外再给一条进度，扫一眼就知道缺口多大 */
+.kpi .meter {
+    height: 4px;
+    margin-top: 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    overflow: hidden;
+}
+
+.kpi .meter > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .45s var(--ease);
+}
+
+/* ==============================
+   筛选工作台
+   ============================== */
+.filter-panel {
+    position: relative;
+    padding: 14px 16px 16px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: none;
+}
+
+/* 左缘细线随筛选状态点亮 */
+.filter-panel::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 2px;
+    border-radius: 0 2px 2px 0;
+    background: var(--line-strong);
+    transition: background .2s var(--ease);
+}
+
+.filter-panel.is-filtered::before {
+    background: var(--accent);
+}
+
+/* 门店 ID 输入只保留键入，不显示数字增减箭头 */
+.filter-input[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.filter-input[type=number]::-webkit-outer-spin-button,
+.filter-input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.filter-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 11px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.filter-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+
+.filter-panel-title .i {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+}
+
+.active-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.filter-baseline {
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .16s var(--ease), background .16s var(--ease), color .16s var(--ease);
+}
+
+.filter-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.filter-chip svg {
+    width: 11px;
+    height: 11px;
+    opacity: .6;
+}
+
+.filter-total {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.toolbar.has-labels.filter-fields {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 0;
+}
+
+.filter-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.filter-row .filter-field {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.filter-row .field-id {
+    flex: 0 1 170px;
+}
+
+.filter-row .field-address {
+    flex: 2 1 260px;
+}
+
+.filter-fields .filter-input {
+    width: 100%;
+    max-width: none;
+}
+
+.filter-row-actions {
+    align-items: center;
+    justify-content: space-between;
+}
+
+.filter-hint {
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.filter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* ==============================
+   查找最近门店
+   ============================== */
+.nearby-card {
+    padding: 16px 20px 18px;
+    margin-bottom: 16px;
+}
+
+.nearby-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.nearby-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.nearby-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    box-shadow: inset 0 0 0 1px rgba(45, 102, 80, .12);
+    transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+
+.nearby-card.is-located .nearby-icon {
+    background: var(--ok-soft);
+    color: var(--ok);
+    box-shadow: inset 0 0 0 1px rgba(35, 122, 80, .16);
+}
+
+.nearby-icon .i {
+    width: 19px;
+    height: 19px;
+}
+
+.nearby-copy {
+    min-width: 0;
+}
+
+.nearby-title {
+    color: var(--ink);
+    font: 600 15px/1.4 var(--font-ui);
+}
+
+.nearby-sub {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.nearby-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.nearby-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 10px;
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.nearby-hint .i {
+    width: 13px;
+    height: 13px;
+    margin-top: 1px;
+    color: var(--muted);
+}
+
+.nearby-status {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.nearby-status:empty {
+    display: none;
+}
+
+/* 定位失败：给出一条可读的提示和一个原地重试入口 */
+.nearby-status.is-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    flex-wrap: wrap;
+    padding: 9px 11px;
+    border: 1px solid var(--err-line);
+    border-radius: var(--r-sm);
+    background: var(--err-soft);
+    color: var(--err);
+}
+
+.nearby-status.is-error > span {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.nearby-status.is-error .i {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    flex: none;
+}
+
+.nearby-status.is-error .btn {
+    flex: none;
+    margin-left: auto;
+    border-color: var(--err-line);
+    background: var(--surface);
+    color: var(--err);
+}
+
+.nearby-status.is-error .btn:hover:not(:disabled) {
+    border-color: var(--err);
+    background: var(--surface);
+    color: var(--err);
+}
+
+.nearby-body {
+    margin-top: 12px;
+}
+
+/* 结果摘要：状态、精度、最近距离与带坐标门店数一眼读完 */
+.nearby-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+}
+
+.nearby-summary .tag {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11.5px;
+}
+
+.nearby-meta {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.nearby-meta b {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.nearby-meta.is-low {
+    color: var(--warn);
+}
+
+.nearby-sep {
+    width: 1px;
+    height: 12px;
+    background: var(--line-strong);
+}
+
+.nearby-summary .spacer {
+    flex: 1;
+}
+
+.nearby-coords {
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.nearby-copy-btn {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11.5px;
+}
+
+.nearby-copy-btn .i {
+    width: 12px;
+    height: 12px;
+}
+
+/* ==============================
+   地图：一次标出全部带坐标门店
+   ============================== */
+.nearby-map-wrap {
+    position: relative;
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    background: var(--surface-2);
+}
+
+.nearby-amap {
+    width: 100%;
+    height: clamp(420px, 56vh, 640px);
+    /* 底图压低饱和度，让门店圆点与页面的纸色更协调 */
+    filter: saturate(.62) contrast(.98);
+}
+
+.nearby-map-legend {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.nearby-map-legend b {
+    color: var(--ink-2);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.legend-me {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+}
+
+/* 未定位时不解释「我的位置」，图例只留门店 */
+.nearby-card:not(.is-located) .legend-me {
+    display: none;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.legend-dot.me {
+    background: #2f7df6;
+    box-shadow: 0 0 0 3px rgba(47, 125, 246, .18);
+}
+
+.legend-dot.store {
+    background: var(--accent);
+}
+
+/* 门店标记：一枚小圆点，最近的一家放大并带光晕 */
+.amap-store-dot {
+    display: block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 1px 3px rgba(16, 26, 20, .35);
+    transition: transform .16s var(--ease), box-shadow .16s var(--ease);
+}
+
+.amap-store-dot:hover {
+    transform: scale(1.35);
+    box-shadow: 0 2px 6px rgba(16, 26, 20, .4);
+}
+
+.amap-store-dot.is-nearest {
+    width: 18px;
+    height: 18px;
+    border: 4px solid var(--accent-deep);
+    background: #fff;
+    box-shadow: 0 0 0 5px rgba(31, 91, 69, .2), 0 2px 6px rgba(16, 26, 20, .4);
+}
+
+/* 地图空状态：加载中、加载失败或门店尚无坐标 */
+.nearby-map-empty {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    max-width: min(320px, calc(100% - 32px));
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, .94);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.nearby-map-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--err-line);
+    border-radius: var(--r-sm);
+    background: var(--err-soft);
+    color: var(--err);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.nearby-map-note > span {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+/* 我的位置：蓝色圆点带白色描边，与门店标记区分 */
+.amap-me-dot {
+    position: relative;
+    display: block;
+    width: 18px;
+    height: 18px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: #2f7df6;
+    box-shadow: 0 0 0 6px rgba(47, 125, 246, .2), 0 2px 6px rgba(20, 27, 22, .25);
+}
+
+/* 一圈缓慢扩散的定位波，确认位置已标出 */
+.amap-me-dot::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+    border: 2px solid rgba(47, 125, 246, .55);
+    border-radius: 50%;
+    animation: me-pulse 2.6s var(--ease-out) infinite;
+}
+
+@keyframes me-pulse {
+    0% {
+        opacity: .9;
+        transform: scale(.55);
+    }
+    70% {
+        opacity: 0;
+        transform: scale(1.25);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.25);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .amap-me-dot::after {
+        display: none;
+    }
+}
+
+/* 信息窗内容：店名、地址、距离与高德跳转 */
+.map-info {
+    min-width: 180px;
+    max-width: 260px;
+}
+
+.map-info-name {
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.map-info-addr {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.map-info-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    color: var(--accent-ink);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.map-info-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+}
+
+.map-info-jump {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.map-info-jump:hover {
+    text-decoration: underline;
+}
+
+.map-info-meta a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.map-info-meta a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+    .nearby-amap {
+        height: 360px;
+    }
+}
+
+/* ==============================
+   门店列表
+   ============================== */
+.venue-table {
+    min-width: 1180px;
+    table-layout: fixed;
+}
+
+.venue-table .col-id {
+    width: 90px;
+}
+
+.venue-table .col-name {
+    width: 200px;
+}
+
+.venue-table .col-address {
+    width: auto;
+}
+
+.venue-table .col-distance {
+    width: 92px;
+}
+
+.venue-table .col-coord {
+    width: 104px;
+}
+
+.venue-table .col-time {
+    width: 150px;
+}
+
+.venue-table .col-actions {
+    width: 104px;
+    text-align: right;
+}
+
+.venue-table td.actions-cell {
+    text-align: right;
+}
+
+.venue-table td.actions-cell .row-actions {
+    justify-content: flex-end;
+}
+
+/* 定位状态只在窄屏卡片里出现，桌面端由经纬度列直接表达 */
+@media (min-width: 1081px) {
+    .venue-table .status-cell {
+        display: none;
+    }
+}
+
+.status-cell .tag {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11.5px;
+}
+
+/* 名称与地址都可能较长：单行省略，悬停时用 title 看全 */
+.venue-name,
+.venue-address {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.venue-name {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.venue-address {
+    color: var(--ink-2);
+}
+
+.coord-cell {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.distance-cell {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.distance-cell .venue-distance {
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+/* 从附近门店点「在列表查看」时，短暂标出对应行 */
+.venue-table tbody tr.is-focused td {
+    background: var(--accent-soft);
+}
+
+.venue-table tbody tr.is-focused td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.time-cell {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* 地图入口是次要外链，保持中性；箭头在悬停时向右让出 3px */
+.map-link {
+    text-decoration: none;
+}
+
+.map-link .i {
+    width: 12px;
+    height: 12px;
+    transition: transform .15s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .map-link:hover .i {
+        transform: translateX(3px);
+    }
+}
+
+/* 悬停时左侧出现一条松青线，与套餐中心、凭证管理一致 */
+@media (min-width: 1081px) {
+    .venue-table tbody tr:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--accent);
+    }
+}
+
+/* 表体载入时轻微上浮，让翻页与筛选有反馈 */
+.venue-table tbody.is-fresh {
+    animation: tableIn .3s var(--ease);
+}
+
+@keyframes tableIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 骨架屏（基础样式见 shared/css/study.css） */
+.sk-id {
+    width: 56px;
+}
+
+.sk-name {
+    width: 132px;
+    height: 14px;
+}
+
+.sk-address {
+    width: 82%;
+    height: 14px;
+}
+
+.sk-distance {
+    width: 58px;
+}
+
+.sk-coord {
+    width: 70px;
+}
+
+.sk-time {
+    width: 118px;
+}
+
+.sk-tag {
+    width: 58px;
+    height: 20px;
+    border-radius: 999px;
+}
+
+.sk-ops {
+    width: 148px;
+    height: 26px;
+}
+
+/* 空结果与失败：给下一步动作，而不是一行灰字 */
+.tbl-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 34px 16px;
+}
+
+.tbl-empty svg {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 2px;
+    color: var(--line-strong);
+}
+
+.tbl-empty-title {
+    color: var(--ink);
+    font: 600 15px/1.4 var(--font-display);
+}
+
+.tbl-empty-desc {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.tbl-empty .btn {
+    margin-top: 8px;
+}
+
+/* ==============================
+   窄屏
+   ============================== */
+@media (max-width: 860px) {
+    .venue-hero .hero-side {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 18px;
+        width: 100%;
+        min-width: 0;
+        padding-top: 16px;
+        padding-left: 0;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+    }
+
+    .venue-hero .hero-date {
+        align-items: flex-start;
+    }
+
+    .venue-hero .hero-actions {
+        width: auto;
+        flex: 0 1 auto;
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 760px) {
+    .nearby-card {
+        padding: 14px 16px;
+    }
+
+    .nearby-intro {
+        flex-basis: 100%;
+    }
+
+    .nearby-actions {
+        width: 100%;
+    }
+
+    .nearby-actions .btn {
+        flex: 1;
+        min-height: 44px;
+    }
+
+    .nearby-summary {
+        align-items: flex-start;
+    }
+
+    .nearby-summary .spacer,
+    .nearby-sep {
+        display: none;
+    }
+
+    .nearby-coords {
+        max-width: 100%;
+    }
+
+    .nearby-meta {
+        white-space: normal;
+    }
+
+    .nearby-copy-btn,
+    .nearby-status.is-error .btn {
+        min-height: 44px;
+    }
+
+    .nearby-map-legend {
+        left: 8px;
+        top: 8px;
+    }
+
+    .filter-panel {
+        padding: 12px;
+    }
+
+    .filter-panel-head {
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .filter-row .filter-field,
+    .filter-row .field-id,
+    .filter-row .field-address {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .filter-row-actions {
+        align-items: stretch;
+    }
+
+    .filter-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .filter-actions .btn {
+        flex: 1;
+    }
+}
+
+/* 手机与平板：每行折成一张两列信息卡，名称与操作各占整行 */
+@media (max-width: 1080px) {
+    .venue-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .venue-table thead {
+        display: none;
+    }
+
+    .venue-table tbody {
+        display: block;
+    }
+
+    .venue-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .venue-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .venue-table td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .venue-table td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.3;
+    }
+
+    .venue-table td.name-cell,
+    .venue-table td.address-cell,
+    .venue-table td.actions-cell {
+        grid-column: 1 / -1;
+    }
+
+    .venue-table td.name-cell::before,
+    .venue-table td.actions-cell::before {
+        content: none;
+    }
+
+    /* 卡片顺序：名称、地址，再是编号与坐标，最后时间与操作 */
+    .venue-table td.name-cell {
+        order: 1;
+    }
+
+    .venue-table td.address-cell {
+        order: 2;
+    }
+
+    .venue-table td.distance-cell {
+        order: 3;
+    }
+
+    .venue-table td.id-cell {
+        order: 4;
+    }
+
+    .venue-table td.lat-cell {
+        order: 5;
+    }
+
+    .venue-table td.lng-cell {
+        order: 6;
+    }
+
+    .venue-table td.update-cell {
+        order: 7;
+    }
+
+    .venue-table td.create-cell {
+        order: 8;
+    }
+
+    .venue-table td.status-cell {
+        order: 9;
+    }
+
+    .venue-table td.actions-cell {
+        order: 10;
+    }
+
+    .venue-table td .td-val {
+        display: block;
+        text-align: left;
+    }
+
+    .venue-name,
+    .venue-address {
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .venue-table td .row-actions {
+        display: flex;
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    /* 触控按钮保留可见边框，避免两枚操作读起来像普通文字 */
+    .venue-table td .row-actions .btn {
+        flex: 1;
+        height: 44px;
+        border-color: var(--line-strong);
+        background: var(--surface);
+    }
+
+    /* 骨架行：名称格占满整行 */
+    .venue-table .skeleton-row td {
+        padding: 0;
+    }
+
+    .venue-table .skeleton-row td::before {
+        content: none;
+    }
+
+    .venue-table .skeleton-row td.sk-name-cell {
+        grid-column: 1 / -1;
+    }
+
+    /* 空结果 / 失败提示占满整行 */
+    .venue-table tr.is-empty-row {
+        display: block;
+        padding: 0;
+    }
+
+    .venue-table tr.is-empty-row td {
+        display: block;
+        padding: 28px 0;
+        text-align: center;
+    }
+
+    .venue-table tr.is-empty-row td::before {
+        content: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .venue-hero .hero-side {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .venue-hero .hero-actions {
+        width: 100%;
+    }
+
+    .filter-hint {
+        display: none;
+    }
+
+    .filter-chip {
+        height: 40px;
+        padding: 0 12px 0 14px;
+    }
+
+    /* 窄屏下概览脚注允许换行，不把「待补坐标」截成省略号 */
+    .kpi .kpi-foot {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+    }
+
+    .nearby-card {
+        padding: 14px;
+    }
+
+    /* 窄屏上清除位置也保留可见边框，避免读起来像普通文字 */
+    .nearby-actions .btn.ghost {
+        border-color: var(--line-strong);
+        background: var(--surface);
+    }
+
+    .nearby-summary {
+        gap: 6px 10px;
+    }
+
+    .nearby-amap {
+        height: 320px;
+    }
+
+    .nearby-map-note {
+        align-items: flex-start;
+    }
+
+    .nearby-map-note .btn {
+        min-height: 44px;
+    }
+
+    /* 触控目标至少 44px：筛选按钮、分页与每页条数在手机上一起放大 */
+    .filter-actions .btn,
+    .pager-tools select,
+    .pager-jump input,
+    .page-btn {
+        min-height: 44px;
+    }
+
+    .page-btn {
+        min-width: 44px;
+    }
+}
+
+/* 筛选字段按等宽网格排列，避免首尾窄、中间宽 */
+@media (min-width: 1081px) {
+    .filter-fields .filter-row:first-child {
+        display: grid;
+        grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.6fr);
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-fields .filter-row:first-child .filter-field {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 1080px) {
+    .filter-fields .filter-row:first-child {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-fields .filter-row:first-child .field-address {
+        grid-column: 1 / -1;
+    }
+
+    .filter-fields .filter-row:first-child .filter-field {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+}

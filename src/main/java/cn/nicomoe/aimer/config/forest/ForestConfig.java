@@ -14,9 +14,6 @@ import org.springframework.context.annotation.Configuration;
 @ForestScan(basePackages = "cn.nicomoe.aimer.*.client.http")
 public class ForestConfig {
 
-    /**
-     * 带 Java 8 时间支持的 Forest Jackson 转换器。 返回：Forest JSON 转换器
-     */
     @Bean
     public ForestJacksonConverter forestJacksonConverter() {
         ForestJacksonConverter converter = new ForestJacksonConverter();

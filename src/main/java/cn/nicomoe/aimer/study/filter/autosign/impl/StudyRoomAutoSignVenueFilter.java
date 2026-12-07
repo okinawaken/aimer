@@ -28,7 +28,7 @@ public class StudyRoomAutoSignVenueFilter implements StudyRoomAutoSignFilter {
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoSignContext context) {
         StudyRoomUserReserveClientRespDTO userReserveClientRespDTO = context.getReserveClientRespDTO();
-        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2Service.reserveVenueDetail(userReserveClientRespDTO.getVenueId(), context.getUserId());
+        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2Service.reserveVenueDetail(context.getUserId(), userReserveClientRespDTO.getVenueId());
         CheckUtils.throwIfNull(venueClientRespDTO, "门店信息返回为空");
         context.setVenueClientRespDTO(venueClientRespDTO);
         return FilterResultDTO.success(venueClientRespDTO);

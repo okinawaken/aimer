@@ -67,6 +67,11 @@ public class StudyRoomPackageCatalogInfoVO {
     private String consumeUseNumDesc;
 
     /**
+     * 限购数量，取自上游详情接口的 maxPerBuyNum
+     */
+    private Integer maxPerBuyNum;
+
+    /**
      * 每小时价格（元/小时），按套餐可用时长换算，无法换算时为空
      */
     private BigDecimal priceHour;

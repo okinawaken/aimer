@@ -19,6 +19,11 @@ public class StudyRoomUserConfigVO {
     private Long userId;
 
     /**
+     * 微信小程序 appid，见 {@link cn.nicomoe.aimer.study.enums.StudyRoomAppidEnum}
+     */
+    private String appid;
+
+    /**
      * 微信小程序 token（JWT），属于凭据，禁止输出到日志
      */
     @ToString.Exclude

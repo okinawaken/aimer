@@ -31,10 +31,7 @@ public class StudyRoomAutoSignScheduler {
         List<StudyRoomUserConfigDTO> userConfigDTOList = settingService.listAllConfigs();
         for (StudyRoomUserConfigDTO userConfigDTO : userConfigDTOList) {
             StudyRoomUserConfigBO configBO = userConfigDTO.getConfig();
-            if (Objects.isNull(configBO)) {
-                continue;
-            }
-            if (StudyRoomAutoSignInEnableEnum.isEnabled(configBO.getSignInEnable())) {
+            if (Objects.nonNull(configBO) && StudyRoomAutoSignInEnableEnum.isEnabled(configBO.getSignInEnable())) {
                 StudyRoomAutoSignExecuteEvent event = new StudyRoomAutoSignExecuteEvent(userConfigDTO.getUserId());
                 eventPublisher.publishEvent(event);
             }

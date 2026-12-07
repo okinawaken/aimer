@@ -6,41 +6,11 @@ function fmtTime(v) {
     return String(v).replace('T', ' ').replace(/\.\d+$/, '');
 }
 
-/* 用户展示名：昵称优先，其次用户名，最后回退到用户 ID */
-function displayName(row) {
-    return row.nickname || row.userName || ('用户 #' + row.userId);
-}
-
-/* 头像只取展示名的第一个字，纯装饰，读屏跳过 */
-function avatarText(row) {
-    const name = String(displayName(row)).trim();
-    return name ? Array.from(name)[0].toUpperCase() : '—';
-}
-
 /* 凭证状态只展示是否已生成，不把 Token 本身带进列表 */
 function credentialTag(row) {
     return row.token
         ? '<span class="tag ok">已生成</span>'
         : '<span class="tag warn">缺失</span>';
-}
-
-function userCell(row) {
-    const name = esc(displayName(row));
-    const handle = row.userName && row.nickname && row.userName !== row.nickname
-        ? `<span class="user-handle">@${esc(row.userName)}</span>`
-        : '';
-    return `<span class="td-val user">
-      <span class="user-avatar" aria-hidden="true">${esc(avatarText(row))}</span>
-      <span class="user-meta">
-        <span class="user-line">
-          <button class="user-link" type="button" data-act="detail" data-id="${esc(row.id)}"
-                  title="${esc(displayName(row))} · 查看凭证详情"
-                  aria-label="查看 ${esc(displayName(row))} 的凭证详情">${name}</button>
-          ${credentialTag(row)}
-        </span>
-        ${handle}
-      </span>
-    </span>`;
 }
 
 /* 载入中的骨架行：保持表格高度稳定，并让翻页与筛选有明确反馈 */
@@ -49,6 +19,7 @@ function renderSkeleton(tbody) {
     tbody.setAttribute('aria-busy', 'true');
     tbody.innerHTML = Array.from({length: 6}, () => `<tr class="skeleton-row">
   <td class="sk-user-cell"><span class="sk sk-user"></span></td>
+  <td><span class="sk sk-status"></span></td>
   <td><span class="sk sk-id"></span></td>
   <td><span class="sk sk-mobile"></span></td>
   <td><span class="sk sk-time"></span></td>
@@ -61,7 +32,7 @@ function renderSkeleton(tbody) {
 function renderEmpty(tbody) {
     tbody.classList.remove('is-fresh');
     tbody.setAttribute('aria-busy', 'false');
-    tbody.innerHTML = `<tr class="is-empty-row"><td class="empty" colspan="6">
+    tbody.innerHTML = `<tr class="is-empty-row"><td class="empty" colspan="7">
   <div class="tbl-empty">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -77,7 +48,7 @@ function renderEmpty(tbody) {
 function renderError(tbody, msg) {
     tbody.classList.remove('is-fresh');
     tbody.setAttribute('aria-busy', 'false');
-    tbody.innerHTML = `<tr class="is-empty-row"><td class="empty" colspan="6">
+    tbody.innerHTML = `<tr class="is-empty-row"><td class="empty" colspan="7">
   <div class="tbl-empty">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -98,6 +69,8 @@ let pageIndex = 1;
 $('#pageSize').value = String(DEFAULT_PAGE_SIZE);
 let pageSize = DEFAULT_PAGE_SIZE;
 let total = 0;
+/* 当前页记录，用于概览里的已生成/缺失/用户统计 */
+let currentRows = [];
 
 /* ===== 已选筛选条件 ===== */
 function activeFilterChips() {
@@ -115,17 +88,11 @@ function activeFilterChips() {
 }
 
 function renderFilterChips() {
-    const box = $('#activeFilters');
-    if (!box) return;
-    const chips = activeFilterChips();
-    if (!chips.length) {
-        box.innerHTML = '<span class="filter-baseline">展示全部凭证</span>';
-        return;
-    }
-    box.innerHTML = chips.map(chip => '<button type="button" class="filter-chip" data-chip="' + chip.key
-        + '" title="移除该筛选" aria-label="移除筛选：' + esc(chip.label) + '"><span>' + esc(chip.label) + '</span>'
-        + '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" '
-        + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>').join('');
+    StudyFilter.renderChips({
+        chips: activeFilterChips(),
+        baseline: '展示全部凭证',
+        togglePanel: true
+    });
 }
 
 /* 点掉一个筛选标签：只清除该项，然后从第一页重新查询 */
@@ -139,9 +106,7 @@ function clearFilter(key) {
 }
 
 function clearAllFilters() {
-    ['#fUserId', '#fUserName', '#fNickname', '#fMobile'].forEach(sel => {
-        $(sel).value = '';
-    });
+    StudyFilter.clearInputs(['#fUserId', '#fUserName', '#fNickname', '#fMobile']);
     pageIndex = 1;
     loadList();
 }
@@ -173,11 +138,17 @@ async function loadList() {
         renderPager();
     } catch (e) {
         renderError(tbody, '加载失败：' + e.message);
+        currentRows = [];
+        total = 0;
         $('#totalText').textContent = '共 0 条';
         $('#kTotal').textContent = '0';
-        $('#kPages').textContent = '0';
-        $('#kPage').textContent = '0';
-        $('#kPageSize').textContent = pageSize;
+        $('#kOk').textContent = '0';
+        $('#kMissing').textContent = '0';
+        $('#kUsers').textContent = '0';
+        $('#kOkBar').style.width = '0%';
+        $('#kOkRate').textContent = '—';
+        $('#kMissingFoot').textContent = '加载失败';
+        $('#kpiMissing').classList.remove('is-warn');
         $('#pageNums').innerHTML = '';
         $('#pageInfo').innerHTML = '第 <b>1</b> / <b>1</b> 页';
         $('#btnPrev').disabled = true;
@@ -186,6 +157,7 @@ async function loadList() {
 }
 
 function renderRows(rows) {
+    currentRows = rows;
     const tbody = $('#tbody');
     if (!rows.length) {
         renderEmpty(tbody);
@@ -193,7 +165,11 @@ function renderRows(rows) {
     }
     tbody.innerHTML = rows.map(r => {
         return `<tr>
-  <td class="user-cell" data-label="用户">${userCell(r)}</td>
+  <td class="user-cell" data-label="用户">${StudyIdentity.userCell(r, {
+            detailLabel: '凭证详情',
+            nameOpts: {fallback: u => '用户 #' + u.userId}
+        })}</td>
+  <td class="nw status-cell" data-label="凭据"><span class="td-val">${credentialTag(r)}</span></td>
   <td class="nw mono" data-label="用户 ID"><span class="td-val">${esc(dash(r.userId))}</span></td>
   <td class="nw" data-label="手机号"><span class="td-val">${esc(dash(r.mobile))}</span></td>
   <td class="nw time-cell" data-label="更新时间"><span class="td-val">${esc(fmtTime(r.updateTime))}</span></td>
@@ -201,7 +177,6 @@ function renderRows(rows) {
   <td class="nw actions-cell" data-label="操作"><span class="td-val">
     <div class="row-actions">
       <button class="btn sm primary" data-act="detail" data-id="${esc(r.id)}" type="button">详情</button>
-      <button class="btn sm" data-act="use" data-id="${esc(r.id)}" type="button" title="用作 bindMobile 接口返回的 Token，并同步更新当前用户绑定的 Token">设为绑定 Token</button>
     </div>
   </span></td>
 </tr>`;
@@ -213,45 +188,37 @@ function renderRows(rows) {
     tbody.classList.add('is-fresh');
 }
 
-function pageItems(current, pages) {
-    if (pages <= 7) {
-        return Array.from({length: pages}, (_, i) => i + 1);
-    }
-    if (current <= 4) {
-        return [1, 2, 3, 4, 5, '…', pages];
-    }
-    if (current >= pages - 3) {
-        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
-    }
-    return [1, '…', current - 1, current, current + 1, '…', pages];
+function renderPager() {
+    const pageState = StudyPager.render({total, pageSize, pageIndex});
+    pageIndex = pageState.pageIndex;
+    const ok = currentRows.filter(r => !!r.token).length;
+    const users = new Set(currentRows
+        .map(r => (r.userId === null || r.userId === undefined) ? '' : String(r.userId))
+        .filter(Boolean)).size;
+    $('#kTotal').textContent = total;
+    $('#kOk').textContent = ok;
+    $('#kUsers').textContent = users;
+    $('#totalText').textContent = `共 ${total} 条`;
+    renderCoverage(ok);
 }
 
-function renderPager() {
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    $('#kTotal').textContent = total;
-    $('#kPages').textContent = pages;
-    $('#kPage').textContent = pageIndex;
-    $('#kPageSize').textContent = pageSize;
-    $('#totalText').textContent = `共 ${total} 条`;
-    $('#pageInfo').innerHTML = `第 <b>${pageIndex}</b> / <b>${pages}</b> 页`;
-    $('#btnPrev').disabled = pageIndex <= 1;
-    $('#btnNext').disabled = pageIndex >= pages;
-    $('#pageNums').innerHTML = pageItems(pageIndex, pages).map(p => {
-        if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
-        const current = p === pageIndex;
-        return `<button type="button" class="page-btn page-num${current ? ' is-current' : ''}"`
-            + ` data-page="${p}" aria-label="第 ${p} 页"${current ? ' aria-current="page"' : ''}>${p}</button>`;
-    }).join('');
-    const jump = $('#pageJump');
-    jump.value = '';
-    jump.max = String(pages);
+/* 本页凭据覆盖率：主指标给数字，再配一条进度与一句下一步 */
+function renderCoverage(ok) {
+    const count = currentRows.length;
+    const missing = Math.max(0, count - ok);
+    const rate = count ? Math.round(ok / count * 100) : 0;
+    $('#kOkBar').style.width = rate + '%';
+    $('#kOkRate').textContent = count ? rate + '%' : '—';
+    $('#kMissing').textContent = missing;
+    $('#kMissingFoot').textContent = missing
+        ? '建议同步或批量生成'
+        : (count ? '本页凭证齐全' : '暂无记录');
+    $('#kpiMissing').classList.toggle('is-warn', missing > 0);
 }
 
 function goToPage(p) {
-    if (!Number.isInteger(p)) return;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    const target = Math.min(Math.max(1, p), pages);
-    if (target === pageIndex) return;
+    const target = StudyPager.clamp(p, total, pageSize);
+    if (target === null || target === pageIndex) return;
     pageIndex = target;
     loadList();
     window.scrollTo({top: 0, behavior: 'smooth'});
@@ -279,6 +246,7 @@ function reloadFirstPage() {
 /* ===== 详情抽屉 ===== */
 let currentId = null;
 let currentToken = '';
+let currentBase = null;
 let tokenVisible = false;
 const useTokenBtn = $('#btnUseToken');
 
@@ -290,25 +258,36 @@ async function openDetail(id) {
     await loadDetail();
 }
 
-/* 先取基础信息拿到小程序 Token，再用 Token 并发拉套餐与签到；任一区块失败不影响其他区块 */
+/* 先取基础信息拿到小程序 Token，再用 Token 并发拉套餐、订单、预约与签到；任一区块失败不影响其他区块 */
 async function loadDetail() {
     if (currentId === null) return;
     const id = currentId;
     resetBase();
     $('#dPkgCount').textContent = '—';
+    $('#dOrderCount').textContent = '—';
+    $('#dReserveCount').textContent = '—';
     $('#dSignCount').textContent = '—';
     setPkgSkeleton();
+    setOrderSkeleton();
+    setReserveSkeleton();
     setSignSkeleton();
     useTokenBtn.disabled = true;
     await loadBase(id);
     if (id !== currentId) return;
     if (!currentToken) {
         setPkgPlaceholder('无法加载：缺少小程序 Token', true);
+        setOrderPlaceholder('无法加载：缺少小程序 Token', true);
+        setReservePlaceholder('无法加载：缺少小程序 Token', true);
         setSignPlaceholder('无法加载：缺少小程序 Token', true);
         return;
     }
     const token = currentToken;
-    await Promise.allSettled([loadPackages(id, token), loadSigns(id, token)]);
+    await Promise.allSettled([
+        loadPackages(id, token),
+        loadOrders(id, token),
+        loadReserves(id, token),
+        loadSigns(id, token)
+    ]);
 }
 
 async function loadBase(id) {
@@ -321,6 +300,8 @@ async function loadBase(id) {
     } catch (e) {
         if (id !== currentId) return;
         $('#dToken').textContent = '加载失败';
+        $('#dTokenState').className = 'tag warn';
+        $('#dTokenState').textContent = '加载失败';
         toast('基础信息加载失败：' + e.message, false);
     }
 }
@@ -353,9 +334,39 @@ async function loadSigns(id, token) {
     }
 }
 
+async function loadOrders(id, token) {
+    try {
+        const list = await api('token/record/orders', {query: {token}});
+        if (id !== currentId) return;
+        const rows = Array.isArray(list) ? list : [];
+        $('#dOrderCount').textContent = String(rows.length);
+        renderOrders(rows);
+    } catch (e) {
+        if (id !== currentId) return;
+        $('#dOrderCount').textContent = '—';
+        setOrderPlaceholder('加载失败：' + e.message, true);
+    }
+}
+
+async function loadReserves(id, token) {
+    try {
+        const list = await api('token/record/reserves', {query: {token}});
+        if (id !== currentId) return;
+        const rows = Array.isArray(list) ? list : [];
+        $('#dReserveCount').textContent = String(rows.length);
+        renderReserves(rows);
+    } catch (e) {
+        if (id !== currentId) return;
+        $('#dReserveCount').textContent = '—';
+        setReservePlaceholder('加载失败：' + e.message, true);
+    }
+}
+
 function resetBase() {
     currentToken = '';
+    currentBase = null;
     tokenVisible = false;
+    $('#dHeadName').textContent = '—';
     $('#dUserId').textContent = '—';
     $('#dUserName').textContent = '—';
     $('#dNickname').textContent = '—';
@@ -364,11 +375,19 @@ function resetBase() {
     $('#dUpdateTime').textContent = '—';
     renderToken();
     $('#dToken').textContent = '加载中…';
+    $('#dTokenState').className = 'tag pause';
+    $('#dTokenState').textContent = '加载中';
 }
 
 function renderBase(data) {
     currentToken = data.token || '';
+    currentBase = data;
     tokenVisible = false;
+    const name = StudyIdentity.displayName(data, {fallback: u => '用户 #' + u.userId});
+    const handle = data.userName && data.nickname && data.userName !== data.nickname
+        ? ' · @' + data.userName
+        : '';
+    $('#dHeadName').textContent = name + handle;
     $('#dUserId').textContent = dash(data.userId);
     $('#dUserName').textContent = dash(data.userName);
     $('#dNickname').textContent = dash(data.nickname);
@@ -379,6 +398,7 @@ function renderBase(data) {
 }
 
 function fmtYuan(v) {
+    if (v === null || v === undefined || v === '') return '—';
     const n = Number(v);
     if (!Number.isFinite(n)) return '—';
     return (Math.round(n * 100) / 100) + ' 元';
@@ -409,6 +429,22 @@ function setSignSkeleton() {
     box.innerHTML = Array.from({length: 2}, skeletonCard).join('');
 }
 
+function setOrderSkeleton() {
+    orderRows = [];
+    $('#btnToggleOrders').hidden = true;
+    const box = $('#dOrderList');
+    box.classList.remove('is-fresh');
+    box.innerHTML = Array.from({length: 2}, skeletonCard).join('');
+}
+
+function setReserveSkeleton() {
+    reserveRows = [];
+    $('#btnToggleReserves').hidden = true;
+    const box = $('#dReserveList');
+    box.classList.remove('is-fresh');
+    box.innerHTML = Array.from({length: 2}, skeletonCard).join('');
+}
+
 function setPkgPlaceholder(text, isError) {
     const box = $('#dPkgList');
     box.classList.remove('is-fresh');
@@ -417,6 +453,18 @@ function setPkgPlaceholder(text, isError) {
 
 function setSignPlaceholder(text, isError) {
     const box = $('#dSignList');
+    box.classList.remove('is-fresh');
+    box.innerHTML = `<div class="pkg-empty${isError ? ' err-line' : ''}">${esc(text)}</div>`;
+}
+
+function setOrderPlaceholder(text, isError) {
+    const box = $('#dOrderList');
+    box.classList.remove('is-fresh');
+    box.innerHTML = `<div class="pkg-empty${isError ? ' err-line' : ''}">${esc(text)}</div>`;
+}
+
+function setReservePlaceholder(text, isError) {
+    const box = $('#dReserveList');
     box.classList.remove('is-fresh');
     box.innerHTML = `<div class="pkg-empty${isError ? ' err-line' : ''}">${esc(text)}</div>`;
 }
@@ -459,6 +507,92 @@ function renderSigns(list) {
 </div>`;
     }).join('');
     markFresh($('#dSignList'));
+}
+
+/* 订单与预约默认只展示最近几条，长列表按需展开，避免抽屉被几百条记录拉长 */
+const DETAIL_LIST_MAX = 6;
+let orderRows = [];
+let reserveRows = [];
+let ordersExpanded = false;
+let reservesExpanded = false;
+
+function orderCard(o) {
+    return `<article class="pkg-card">
+  <div class="pkg-head">
+    <div class="pkg-name">${esc(dash(o.packageName))}</div>
+    ${StudyOrder.statusTag(o.payStateStr)}
+  </div>
+  <div class="order-meta">
+    <div><span class="k">实付金额</span><span class="v order-money">${esc(fmtYuan(o.payRealMoney))}</span></div>
+    <div><span class="k">应付金额</span><span class="v">${esc(fmtYuan(o.payPrice))}</span></div>
+    <div><span class="k">优惠金额</span><span class="v">${esc(fmtYuan(o.discountPrice))}</span></div>
+    <div><span class="k">套餐规格</span><span class="v">${esc(dash(o.buyTimeStr))}</span></div>
+    <div><span class="k">支付方式</span><span class="v">${esc(dash(o.payTypeStr))}</span></div>
+    <div><span class="k">下单时间</span><span class="v">${esc(dash(o.createTimeStr))}</span></div>
+    <div><span class="k">支付时间</span><span class="v">${esc(dash(o.payTimeStr))}</span></div>
+  </div>
+  <div class="pkg-order">
+    <span class="k">订单号</span>
+    <span class="v mono">${esc(dash(o.orderNumber))}</span>
+  </div>
+</article>`;
+}
+
+function reserveCard(r) {
+    const date = [r.reserveDateStr, r.reserveWeekStr].filter(Boolean).join(' ');
+    const seatText = [r.areaName, r.seatNumber].filter(Boolean).join(' / ');
+    return `<article class="pkg-card">
+  <div class="pkg-head">
+    <div class="pkg-name">${esc(dash(date))}</div>
+    ${StudyOrder.statusTag(r.reserveStatusDesc)}
+  </div>
+  <div class="pkg-meta">
+    <div><span class="k">时段</span><span class="v">${esc(dash(r.reserveTimeStr))}</span></div>
+    <div><span class="k">门店</span><span class="v">${esc(dash(r.venueName))}</span></div>
+    <div><span class="k">区域 / 座位</span><span class="v">${esc(dash(seatText))}</span></div>
+    <div><span class="k">预约 ID</span><span class="v mono">${esc(dash(r.id))}</span></div>
+  </div>
+</article>`;
+}
+
+function renderOrders(list) {
+    orderRows = list;
+    ordersExpanded = false;
+    renderOrderList();
+}
+
+function renderOrderList() {
+    if (!orderRows.length) {
+        setOrderPlaceholder('暂无订单');
+        $('#btnToggleOrders').hidden = true;
+        return;
+    }
+    const shown = ordersExpanded ? orderRows : orderRows.slice(0, DETAIL_LIST_MAX);
+    $('#dOrderList').innerHTML = shown.map(orderCard).join('');
+    markFresh($('#dOrderList'));
+    const toggle = $('#btnToggleOrders');
+    toggle.hidden = orderRows.length <= DETAIL_LIST_MAX;
+    toggle.textContent = ordersExpanded ? '收起' : `展开全部（${orderRows.length}）`;
+}
+
+function renderReserves(list) {
+    reserveRows = list;
+    reservesExpanded = false;
+    renderReserveList();
+}
+
+function renderReserveList() {
+    if (!reserveRows.length) {
+        setReservePlaceholder('暂无预约');
+        $('#btnToggleReserves').hidden = true;
+        return;
+    }
+    const shown = reservesExpanded ? reserveRows : reserveRows.slice(0, DETAIL_LIST_MAX);
+    $('#dReserveList').innerHTML = shown.map(reserveCard).join('');
+    markFresh($('#dReserveList'));
+    const toggle = $('#btnToggleReserves');
+    toggle.hidden = reserveRows.length <= DETAIL_LIST_MAX;
+    toggle.textContent = reservesExpanded ? '收起' : `展开全部（${reserveRows.length}）`;
 }
 
 /* 卡片内容：detail 为空时展示基础信息与加载态/失败原因 */
@@ -526,17 +660,25 @@ function renderPackages(list) {
 function renderToken() {
     const box = $('#dToken');
     const btn = $('#btnToggleToken');
+    const copyBtn = $('#btnCopyToken');
+    const state = $('#dTokenState');
     if (!currentToken) {
         box.textContent = '—';
         box.classList.remove('revealed');
         btn.disabled = true;
         btn.textContent = '显示';
+        copyBtn.disabled = true;
+        state.className = 'tag warn';
+        state.textContent = '缺失';
         return;
     }
     btn.disabled = false;
+    copyBtn.disabled = false;
     btn.textContent = tokenVisible ? '隐藏' : '显示';
     box.textContent = tokenVisible ? currentToken : '••••••••••••••••••••••••';
     box.classList.toggle('revealed', tokenVisible);
+    state.className = 'tag ok';
+    state.textContent = '已生成';
 }
 
 function closeDetail() {
@@ -565,17 +707,108 @@ async function copyToken() {
     }
 }
 
-/* ===== 设为 bindMobile 接口返回的 Token，并同步当前用户绑定的 Token ===== */
-async function applyBindMobileToken(id) {
-    if (!(await studyConfirm('设置后小程序调用 bindMobile 接口将返回这条 Token，同时更新当前用户绑定的 Token，确认继续？', {
-        title: '设为绑定 Token',
-        okText: '确认设置'
-    }))) return;
+/* ===== 设为 bindMobile 接口返回的 Token，同时保存所选小程序 appid 与 Token ===== */
+let bindOptions = null;
+let bindReturnFocus = null;
+let bindComboWasOpen = false;
+
+async function openBindDialog() {
+    if (currentId === null) return;
+    bindReturnFocus = document.activeElement;
+    renderBindTarget();
+    $('#bindAppid').value = '';
+    $('#btnBindSubmit').disabled = true;
+    $('#bindMask').classList.add('show');
     try {
-        await api('token/record/' + id + '/use-bind-mobile', {method: 'POST'});
-        toast('已设为 bindMobile Token，当前用户绑定 Token 已同步');
+        await loadBindOptions();
+        const input = document.getElementById('bindAppidInput');
+        if (input) input.focus();
+    } catch (e) {
+        setBindPlaceholder('加载失败，请关闭后重试');
+        toast('小程序列表加载失败：' + e.message, false);
+    }
+}
+
+/* 目标身份：与列表同一套头像与展示名规则 */
+function renderBindTarget() {
+    const data = currentBase;
+    if (!data) {
+        $('#bindAvatar').textContent = '—';
+        $('#bindName').textContent = '—';
+        $('#bindHandle').textContent = '';
+        $('#bindMeta').textContent = '—';
+        return;
+    }
+    const raw = data.nickname || data.userName;
+    $('#bindAvatar').textContent = raw ? Array.from(raw)[0].toUpperCase() : '—';
+    $('#bindName').textContent = StudyIdentity.displayName(data, {fallback: u => '用户 #' + u.userId});
+    $('#bindHandle').textContent = data.userName && data.nickname && data.userName !== data.nickname
+        ? '@' + data.userName
+        : '';
+    const meta = [];
+    if (data.userId !== null && data.userId !== undefined) meta.push('用户 #' + data.userId);
+    const mobile = StudyIdentity.maskMobile(data.mobile);
+    if (mobile) meta.push('手机号 ' + mobile);
+    $('#bindMeta').textContent = meta.join(' · ') || '—';
+}
+
+/* 下拉选项取自后端固定枚举；默认回填当前账号已选的小程序，避免每次重选 */
+async function loadBindOptions() {
+    const current = await api('user-setting/me').catch(() => null);
+    if (!bindOptions) {
+        const list = await api('user-setting/appid-options');
+        bindOptions = list || [];
+        const select = $('#bindAppid');
+        /* 占位项不进下拉列表，避免被当成「第一条数据」选中 */
+        select.innerHTML = '<option value="" hidden>请选择小程序</option>'
+            + bindOptions.map(option => '<option value="' + esc(option.value) + '">'
+                + esc(option.label) + '</option>').join('');
+        select.disabled = false;
+    }
+    $('#bindAppid').value = (current && current.appid) || '';
+    syncBindSubmit();
+}
+
+function setBindPlaceholder(text) {
+    const select = $('#bindAppid');
+    select.innerHTML = '<option value="" hidden>' + esc(text) + '</option>';
+    select.disabled = true;
+    syncBindSubmit();
+}
+
+function syncBindSubmit() {
+    $('#btnBindSubmit').disabled = !$('#bindAppid').value;
+}
+
+function closeBindDialog() {
+    $('#bindMask').classList.remove('show');
+    if (bindReturnFocus && typeof bindReturnFocus.focus === 'function') {
+        bindReturnFocus.focus();
+    }
+    bindReturnFocus = null;
+}
+
+async function submitBindToken() {
+    if (currentId === null) return;
+    const appid = $('#bindAppid').value;
+    if (!appid) {
+        toast('请选择所属小程序', false);
+        return;
+    }
+    const btn = $('#btnBindSubmit');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = '保存中…';
+    try {
+        await api('token/record/' + currentId + '/use-bind-mobile', {method: 'POST', body: {appid}});
+        toast('已设为 bindMobile Token，并保存所选小程序');
+        closeBindDialog();
     } catch (e) {
         toast(e.message || '操作失败', false);
+    } finally {
+        btn.textContent = label;
+        if ($('#bindMask').classList.contains('show')) syncBindSubmit();
     }
 }
 
@@ -693,24 +926,45 @@ $('#tbody').addEventListener('click', e => {
         loadList();
         return;
     }
-    const useBtn = e.target.closest('button[data-act="use"]');
-    if (useBtn) {
-        applyBindMobileToken(Number(useBtn.dataset.id));
-        return;
-    }
     const btn = e.target.closest('button[data-act="detail"]');
     if (btn) openDetail(Number(btn.dataset.id));
 });
 
 $('#btnDetailRefresh').addEventListener('click', loadDetail);
-useTokenBtn.addEventListener('click', async () => {
-    if (currentId === null) return;
-    useTokenBtn.disabled = true;
-    try {
-        await applyBindMobileToken(currentId);
-    } finally {
-        useTokenBtn.disabled = false;
+useTokenBtn.addEventListener('click', openBindDialog);
+$('#bindAppid').addEventListener('change', syncBindSubmit);
+$('#btnBindCancel').addEventListener('click', closeBindDialog);
+$('#btnBindSubmit').addEventListener('click', submitBindToken);
+$('#bindMask').addEventListener('click', e => {
+    if (e.target === $('#bindMask')) closeBindDialog();
+});
+/* 弹窗内 Tab 循环，焦点不落到遮罩后的抽屉与列表 */
+$('#bindMask').addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const items = $$('#bindMask input:not([disabled]), #bindMask button:not([disabled])')
+        .filter(el => el.tabIndex >= 0 && el.offsetWidth > 0);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
     }
+});
+/* 下拉菜单打开时按 Esc 只收起菜单，不关闭整个弹窗 */
+$('#bindMask').addEventListener('keydown', e => {
+    bindComboWasOpen = e.key === 'Escape' && !!e.target.closest('.select-combo.is-open');
+}, true);
+$('#btnToggleOrders').addEventListener('click', () => {
+    ordersExpanded = !ordersExpanded;
+    renderOrderList();
+});
+$('#btnToggleReserves').addEventListener('click', () => {
+    reservesExpanded = !reservesExpanded;
+    renderReserveList();
 });
 $('#btnCloseDrawer').addEventListener('click', closeDetail);
 $('#drawerMask').addEventListener('click', closeDetail);
@@ -729,6 +983,14 @@ $('#batchMask').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (bindComboWasOpen) {
+        bindComboWasOpen = false;
+        return;
+    }
+    if ($('#bindMask').classList.contains('show')) {
+        closeBindDialog();
+        return;
+    }
     if ($('#drawer').classList.contains('show')) {
         closeDetail();
         return;
@@ -739,8 +1001,7 @@ document.addEventListener('keydown', e => {
 (function initHero() {
     const d = new Date();
     const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    $('#heroDate').textContent = `凭证管理 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
-    $('#heroWatermark').textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    $('#kPageSize').textContent = pageSize;
+    $('#heroDay').textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+    $('#heroMonth').textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 · ' + wd;
 })();
 loadList();

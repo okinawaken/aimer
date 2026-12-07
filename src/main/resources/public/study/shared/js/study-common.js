@@ -81,6 +81,23 @@ function toast(msg, ok = true) {
     setTimeout(() => el.remove(), 2600);
 }
 
+/* 按钮忙碌态：返回还原函数 */
+function setBusy(btn, text) {
+    if (!btn || btn.dataset.busy === '1') {
+        return () => {
+        };
+    }
+    btn.dataset.busy = '1';
+    btn.dataset.text = btn.textContent;
+    if (text) btn.textContent = text;
+    btn.disabled = true;
+    return () => {
+        btn.dataset.busy = '';
+        btn.textContent = btn.dataset.text;
+        btn.disabled = false;
+    };
+}
+
 async function api(path, {method = 'GET', query, body} = {}) {
     const url = new URL('erupt-api/study/' + String(path).replace(/^\//, ''), BASE);
     if (query) for (const [k, v] of Object.entries(query)) {

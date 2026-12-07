@@ -2,8 +2,11 @@ package cn.nicomoe.aimer.study.service.token;
 
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBindReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserOrderClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageItemClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
 import xyz.erupt.core.view.Page;
@@ -36,6 +39,16 @@ public interface StudyRoomTokenRecordService {
     List<StudyRoomUserSignClientRespDTO> listSigns(String token);
 
     /**
+     * 按小程序 Token 查询该用户的订单列表。
+     */
+    List<StudyRoomUserOrderClientRespDTO> listOrders(String token);
+
+    /**
+     * 按小程序 Token 查询该用户的预约列表。
+     */
+    List<StudyRoomUserReserveClientRespDTO> listReserves(String token);
+
+    /**
      * 批量生成 Token 记录（一次性任务）：校验用户 ID 区间后异步执行。
      */
     void batchGenerate(StudyRoomTokenRecordBatchReqDTO req);
@@ -46,7 +59,7 @@ public interface StudyRoomTokenRecordService {
     void syncNewUsers();
 
     /**
-     * 选用指定 Token 作为 bindMobile 接口的返回数据：先同步更新该用户设置中绑定的 Token，再写入 Redis 供 {@code bindMobile} 读取。
+     * 选用指定 Token 作为 bindMobile 接口的返回数据：把 appid 与该 Token 一起保存到用户设置，再写入 Redis 供 {@code bindMobile} 读取。
      */
-    void applyBindMobileToken(Long id, Long userId);
+    void applyBindMobileToken(Long userId, Long id, StudyRoomTokenRecordBindReqDTO req);
 }

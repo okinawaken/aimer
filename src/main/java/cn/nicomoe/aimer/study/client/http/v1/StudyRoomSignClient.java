@@ -5,10 +5,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomClientResult;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomEspLightTurnClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientReqDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSettlePackageClientReqDTO;
@@ -72,12 +69,6 @@ public interface StudyRoomSignClient extends StudyRoomBaseClient {
     StudyRoomClientResult<StudyRoomSignOutClientRespDTO> studySignOut(@JSONBody StudyRoomSignOutClientReqDTO form);
 
     /**
-     * 学习排行榜
-     */
-    @Post(url = "/mp/study/rank/index")
-    StudyRoomClientResult<StudyRoomRankClientRespDTO> studyRank(@JSONBody StudyRoomRankClientReqDTO form);
-
-    /**
      * 签到选座确认（真正入座）。与 {@link #studySeatList} 配对使用：先取座位图选座，再调本接口落座。
      */
     @Post(url = "/mp/study/seat/confirm")
@@ -100,11 +91,5 @@ public interface StudyRoomSignClient extends StudyRoomBaseClient {
      */
     @Post(url = "/mp/study/userPackage/confirm")
     StudyRoomClientResult<StudyRoomUserPackageConfirmClientRespDTO> studyUserPackageConfirm(@JSONBody StudyRoomUserPackageConfirmClientReqDTO form);
-
-    /**
-     * 座位灯控（开灯 / 关灯）
-     */
-    @Post(url = "/mp/espLight/turn")
-    StudyRoomClientResult<Void> espLightTurn(@JSONBody StudyRoomEspLightTurnClientReqDTO form);
 
 }

@@ -6,17 +6,6 @@ function fmtTime(v) {
     return String(v).replace('T', ' ').replace(/\.\d+$/, '');
 }
 
-/* 用户展示名：昵称优先，其次用户名，最后回退到系统用户 ID */
-function displayName(row) {
-    return row.nickname || row.userName || ('用户 #' + row.userId);
-}
-
-/* 头像只取展示名的第一个字，纯装饰，读屏跳过 */
-function avatarText(row) {
-    const name = String(displayName(row)).trim();
-    return name ? Array.from(name)[0].toUpperCase() : '—';
-}
-
 const PACKAGE_TYPES = {
     5: '小时',
     6: '包天',
@@ -41,33 +30,17 @@ function packageTypeText(v) {
 
 /* 同一展示名称可能对应多个历史编码（如 1 / 5 都叫「小时」），合并为一个筛选项，值用逗号连接多个编码 */
 function renderTypeOptions() {
-    const groupMap = new Map();
-    TYPE_ITEMS.forEach(t => {
-        const label = t.name || '未知';
-        const type = Number(t.id) || 0;
-        let group = groupMap.get(label);
-        if (!group) {
-            group = {label, codes: [], firstType: type};
-            groupMap.set(label, group);
-        }
-        group.codes.push(String(t.id));
-        group.firstType = Math.min(group.firstType, type);
-    });
-    const groups = Array.from(groupMap.values()).sort((a, b) => a.firstType - b.firstType);
+    const groups = StudyPackage.groupTypeOptions(TYPE_ITEMS);
     const current = $('#fPackageType').value;
     $('#fPackageType').innerHTML = '<option value="">全部类型</option>'
-        + groups.map(g => '<option value="' + esc(g.codes.join(',')) + '">'
-            + esc(g.label) + '</option>').join('');
-    if (current && groups.some(g => g.codes.join(',') === current)) {
+        + groups.map(g => '<option value="' + esc(g.value) + '">' + esc(g.label) + '</option>').join('');
+    if (current && groups.some(g => g.value === current)) {
         $('#fPackageType').value = current;
     }
 }
 
 async function loadTypeOptions() {
-    const opt = await api('package/v2/opt-list');
-    const items = ((opt && opt.packageTypeList) || [])
-        .filter(t => t && t.id !== null && t.id !== undefined)
-        .map(t => ({id: String(t.id), name: t.name || '未知'}));
+    const items = await StudyPackage.fetchTypeOptions();
     TYPE_ITEMS = items;
     TYPE_LABELS = new Map(items.map(t => [t.id, t.name]));
     renderTypeOptions();
@@ -87,24 +60,6 @@ function statusTag(v) {
     if (Number(v) === 0) return '<span class="tag ok">成功</span>';
     if (Number(v) === 1) return '<span class="tag err">失败</span>';
     return `<span class="tag pause">${esc(statusText(v))}</span>`;
-}
-
-function userCell(row) {
-    const name = esc(displayName(row));
-    const handle = row.userName && row.nickname && row.userName !== row.nickname
-        ? `<span class="user-handle">@${esc(row.userName)}</span>`
-        : '';
-    return `<span class="td-val user">
-      <span class="user-avatar" aria-hidden="true">${esc(avatarText(row))}</span>
-      <span class="user-meta">
-        <span class="user-line">
-          <button class="user-link" type="button" data-act="detail" data-id="${esc(row.id)}"
-                  title="${esc(displayName(row))} · 查看下单记录详情"
-                  aria-label="查看 ${esc(displayName(row))} 的下单记录详情">${name}</button>
-        </span>
-        ${handle}
-      </span>
-    </span>`;
 }
 
 function packageCell(row) {
@@ -176,13 +131,10 @@ let pageIndex = 1;
 $('#pageSize').value = String(DEFAULT_PAGE_SIZE);
 let pageSize = DEFAULT_PAGE_SIZE;
 let total = 0;
+/* 当前页记录，用于概览里的成功/失败/用户统计 */
+let currentRows = [];
 
 /* ===== 已选筛选条件 ===== */
-function selectedOptionText(sel) {
-    const opt = sel.options[sel.selectedIndex];
-    return opt ? opt.textContent.trim() : '';
-}
-
 function activeFilterChips() {
     const chips = [];
     const add = (key, label) => chips.push({key, label});
@@ -199,24 +151,17 @@ function activeFilterChips() {
     if (nickname) add('nickname', '昵称 · ' + nickname);
     if (mobile) add('mobile', '手机号 · ' + mobile);
     if (packageId) add('packageId', '套餐 ID · ' + packageId);
-    if (packageType) add('packageType', '套餐类型 · ' + selectedOptionText($('#fPackageType')));
+    if (packageType) add('packageType', '套餐类型 · ' + StudyFilter.selectedOptionText($('#fPackageType')));
     if (packageName) add('packageName', '套餐名称 · ' + packageName);
-    if (status) add('status', '下单状态 · ' + selectedOptionText($('#fStatus')));
+    if (status) add('status', '下单状态 · ' + StudyFilter.selectedOptionText($('#fStatus')));
     return chips;
 }
 
 function renderFilterChips() {
-    const box = $('#activeFilters');
-    if (!box) return;
-    const chips = activeFilterChips();
-    if (!chips.length) {
-        box.innerHTML = '<span class="filter-baseline">展示全部下单记录</span>';
-        return;
-    }
-    box.innerHTML = chips.map(chip => '<button type="button" class="filter-chip" data-chip="' + chip.key
-        + '" title="移除该筛选" aria-label="移除筛选：' + esc(chip.label) + '"><span>' + esc(chip.label) + '</span>'
-        + '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" '
-        + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>').join('');
+    StudyFilter.renderChips({
+        chips: activeFilterChips(),
+        baseline: '展示全部下单记录'
+    });
 }
 
 /* 点掉一个筛选标签：只清除该项，然后从第一页重新查询 */
@@ -232,16 +177,14 @@ function clearFilter(key) {
         status: '#fStatus'
     };
     const sel = inputMap[key];
-    if (sel) $(sel).value = '';
+    if (sel) StudyFilter.clearInputs([sel]);
     pageIndex = 1;
     loadList();
 }
 
 function clearAllFilters() {
-    ['#fUserId', '#fUserName', '#fNickname', '#fMobile', '#fPackageId', '#fPackageType',
-        '#fPackageName', '#fStatus'].forEach(sel => {
-        $(sel).value = '';
-    });
+    StudyFilter.clearInputs(['#fUserId', '#fUserName', '#fNickname', '#fMobile', '#fPackageId',
+        '#fPackageType', '#fPackageName', '#fStatus']);
     pageIndex = 1;
     loadList();
 }
@@ -277,11 +220,12 @@ async function loadList() {
         renderPager();
     } catch (e) {
         renderError(tbody, '加载失败：' + e.message);
+        currentRows = [];
         $('#totalText').textContent = '共 0 条';
         $('#kTotal').textContent = '0';
-        $('#kPages').textContent = '0';
-        $('#kPage').textContent = '0';
-        $('#kPageSize').textContent = pageSize;
+        $('#kOk').textContent = '0';
+        $('#kFail').textContent = '0';
+        $('#kUsers').textContent = '0';
         $('#pageNums').innerHTML = '';
         $('#pageInfo').innerHTML = '第 <b>1</b> / <b>1</b> 页';
         $('#btnPrev').disabled = true;
@@ -290,6 +234,7 @@ async function loadList() {
 }
 
 function renderRows(rows) {
+    currentRows = rows;
     const tbody = $('#tbody');
     if (!rows.length) {
         renderEmpty(tbody);
@@ -299,7 +244,10 @@ function renderRows(rows) {
         return `<tr>
   <td class="nw mono" data-label="ID"><span class="td-val">${esc(dash(r.id))}</span></td>
   <td class="nw mono" data-label="下单系统用户 ID"><span class="td-val">${esc(dash(r.userId))}</span></td>
-  <td class="user-cell" data-label="用户">${userCell(r)}</td>
+  <td class="user-cell" data-label="用户">${StudyIdentity.userCell(r, {
+            detailLabel: '下单记录详情',
+            nameOpts: {fallback: u => '用户 #' + u.userId}
+        })}</td>
   <td class="package-cell" data-label="套餐">${packageCell(r)}</td>
   <td class="nw num-cell" data-label="数量"><span class="td-val">× ${esc(dash(r.purchaseNum))}</span></td>
   <td class="nw" data-label="状态"><span class="td-val">${statusTag(r.status)}</span></td>
@@ -318,45 +266,24 @@ function renderRows(rows) {
     tbody.classList.add('is-fresh');
 }
 
-function pageItems(current, pages) {
-    if (pages <= 7) {
-        return Array.from({length: pages}, (_, i) => i + 1);
-    }
-    if (current <= 4) {
-        return [1, 2, 3, 4, 5, '…', pages];
-    }
-    if (current >= pages - 3) {
-        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
-    }
-    return [1, '…', current - 1, current, current + 1, '…', pages];
-}
-
 function renderPager() {
-    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const pageState = StudyPager.render({total, pageSize, pageIndex});
+    pageIndex = pageState.pageIndex;
+    const ok = currentRows.filter(r => Number(r.status) === 0).length;
+    const fail = currentRows.filter(r => Number(r.status) === 1).length;
+    const users = new Set(currentRows
+        .map(r => (r.userId === null || r.userId === undefined) ? '' : String(r.userId))
+        .filter(Boolean)).size;
     $('#kTotal').textContent = total;
-    $('#kPages').textContent = pages;
-    $('#kPage').textContent = pageIndex;
-    $('#kPageSize').textContent = pageSize;
+    $('#kOk').textContent = ok;
+    $('#kFail').textContent = fail;
+    $('#kUsers').textContent = users;
     $('#totalText').textContent = `共 ${total} 条`;
-    $('#pageInfo').innerHTML = `第 <b>${pageIndex}</b> / <b>${pages}</b> 页`;
-    $('#btnPrev').disabled = pageIndex <= 1;
-    $('#btnNext').disabled = pageIndex >= pages;
-    $('#pageNums').innerHTML = pageItems(pageIndex, pages).map(p => {
-        if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
-        const current = p === pageIndex;
-        return `<button type="button" class="page-btn page-num${current ? ' is-current' : ''}"`
-            + ` data-page="${p}" aria-label="第 ${p} 页"${current ? ' aria-current="page"' : ''}>${p}</button>`;
-    }).join('');
-    const jump = $('#pageJump');
-    jump.value = '';
-    jump.max = String(pages);
 }
 
 function goToPage(p) {
-    if (!Number.isInteger(p)) return;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    const target = Math.min(Math.max(1, p), pages);
-    if (target === pageIndex) return;
+    const target = StudyPager.clamp(p, total, pageSize);
+    if (target === null || target === pageIndex) return;
     pageIndex = target;
     loadList();
     window.scrollTo({top: 0, behavior: 'smooth'});
@@ -546,14 +473,15 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#drawer').classList.contains('show')) closeDetail();
 });
 
-(function initHero() {
-    const d = new Date();
-    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    $('#heroDate').textContent = `下单记录 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
-    $('#heroWatermark').textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    $('#kPageSize').textContent = pageSize;
-})();
-/* 先取套餐类型筛选项，保证列表里的类型名称与套餐中心一致 */
-loadTypeOptions()
-    .catch(e => toast('套餐类型加载失败：' + e.message, false))
-    .finally(loadList);
+StudyTokenGuard.ensure(() => {
+    (function initHero() {
+        const d = new Date();
+        const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+        $('#heroDate').textContent = `下单记录 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
+        $('#heroWatermark').textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    })();
+    /* 先取套餐类型筛选项，保证列表里的类型名称与套餐中心一致 */
+    loadTypeOptions()
+        .catch(e => toast('套餐类型加载失败：' + e.message, false))
+        .finally(loadList);
+});

@@ -41,12 +41,12 @@ public interface StudyRoomPackageCatalogService {
     StudyRoomPackageCatalogStatsDTO stats();
 
     /**
-     * 按套餐 ID 区间批量生成套餐记录（一次性任务）：校验区间后异步执行。
+     * 按套餐 ID 区间批量生成套餐记录（一次性任务）：校验区间后异步执行，上游调用使用 {@code userId} 绑定的凭据。
      */
-    void batchGenerate(StudyRoomPackageCatalogBatchReqDTO req);
+    void batchGenerate(Long userId, StudyRoomPackageCatalogBatchReqDTO req);
 
     /**
-     * 同步每日新增套餐：从库中最大套餐 ID 开始向上逐个探测，遇到第一个不存在的套餐即停止。
+     * 同步每日新增套餐：从库中最大套餐 ID 开始向上逐个探测，遇到第一个不存在的套餐即停止，上游调用使用 {@code userId} 绑定的凭据。
      */
-    void syncNewPackages();
+    void syncNewPackages(Long userId);
 }

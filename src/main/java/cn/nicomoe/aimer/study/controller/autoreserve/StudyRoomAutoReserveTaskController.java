@@ -43,8 +43,9 @@ public class StudyRoomAutoReserveTaskController {
     @GetMapping
     public R<PageResultVO<StudyRoomAutoReserveTaskInfoVO>> page(Page page, StudyRoomAutoReserveTaskQuery query) {
         Long currentUid = eruptUserService.getCurrentUid();
-        PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> taskPage = taskService.page(page, currentUid, query);
-        return R.ok(taskPage.toVO(StudyRoomAutoReserveTaskInfoVO.class));
+        PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> taskPage = taskService.page(currentUid, page, query);
+        PageResultVO<StudyRoomAutoReserveTaskInfoVO> taskVO = taskPage.toVO(StudyRoomAutoReserveTaskInfoVO.class);
+        return R.ok(taskVO);
     }
 
     /**
@@ -66,7 +67,8 @@ public class StudyRoomAutoReserveTaskController {
     @PostMapping
     public R<Long> create(@Valid @RequestBody StudyRoomAutoReserveTaskReqDTO req) {
         Long currentUid = eruptUserService.getCurrentUid();
-        return R.ok(taskService.create(currentUid, req));
+        Long taskId = taskService.create(currentUid, req);
+        return R.ok(taskId);
     }
 
     /**

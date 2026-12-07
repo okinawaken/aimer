@@ -6,7 +6,51 @@
 }
 
 .data-table .col-actions {
-    width: 270px;
+    width: 252px;
+}
+
+/* 桌面端：门店、时段、日期不折行，列宽按内容给足，避免中文被拆成两行 */
+@media (min-width: 721px) {
+    .data-table td[data-label="门店"],
+    .data-table td[data-label="区域 / 座位"],
+    .data-table td[data-label="时段"],
+    .data-table td[data-label="星期"],
+    .data-table td[data-label="最近可约日"],
+    .data-table td[data-label="创建时间"] {
+        white-space: nowrap;
+    }
+
+    .data-table th:nth-child(2), .data-table td:nth-child(2) {
+        min-width: 112px;
+    }
+
+    .data-table th:nth-child(3), .data-table td:nth-child(3) {
+        min-width: 132px;
+    }
+
+    .data-table th:nth-child(4), .data-table td:nth-child(4) {
+        min-width: 132px;
+    }
+
+    .data-table th:nth-child(5), .data-table td:nth-child(5) {
+        min-width: 124px;
+    }
+
+    .data-table th:nth-child(6), .data-table td:nth-child(6) {
+        min-width: 84px;
+    }
+
+    .data-table th:nth-child(7), .data-table td:nth-child(7) {
+        min-width: 116px;
+    }
+
+    .data-table th:nth-child(8), .data-table td:nth-child(8) {
+        min-width: 152px;
+    }
+}
+
+.data-table .row-actions {
+    white-space: nowrap;
 }
 
 /* 工具条筛选控件与其它页面同高 */

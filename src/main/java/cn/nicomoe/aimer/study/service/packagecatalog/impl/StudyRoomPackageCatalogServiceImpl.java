@@ -26,6 +26,7 @@ import cn.nicomoe.aimer.study.model.query.StudyRoomPackageCatalogQuery;
 import cn.nicomoe.aimer.study.repository.StudyRoomPackageCatalogRepository;
 import cn.nicomoe.aimer.study.repository.StudyRoomPackageCatalogVenueAreaRepository;
 import cn.nicomoe.aimer.study.service.client.StudyRoomPackageService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomPackageV2Service;
 import cn.nicomoe.aimer.study.service.packagecatalog.StudyRoomPackageCatalogRecommendService;
 import cn.nicomoe.aimer.study.service.packagecatalog.StudyRoomPackageCatalogService;
 import cn.nicomoe.aimer.util.CheckUtils;
@@ -43,7 +44,7 @@ import xyz.erupt.jpa.dao.EruptDao;
 import xyz.erupt.jpa.dao.EruptLambdaQuery;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,6 +62,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     private final StudyRoomPackageCatalogRepository catalogRepository;
     private final StudyRoomPackageCatalogVenueAreaRepository packageCatalogVenueAreaRepository;
     private final StudyRoomPackageService packageService;
+    private final StudyRoomPackageV2Service packageV2Service;
     private final StudyRoomPackageCatalogRecommendService packageCatalogRecommendService;
 
     @Override
@@ -91,10 +93,11 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 .toList();
         List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = packageCatalogVenueAreaRepository.findAllByPackageIdIn(packageIdList);
         Map<Long, Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>>> venueAreaRelationMap = venueAreaRelationList.stream()
-                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getPackageId, Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, Collectors.toList())));
+                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getPackageId, LinkedHashMap::new,
+                        Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, LinkedHashMap::new, Collectors.toList())));
         List<StudyRoomPackageCatalogInfoDTO> rows = resultPage.getList().stream()
                 .map(catalogDO -> {
-                    Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaMap = venueAreaRelationMap.getOrDefault(catalogDO.getPackageId(), new HashMap<>());
+                    Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaMap = venueAreaRelationMap.getOrDefault(catalogDO.getPackageId(), new LinkedHashMap<>());
                     return this.toInfoDTO(catalogDO, venueAreaMap);
                 })
                 .toList();
@@ -107,7 +110,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         CheckUtils.throwIfNull(catalogDO, "套餐记录不存在");
         List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = packageCatalogVenueAreaRepository.findAllByPackageId(packageId);
         Map<Long, List<StudyRoomPackageCatalogVenueAreaDO>> venueAreaaRelationMap = venueAreaRelationList.stream()
-                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, Collectors.toList()));
+                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaDO::getVenueId, LinkedHashMap::new, Collectors.toList()));
         return this.toInfoDTO(catalogDO, venueAreaaRelationMap);
     }
 
@@ -127,7 +130,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                         StudyRoomPackageCatalogVenueAreaDO::getVenueId, StudyRoomPackageCatalogVenueAreaDO::getVenueName,
                         StudyRoomPackageCatalogVenueAreaDO::getAreaId, StudyRoomPackageCatalogVenueAreaDO::getAreaName);
         Map<Long, List<StudyRoomPackageCatalogVenueAreaOptionDTO>> venueAreaOptionMap = venueAreaOptionList.stream()
-                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaOptionDTO::getVenueId, Collectors.toList()));
+                .collect(Collectors.groupingBy(StudyRoomPackageCatalogVenueAreaOptionDTO::getVenueId, LinkedHashMap::new, Collectors.toList()));
         return venueAreaOptionMap.values().stream()
                 .map(venueAreaOptions -> {
                     List<StudyRoomPackageCatalogVenueAreaDTO> venueAreaDTOList = venueAreaOptions.stream()
@@ -182,7 +185,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     }
 
     @Override
-    public void batchGenerate(StudyRoomPackageCatalogBatchReqDTO req) {
+    public void batchGenerate(Long userId, StudyRoomPackageCatalogBatchReqDTO req) {
         taskExecutor.execute(() -> {
             String lockKey = StudyRoomCacheConstants.Lock.PACKAGE_CATALOG_BATCH_GENERATE;
             if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
@@ -190,12 +193,12 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 return;
             }
             try {
-                Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet();
+                Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet(userId);
                 for (long packageId = req.getStartPackageId(); packageId <= req.getEndPackageId(); packageId++) {
-                    this.doExecute(packageId, onSalePackageIdSet);
+                    this.doExecute(userId, packageId, onSalePackageIdSet);
                 }
             } catch (Exception e) {
-                log.error("套餐批量生成任务执行失败，req={}", GsonUtils.toJson(req), e);
+                log.error("套餐批量生成任务执行失败，userId={}，req={}", userId, GsonUtils.toJson(req), e);
             } finally {
                 RedisLockUtils.Locks.unlock(lockKey);
             }
@@ -203,7 +206,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     }
 
     @Override
-    public void syncNewPackages() {
+    public void syncNewPackages(Long userId) {
         taskExecutor.execute(() -> {
             String lockKey = StudyRoomCacheConstants.Lock.PACKAGE_CATALOG_BATCH_GENERATE;
             if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
@@ -211,11 +214,11 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                 return;
             }
             try {
-                Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet();
+                Set<Long> onSalePackageIdSet = this.listOnSalePackageIdSet(userId);
                 Long maxPackageId = Convert.toLong(eruptDao.lambdaQuery(StudyRoomPackageCatalogDO.class).max(StudyRoomPackageCatalogDO::getPackageId));
                 long currentPackageId = Objects.isNull(maxPackageId) ? 1L : maxPackageId + 1;
                 while (true) {
-                    this.doExecute(currentPackageId, onSalePackageIdSet);
+                    this.doExecute(userId, currentPackageId, onSalePackageIdSet);
                     StudyRoomPackageCatalogDO existPackageCatalogDO = catalogRepository.findByPackageId(currentPackageId);
                     if (Objects.isNull(existPackageCatalogDO)) {
                         break;
@@ -223,17 +226,17 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
                     currentPackageId++;
                 }
             } catch (Exception e) {
-                log.error("套餐每日同步任务执行失败", e);
+                log.error("套餐每日同步任务执行失败，userId={}", userId, e);
             } finally {
                 RedisLockUtils.Locks.unlock(lockKey);
             }
         });
     }
 
-    private void doExecute(Long packageId, Set<Long> onSalePackageIdSet) {
+    private void doExecute(Long userId, Long packageId, Set<Long> onSalePackageIdSet) {
         try {
-            StudyRoomBuyV2PackageDetailClientRespDTO detailDTO = packageService.buyV2PackageDetail(packageId);
-            Integer shelfStatus = this.detectShelfStatus(packageId, detailDTO.getPackageType());
+            StudyRoomBuyV2PackageDetailClientRespDTO detailDTO = packageV2Service.buyV2PackageDetail(userId, packageId);
+            Integer shelfStatus = this.detectShelfStatus(userId, packageId, detailDTO.getPackageType());
             StudyRoomPackageCatalogDO existCatalogDO = catalogRepository.findByPackageId(packageId);
 
             StudyRoomPackageCatalogDO catalogDO = Objects.nonNull(existCatalogDO) ? existCatalogDO : new StudyRoomPackageCatalogDO();
@@ -246,6 +249,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             catalogDO.setPrice(detailDTO.getPackageAccountPriceYuan());
             catalogDO.setOriginalPrice(detailDTO.getOriginalPriceYuan());
             catalogDO.setConsumeUseNumDesc(detailDTO.getConsumeUseNumDesc());
+            catalogDO.setMaxPerBuyNum(detailDTO.getMaxPerBuyNum());
 
             List<StudyRoomPackageCatalogVenueAreaDO> venueAreaRelationList = CollUtil.emptyIfNull(detailDTO.getVenueList()).stream()
                     .flatMap(venue -> CollUtil.emptyIfNull(venue.getVenueAreaList()).stream()
@@ -267,18 +271,18 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             });
             log.info("套餐记录生成成功，packageId={}", packageId);
         } catch (Exception e) {
-            log.debug("套餐记录生成失败，packageId={}，原因={}", packageId, e.getMessage());
+            log.error("套餐记录生成失败，packageId={}", packageId, e);
         }
     }
 
-    private Set<Long> listOnSalePackageIdSet() {
-        StudyRoomBuyV2PackageListClientRespDTO packageListRespDTO = packageService.buyV2PackageList(new StudyRoomBuyV2PackageListClientReqDTO());
+    private Set<Long> listOnSalePackageIdSet(Long userId) {
+        StudyRoomBuyV2PackageListClientRespDTO packageListRespDTO = packageV2Service.buyV2PackageList(userId, new StudyRoomBuyV2PackageListClientReqDTO());
         return CollUtil.emptyIfNull(packageListRespDTO.getPackageList()).stream()
                 .map(StudyRoomPackageItemClientRespDTO::getId)
                 .collect(Collectors.toSet());
     }
 
-    private Integer detectShelfStatus(Long packageId, Integer packageType) {
+    private Integer detectShelfStatus(Long userId, Long packageId, Integer packageType) {
         StudyRoomBuyV2PackageConfirmClientReqDTO confirmReqDTO = new StudyRoomBuyV2PackageConfirmClientReqDTO();
         confirmReqDTO.setPackageId(packageId);
         confirmReqDTO.setVenueId(-1L);
@@ -286,7 +290,7 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
         confirmReqDTO.setPackageType(packageType);
 
         try {
-            packageService.buyV2PackageConfirm(confirmReqDTO);
+            packageV2Service.buyV2PackageConfirm(userId, confirmReqDTO);
             return StudyRoomPackageShelfStatusEnum.ON_SHELF.getValue();
         } catch (Exception e) {
             if (StrUtil.contains(e.getMessage(), "请选可打卡门店")) {

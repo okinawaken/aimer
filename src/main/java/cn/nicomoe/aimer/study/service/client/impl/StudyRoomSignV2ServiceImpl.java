@@ -21,17 +21,17 @@ public class StudyRoomSignV2ServiceImpl implements StudyRoomSignV2Service {
     private final StudyRoomSignV2Client signV2Client;
 
     @Override
-    public StudyRoomIndexClientRespDTO studyIndex(StudyRoomIndexClientReqDTO form, Long userId) {
+    public StudyRoomIndexClientRespDTO studyIndex(Long userId, StudyRoomIndexClientReqDTO form) {
         return signV2Client.studyIndex(form.getCurrentLng(), form.getCurrentLat(), form.getVenueId(), form.getBssid(), form.getSsid(), userId).getData();
     }
 
     @Override
-    public StudyRoomSignSeatListClientRespDTO studySeatList(StudyRoomSignSeatQueryClientReqDTO form, Long userId) {
+    public StudyRoomSignSeatListClientRespDTO studySeatList(Long userId, StudyRoomSignSeatQueryClientReqDTO form) {
         return signV2Client.studySeatList(form, userId).getData();
     }
 
     @Override
-    public StudyRoomSignOutClientRespDTO studySignOut(StudyRoomSignOutClientReqDTO form, Long userId) {
+    public StudyRoomSignOutClientRespDTO studySignOut(Long userId, StudyRoomSignOutClientReqDTO form) {
         return signV2Client.studySignOut(form, userId).getData();
     }
 }

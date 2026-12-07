@@ -32,7 +32,7 @@ public class StudyRoomAutoReserveTaskRecordServiceImpl implements StudyRoomAutoR
     private final StudyRoomAutoReserveTaskRecordRepository recordRepository;
 
     @Override
-    public PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskRecordQuery query) {
+    public PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> page(Long userId, Page page, StudyRoomAutoReserveTaskRecordQuery query) {
         SimplePage<StudyRoomAutoReserveTaskRecordDO> recordPage = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskRecordDO.class)
                 .eq(StudyRoomAutoReserveTaskRecordDO::getUserId, userId)
                 .eq(Objects.nonNull(query.getTaskId()), StudyRoomAutoReserveTaskRecordDO::getTaskId, query.getTaskId())

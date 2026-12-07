@@ -29,7 +29,7 @@ public class StudyRoomAutoReserveVenueFilter implements StudyRoomAutoReserveFilt
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoReserveContext context) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
-        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2Service.reserveVenueDetail(taskInfoDTO.getVenueId(), taskInfoDTO.getUserId());
+        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2Service.reserveVenueDetail(taskInfoDTO.getUserId(), taskInfoDTO.getVenueId());
         CheckUtils.throwIfNull(venueClientRespDTO, "门店数据返回为空");
         context.setVenueClientRespDTO(venueClientRespDTO);
         if (!StudyRoomReserveStatusEnum.isCanReserve(venueClientRespDTO.getVenueReserveState())) {

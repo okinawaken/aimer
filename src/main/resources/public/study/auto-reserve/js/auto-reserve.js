@@ -2,8 +2,27 @@
 
 const WEEK_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
+/* 星期文案：连续区间压成「周一至周五」，全选显示「每天」，列表更短更好读 */
 function weekText(arr) {
-    return (arr || []).map(d => WEEK_NAMES[d - 1] || d).join('、') || '—';
+    const set = new Set((arr || []).map(Number).filter(d => d >= 1 && d <= 7));
+    if (!set.size) return '—';
+    if (set.size === 7) return '每天';
+    const runs = [];
+    let start = null;
+    for (let d = 1; d <= 7; d++) {
+        if (set.has(d)) {
+            if (start === null) start = d;
+        } else if (start !== null) {
+            runs.push([start, d - 1]);
+            start = null;
+        }
+    }
+    if (start !== null) runs.push([start, 7]);
+    return runs.map(([a, b]) => {
+        if (a === b) return WEEK_NAMES[a - 1];
+        if (b === a + 1) return `${WEEK_NAMES[a - 1]}、${WEEK_NAMES[b - 1]}`;
+        return `${WEEK_NAMES[a - 1]}至${WEEK_NAMES[b - 1]}`;
+    }).join('、');
 }
 
 /* ===== 页面逻辑 ===== */
@@ -150,47 +169,21 @@ function renderTasks() {
 
 /* ---- 任务列表分页 ---- */
 
-/* 页码序列：总页数少时全展示，多时保留首尾并在当前页附近展开 */
-function pageItems(current, pages) {
-    if (pages <= 7) {
-        return Array.from({length: pages}, (_, i) => i + 1);
-    }
-    if (current <= 4) {
-        return [1, 2, 3, 4, 5, '…', pages];
-    }
-    if (current >= pages - 3) {
-        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
-    }
-    return [1, '…', current - 1, current, current + 1, '…', pages];
-}
-
 function renderPager() {
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    if (pageIndex > pages) pageIndex = pages;
-    if (pageIndex < 1) pageIndex = 1;
+    const pageState = StudyPager.render({total, pageSize, pageIndex});
+    pageIndex = pageState.pageIndex;
+    const on = rows.filter(t => Number(t.enableStatus) === 1).length;
+    const days = new Set();
+    rows.forEach(t => (t.weekDays || []).forEach(d => days.add(Number(d))));
     $('#kTotal').textContent = total;
-    $('#kPages').textContent = pages;
-    $('#kPage').textContent = pageIndex;
-    $('#kPageSize').textContent = pageSize;
-    $('#pageInfo').innerHTML = `第 <b>${pageIndex}</b> / <b>${pages}</b> 页`;
-    $('#btnPrev').disabled = pageIndex <= 1;
-    $('#btnNext').disabled = pageIndex >= pages;
-    $('#pageNums').innerHTML = pageItems(pageIndex, pages).map(p => {
-        if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
-        const current = p === pageIndex;
-        return `<button type="button" class="page-btn page-num${current ? ' is-current' : ''}"`
-            + ` data-page="${p}" aria-label="第 ${p} 页"${current ? ' aria-current="page"' : ''}>${p}</button>`;
-    }).join('');
-    const jump = $('#pageJump');
-    jump.value = '';
-    jump.max = String(pages);
+    $('#kOn').textContent = on;
+    $('#kOff').textContent = Math.max(0, rows.length - on);
+    $('#kDays').textContent = days.size;
 }
 
 function goToPage(p) {
-    if (!Number.isInteger(p)) return;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    const target = Math.min(Math.max(1, p), pages);
-    if (target === pageIndex) return;
+    const target = StudyPager.clamp(p, total, pageSize);
+    if (target === null || target === pageIndex) return;
     pageIndex = target;
     loadTasks();
 }
@@ -384,7 +377,7 @@ function renderRecPager() {
     $('#recPageInfo').innerHTML = `第 <b>${recPageIndex}</b> / <b>${pages}</b> 页`;
     $('#recBtnPrev').disabled = recPageIndex <= 1;
     $('#recBtnNext').disabled = recPageIndex >= pages;
-    $('#recPageNums').innerHTML = pageItems(recPageIndex, pages).map(p => {
+    $('#recPageNums').innerHTML = StudyPager.pageItems(recPageIndex, pages).map(p => {
         if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
         const current = p === recPageIndex;
         return `<button type="button" class="page-btn page-num${current ? ' is-current' : ''}"`

@@ -31,10 +31,7 @@ public class StudyRoomAutoSignOutScheduler {
         List<StudyRoomUserConfigDTO> userConfigDTOList = settingService.listAllConfigs();
         for (StudyRoomUserConfigDTO userConfigDTO : userConfigDTOList) {
             StudyRoomUserConfigBO configBO = userConfigDTO.getConfig();
-            if (Objects.isNull(configBO)) {
-                continue;
-            }
-            if (StudyRoomAutoSignOutEnableEnum.isEnabled(configBO.getSignOutEnable())) {
+            if (Objects.nonNull(configBO) && StudyRoomAutoSignOutEnableEnum.isEnabled(configBO.getSignOutEnable())) {
                 StudyRoomAutoSignOutExecuteEvent event = new StudyRoomAutoSignOutExecuteEvent(userConfigDTO.getUserId());
                 eventPublisher.publishEvent(event);
             }

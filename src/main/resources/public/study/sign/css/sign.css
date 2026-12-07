@@ -1,0 +1,77 @@
+/* ==========================================================================
+   自习室 · 签到签退
+   在共享样式之上补座位进度条与座位灯控，页面只负责结构与少量局部样式。
+   ========================================================================== */
+
+/* 本次预约进度：把「签到 → 预计签退」画成一条安静的时间线 */
+.seat-progress {
+    margin-top: 16px;
+}
+
+.seat-progress-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.seat-progress-head b {
+    color: var(--accent-ink);
+    font: 600 13px/1 var(--font-display);
+}
+
+.seat-progress-track {
+    height: 6px;
+    margin-top: 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+}
+
+.seat-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width .5s var(--ease);
+}
+
+.seat-progress-times {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 7px;
+    color: var(--muted-2);
+    font-size: 11.5px;
+}
+
+/* 座位灯控：一行安静的操作，不再是一排描边按钮 */
+.light-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+}
+
+.light-row .row-actions .btn {
+    height: 30px;
+}
+
+/* 在座卡片里的座位号再大一点，作为这一屏的主角 */
+.seat-line .no {
+    font: 600 38px/1.02 var(--font-display);
+    letter-spacing: .015em;
+}
+
+@media (max-width: 560px) {
+    .seat-line .no {
+        font-size: 34px;
+    }
+}

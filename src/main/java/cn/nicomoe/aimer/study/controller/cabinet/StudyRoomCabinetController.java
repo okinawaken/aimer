@@ -59,8 +59,8 @@ public class StudyRoomCabinetController {
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/lease/pay")
-    public R<StudyRoomWxPayParamVO> cabinetLeasePay(@RequestParam(value = "leaseId") Long leaseId, @RequestParam(value = "userId") Long userId) {
-        StudyRoomWxPayParamClientRespDTO wxPayParamDTO = cabinetService.cabinetLeasePay(leaseId, userId);
+    public R<StudyRoomWxPayParamVO> cabinetLeasePay(@RequestParam(value = "userId") Long userId, @RequestParam(value = "leaseId") Long leaseId) {
+        StudyRoomWxPayParamClientRespDTO wxPayParamDTO = cabinetService.cabinetLeasePay(userId, leaseId);
         StudyRoomWxPayParamVO wxPayParamVO = MapstructUtils.convert(wxPayParamDTO, StudyRoomWxPayParamVO.class);
         return R.ok(wxPayParamVO);
     }

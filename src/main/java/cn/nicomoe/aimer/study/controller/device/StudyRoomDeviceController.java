@@ -1,7 +1,7 @@
 package cn.nicomoe.aimer.study.controller.device;
 
 import cn.nicomoe.aimer.study.model.dto.StudyRoomEspLightTurnClientReqDTO;
-import cn.nicomoe.aimer.study.service.client.StudyRoomSignService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomDeviceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -22,7 +22,7 @@ import xyz.erupt.core.view.R;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/study/device")
 public class StudyRoomDeviceController {
 
-    private final StudyRoomSignService signService;
+    private final StudyRoomDeviceService deviceService;
 
     /**
      * 座位灯控（开灯 / 关灯）
@@ -30,7 +30,7 @@ public class StudyRoomDeviceController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/esp-light/turn")
     public R<Void> espLightTurn(@Valid @RequestBody StudyRoomEspLightTurnClientReqDTO form) {
-        signService.espLightTurn(form);
+        deviceService.espLightTurn(form);
         return R.ok();
     }
 }

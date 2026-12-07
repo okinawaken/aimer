@@ -1,20 +1,6 @@
 /* 自习室 · 签到签退页面逻辑 */
 
 // 按钮忙碌态：返回还原函数
-function setBusy(btn, text) {
-    if (!btn || btn.dataset.busy === '1') return () => {
-    };
-    btn.dataset.busy = '1';
-    btn.dataset.text = btn.textContent;
-    if (text) btn.textContent = text;
-    btn.disabled = true;
-    return () => {
-        btn.dataset.busy = '';
-        btn.textContent = btn.dataset.text;
-        btn.disabled = false;
-    };
-}
-
 function duration(h, m) {
     if ((h === null || h === undefined) && (m === null || m === undefined)) return '—';
     return `${h || 0}小时${m || 0}分`;
@@ -23,6 +9,35 @@ function duration(h, m) {
 function hhmm(s) {
     const m = String(s == null ? '' : s).match(/(\d{1,2}:\d{2})/);
     return m ? m[1] : (s || '');
+}
+
+function minutesOfTime(s) {
+    const m = String(s == null ? '' : s).match(/(\d{1,2}):(\d{2})/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function clockText(min) {
+    const h = Math.floor(min / 60) % 24;
+    const m = min % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/* 本次预约进度：签到时间 → 预计签退时间；缺少任一时间时不画 */
+function seatProgress(s) {
+    const si = s.seatInfo || {};
+    const start = minutesOfTime(si.signInTimeStr || s.signInTimeStr);
+    const end = minutesOfTime(s.signOutExpectTimeStr);
+    if (start === null || end === null) return null;
+    let total = end - start;
+    if (total <= 0) total += 1440;
+    const now = new Date();
+    let elapsed = now.getHours() * 60 + now.getMinutes() - start;
+    if (elapsed < 0) elapsed += 1440;
+    return {
+        pct: Math.max(0, Math.min(100, Math.round(elapsed / total * 100))),
+        start: clockText(start),
+        end: clockText(end)
+    };
 }
 
 function todayText() {
@@ -235,12 +250,20 @@ async function loadIndex() {
         $('#seatInfo').innerHTML = list.length ? list.map(s => {
             const si = s.seatInfo || {};
             const extra = [];
-            if (s.signOutExpectTimeStr) extra.push(`<span>预计签退 ${esc(hhmm(s.signOutExpectTimeStr))}</span>`);
             if (s.packageName) extra.push(`<span>${esc(s.packageName)}</span>`);
+            const p = seatProgress(s);
+            const progress = p ? `<div class="seat-progress">
+                    <div class="seat-progress-head"><span>本次预约进度</span><b>${p.pct}%</b></div>
+                    <div class="seat-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                         aria-valuenow="${p.pct}" aria-label="本次预约进度"><div class="seat-progress-fill"
+                         style="width:${p.pct}%"></div></div>
+                    <div class="seat-progress-times"><span>签到 ${esc(p.start)}</span><span>预计签退 ${esc(p.end)}</span></div>
+                </div>` : '';
             return `<div class="seat-block">
                 <div class="seat-cap">座位</div>
                 <div class="seat-line">${si.areaName ? `<span class="area">${esc(si.areaName)}</span>` : ''}<span class="no">${esc(dash(si.seatNumber))}</span></div>
                 <div class="session-meta">签到 ${esc(hhmm(si.signInTimeStr || s.signInTimeStr))} · 已学 ${duration(si.studyHours, si.studyMinutes)}${extra.length ? ` · ${extra.join(' · ')}` : ''}</div>
+                ${progress}
             </div>`;
         }).join('') : '<div class="empty-state"><div class="t">当前未在座</div><div class="d">确认预约后点击「签到」入座；如需选座，请到门店扫码。</div></div>';
 

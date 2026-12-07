@@ -27,17 +27,17 @@ public class StudyRoomReserveV2ServiceImpl implements StudyRoomReserveV2Service 
     }
 
     @Override
-    public StudyRoomReserveDateClientRespDTO reserveDateList(Long venueId, Long userId) {
+    public StudyRoomReserveDateClientRespDTO reserveDateList(Long userId, Long venueId) {
         return reserveV2Client.reserveDateList(venueId, userId).getData();
     }
 
     @Override
-    public StudyRoomSeatMapClientRespDTO reserveV2SeatList(StudyRoomSeatQueryClientReqDTO form, Long userId) {
+    public StudyRoomSeatMapClientRespDTO reserveV2SeatList(Long userId, StudyRoomSeatQueryClientReqDTO form) {
         return reserveV2Client.reserveV2SeatList(form, userId).getData();
     }
 
     @Override
-    public StudyRoomReserveConfirmClientRespDTO reserveV2SeatConfirm(StudyRoomReserveConfirmClientReqDTO form, Long userId) {
+    public StudyRoomReserveConfirmClientRespDTO reserveV2SeatConfirm(Long userId, StudyRoomReserveConfirmClientReqDTO form) {
         return reserveV2Client.reserveV2SeatConfirm(form, userId).getData();
     }
 

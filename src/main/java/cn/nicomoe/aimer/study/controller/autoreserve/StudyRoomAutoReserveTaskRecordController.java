@@ -33,7 +33,8 @@ public class StudyRoomAutoReserveTaskRecordController {
     @GetMapping
     public R<PageResultVO<StudyRoomAutoReserveTaskRecordInfoVO>> page(Page page, StudyRoomAutoReserveTaskRecordQuery query) {
         Long currentUid = eruptUserService.getCurrentUid();
-        PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> recordPage = recordService.page(page, currentUid, query);
-        return R.ok(recordPage.toVO(StudyRoomAutoReserveTaskRecordInfoVO.class));
+        PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> recordPage = recordService.page(currentUid, page, query);
+        PageResultVO<StudyRoomAutoReserveTaskRecordInfoVO> recordVO = recordPage.toVO(StudyRoomAutoReserveTaskRecordInfoVO.class);
+        return R.ok(recordVO);
     }
 }

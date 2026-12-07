@@ -3,7 +3,7 @@ package cn.nicomoe.aimer.study.controller.rank;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientRespDTO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomRankVO;
-import cn.nicomoe.aimer.study.service.client.StudyRoomSignService;
+import cn.nicomoe.aimer.study.service.client.StudyRoomRankService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -24,7 +24,7 @@ import xyz.erupt.core.view.R;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/study/rank")
 public class StudyRoomRankController {
 
-    private final StudyRoomSignService signService;
+    private final StudyRoomRankService rankService;
 
     /**
      * 学习排行榜
@@ -32,7 +32,7 @@ public class StudyRoomRankController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/index")
     public R<StudyRoomRankVO> studyRank(@RequestBody StudyRoomRankClientReqDTO form) {
-        StudyRoomRankClientRespDTO rankDTO = signService.studyRank(form);
+        StudyRoomRankClientRespDTO rankDTO = rankService.studyRank(form);
         StudyRoomRankVO rankVO = MapstructUtils.convert(rankDTO, StudyRoomRankVO.class);
         return R.ok(rankVO);
     }

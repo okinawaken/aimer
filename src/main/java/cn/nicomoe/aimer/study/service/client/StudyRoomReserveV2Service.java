@@ -21,17 +21,17 @@ public interface StudyRoomReserveV2Service {
     /**
      * 可预约日期列表（指定用户）。
      */
-    StudyRoomReserveDateClientRespDTO reserveDateList(Long venueId, Long userId);
+    StudyRoomReserveDateClientRespDTO reserveDateList(Long userId, Long venueId);
 
     /**
      * 座位图（v2，指定用户）。
      */
-    StudyRoomSeatMapClientRespDTO reserveV2SeatList(StudyRoomSeatQueryClientReqDTO form, Long userId);
+    StudyRoomSeatMapClientRespDTO reserveV2SeatList(Long userId, StudyRoomSeatQueryClientReqDTO form);
 
     /**
      * 提交预约（v2，指定用户）。
      */
-    StudyRoomReserveConfirmClientRespDTO reserveV2SeatConfirm(StudyRoomReserveConfirmClientReqDTO form, Long userId);
+    StudyRoomReserveConfirmClientRespDTO reserveV2SeatConfirm(Long userId, StudyRoomReserveConfirmClientReqDTO form);
 
     /**
      * 我的预约列表（指定用户）。

@@ -40,6 +40,11 @@
                 <artifactId>erupt-data-redis</artifactId>
                 <version>${erupt.version}</version>
             </dependency>
+            <dependency>
+                <groupId>xyz.erupt</groupId>
+                <artifactId>erupt-sso</artifactId>
+                <version>${erupt.version}</version>
+            </dependency>
 
             <dependency>
                 <groupId>com.dtflys.forest</groupId>
@@ -88,6 +93,10 @@
         <dependency>
             <groupId>xyz.erupt</groupId>
             <artifactId>erupt-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>xyz.erupt</groupId>
+            <artifactId>erupt-sso</artifactId>
         </dependency>
 
         <dependency>

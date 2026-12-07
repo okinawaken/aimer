@@ -27,7 +27,6 @@ import cn.nicomoe.aimer.study.model.vo.StudyRoomSeatOptionVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomUserReserveCancelTipVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomUserReserveListVO;
 import cn.nicomoe.aimer.study.service.client.StudyRoomReserveService;
-import cn.nicomoe.aimer.study.service.client.StudyRoomVenueService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -53,7 +52,6 @@ import java.util.List;
 public class StudyRoomReserveController {
 
     private final StudyRoomReserveService reserveService;
-    private final StudyRoomVenueService venueService;
 
     /**
      * 预约首页（banner + 门店列表 + 区域筛选）
@@ -61,7 +59,7 @@ public class StudyRoomReserveController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/index")
     public R<StudyRoomReserveIndexVO> reserveIndex(StudyRoomReserveIndexQuery query) {
-        StudyRoomReserveIndexClientRespDTO reserveIndexDTO = venueService.reserveIndex(query);
+        StudyRoomReserveIndexClientRespDTO reserveIndexDTO = reserveService.reserveIndex(query);
         StudyRoomReserveIndexVO reserveIndexVO = MapstructUtils.convert(reserveIndexDTO, StudyRoomReserveIndexVO.class);
         return R.ok(reserveIndexVO);
     }
@@ -72,7 +70,7 @@ public class StudyRoomReserveController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/area/select")
     public R<StudyRoomAreaSelectVO> reserveAreaSelect() {
-        StudyRoomAreaSelectClientRespDTO areaSelectDTO = venueService.reserveAreaSelect();
+        StudyRoomAreaSelectClientRespDTO areaSelectDTO = reserveService.reserveAreaSelect();
         StudyRoomAreaSelectVO areaSelectVO = MapstructUtils.convert(areaSelectDTO, StudyRoomAreaSelectVO.class);
         return R.ok(areaSelectVO);
     }

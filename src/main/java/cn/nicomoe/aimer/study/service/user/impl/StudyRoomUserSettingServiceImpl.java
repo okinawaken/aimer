@@ -35,11 +35,13 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
         StudyRoomUserConfigDTO userConfigDTO = new StudyRoomUserConfigDTO();
         if (Objects.isNull(settingDO)) {
             userConfigDTO.setUserId(userId);
+            userConfigDTO.setAppid(StrUtil.EMPTY);
             userConfigDTO.setToken(StrUtil.EMPTY);
             userConfigDTO.setConfig(this.defaultConfig());
             return userConfigDTO;
         }
-        userConfigDTO.setUserId(settingDO.getUserId());
+        userConfigDTO.setUserId(userId);
+        userConfigDTO.setAppid(settingDO.getAppid());
         userConfigDTO.setToken(settingDO.getToken());
         userConfigDTO.setConfig(GsonUtils.fromJson(settingDO.getConfigJson(), StudyRoomUserConfigBO.class));
         return userConfigDTO;
@@ -51,6 +53,7 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
                 .map(settingDO -> {
                     StudyRoomUserConfigDTO userConfigDTO = new StudyRoomUserConfigDTO();
                     userConfigDTO.setUserId(settingDO.getUserId());
+                    userConfigDTO.setAppid(settingDO.getAppid());
                     userConfigDTO.setToken(settingDO.getToken());
                     userConfigDTO.setConfig(GsonUtils.fromJson(settingDO.getConfigJson(), StudyRoomUserConfigBO.class));
                     return userConfigDTO;
@@ -60,7 +63,7 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(StudyRoomUserSettingReqDTO req, Long userId) {
+    public void update(Long userId, StudyRoomUserSettingReqDTO req) {
         StudyRoomUserDetailClientRespDTO userDetail = userV3Service.userDetail(req.getToken());
         CheckUtils.throwIfNull(userDetail, "小程序 token 无效或已过期");
 
@@ -70,10 +73,13 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
         if (Objects.isNull(existDO)) {
             StudyRoomUserSettingDO settingDO = new StudyRoomUserSettingDO();
             settingDO.setUserId(userId);
+            settingDO.setAppid(req.getAppid());
             settingDO.setToken(req.getToken());
             settingDO.setConfigJson(GsonUtils.toJson(configBO));
             settingRepository.save(settingDO);
         } else {
+            existDO.setUserId(userId);
+            existDO.setAppid(req.getAppid());
             existDO.setToken(req.getToken());
             existDO.setConfigJson(GsonUtils.toJson(configBO));
             settingRepository.save(existDO);
@@ -82,16 +88,18 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateToken(String token, Long userId) {
+    public void updateTokenAndAppid(Long userId, String token, String appid) {
         StudyRoomUserSettingDO existDO = settingRepository.findByUserId(userId);
         if (Objects.isNull(existDO)) {
             StudyRoomUserSettingDO settingDO = new StudyRoomUserSettingDO();
             settingDO.setUserId(userId);
+            settingDO.setAppid(appid);
             settingDO.setToken(token);
             settingDO.setConfigJson(GsonUtils.toJson(this.defaultConfig()));
             settingRepository.save(settingDO);
             return;
         }
+        existDO.setAppid(appid);
         existDO.setToken(token);
         settingRepository.save(existDO);
     }

@@ -30,7 +30,7 @@ public class StudyRoomCabinetServiceImpl implements StudyRoomCabinetService {
     }
 
     @Override
-    public StudyRoomWxPayParamClientRespDTO cabinetLeasePay(Long leaseId, Long userId) {
+    public StudyRoomWxPayParamClientRespDTO cabinetLeasePay(Long userId, Long leaseId) {
         return cabinetClient.cabinetLeasePay(leaseId, userId).getData();
     }
 

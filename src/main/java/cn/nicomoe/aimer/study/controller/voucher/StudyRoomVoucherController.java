@@ -8,7 +8,6 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomVenueSelectClientRespDTO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomConsumeResultVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomDouYinVenueSelectVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomVenueSelectVO;
-import cn.nicomoe.aimer.study.service.client.StudyRoomVenueService;
 import cn.nicomoe.aimer.study.service.client.StudyRoomVoucherService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +32,6 @@ import xyz.erupt.core.view.R;
 public class StudyRoomVoucherController {
 
     private final StudyRoomVoucherService voucherService;
-    private final StudyRoomVenueService venueService;
 
     /**
      * 美团团购券核销
@@ -63,7 +61,7 @@ public class StudyRoomVoucherController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/receipt/select")
     public R<StudyRoomVenueSelectVO> receiptVenueSelect(@RequestParam(value = "currentLng") Double currentLng, @RequestParam(value = "currentLat") Double currentLat) {
-        StudyRoomVenueSelectClientRespDTO venueSelectDTO = venueService.receiptVenueSelect(currentLng, currentLat);
+        StudyRoomVenueSelectClientRespDTO venueSelectDTO = voucherService.receiptVenueSelect(currentLng, currentLat);
         StudyRoomVenueSelectVO venueSelectVO = MapstructUtils.convert(venueSelectDTO, StudyRoomVenueSelectVO.class);
         return R.ok(venueSelectVO);
     }
@@ -74,7 +72,7 @@ public class StudyRoomVoucherController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @GetMapping(value = "/douyin/select")
     public R<StudyRoomDouYinVenueSelectVO> douYinVenueSelect(@RequestParam(value = "currentLng") Double currentLng, @RequestParam(value = "currentLat") Double currentLat) {
-        StudyRoomDouYinVenueSelectClientRespDTO venueSelectDTO = venueService.douYinVenueSelect(currentLng, currentLat);
+        StudyRoomDouYinVenueSelectClientRespDTO venueSelectDTO = voucherService.douYinVenueSelect(currentLng, currentLat);
         StudyRoomDouYinVenueSelectVO venueSelectVO = MapstructUtils.convert(venueSelectDTO, StudyRoomDouYinVenueSelectVO.class);
         return R.ok(venueSelectVO);
     }

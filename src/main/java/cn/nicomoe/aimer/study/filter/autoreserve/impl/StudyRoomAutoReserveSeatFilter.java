@@ -46,7 +46,7 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
         seatQueryClientReq.setReserveStartTimeStr(taskInfoDTO.getReserveStartTime());
         seatQueryClientReq.setReserveEndTimeStr(taskInfoDTO.getReserveEndTime());
         seatQueryClientReq.setReserveAnotherFlag(0);
-        StudyRoomSeatMapClientRespDTO seatMapClientRespDTO = reserveV2Service.reserveV2SeatList(seatQueryClientReq, taskInfoDTO.getUserId());
+        StudyRoomSeatMapClientRespDTO seatMapClientRespDTO = reserveV2Service.reserveV2SeatList(taskInfoDTO.getUserId(), seatQueryClientReq);
         CheckUtils.throwIfNull(seatMapClientRespDTO, "座位图返回为空");
 
         StudyRoomSeatClientRespDTO seatClientRespDTO = this.selectSeat(context, seatMapClientRespDTO);

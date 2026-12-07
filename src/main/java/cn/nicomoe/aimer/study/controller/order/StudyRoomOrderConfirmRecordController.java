@@ -36,7 +36,8 @@ public class StudyRoomOrderConfirmRecordController {
     @GetMapping
     public R<PageResultVO<StudyRoomOrderConfirmRecordInfoVO>> page(Page page, StudyRoomOrderConfirmRecordQuery query) {
         PageResultDTO<StudyRoomOrderConfirmRecordInfoDTO> recordPage = orderConfirmRecordService.page(page, query);
-        return R.ok(recordPage.toVO(StudyRoomOrderConfirmRecordInfoVO.class));
+        PageResultVO<StudyRoomOrderConfirmRecordInfoVO> recordVO = recordPage.toVO(StudyRoomOrderConfirmRecordInfoVO.class);
+        return R.ok(recordVO);
     }
 
     /**

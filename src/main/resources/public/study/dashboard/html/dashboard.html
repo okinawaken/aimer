@@ -7,10 +7,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <meta name="description" content="自习室运营看板：当前在座、学习节奏、学习日历、常去门店、套餐、预约与签到记录。">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml"
+          href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231f5b45%27/%3E%3Cpath d=%27M9 10h6a3 3 0 0 1 3 3v10a2 2 0 0 0-2-2H9z%27 fill=%27%23fff%27 opacity=%27.92%27/%3E%3Cpath d=%27M23 10h-6a3 3 0 0 0-3 3v10a2 2 0 0 1 2-2h7z%27 fill=%27%23fff%27 opacity=%27.7%27/%3E%3C/svg%3E">
+    <meta property="og:title" content="运营看板 · 自习室">
+    <meta property="og:description" content="自习室运营看板：当前在座、学习节奏、学习日历、常去门店、套餐、预约与签到记录。">
     <meta name="theme-color" content="#eff1ec">
     <title>运营看板 · 自习室</title>
-    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/dashboard/css/dashboard.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261210c">
+    <link rel="stylesheet" href="study/dashboard/css/dashboard.css?v=20261209l">
+    <link rel="stylesheet" href="study/shared/css/select.css?v=20261210b">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -30,6 +37,10 @@
             <div class="hero-stat">
                 <div class="k">累计学习时长</div>
                 <div class="v" id="heroStudy">—</div>
+                <div class="hero-spark" id="heroSpark" hidden>
+                    <span class="hero-spark-lab">近 14 天</span>
+                    <span class="hero-spark-bars" id="heroSparkBars" aria-hidden="true"></span>
+                </div>
                 <div class="sub" id="heroLast">—</div>
             </div>
             <div class="hero-actions">
@@ -45,32 +56,36 @@
         </div>
     </header>
 
-    <div class="notice-bar" id="noticeBar" hidden></div>
-
     <section class="kpis ledger dash-kpis" aria-label="关键指标">
         <div class="kpi">
             <div class="k">累计签到</div>
             <div class="v"><span id="kSignTotal">—</span><span class="unit">次</span></div>
+            <div class="kpi-sub" id="kSignSub">—</div>
         </div>
         <div class="kpi">
             <div class="k">学习天数</div>
             <div class="v"><span id="kStudyDays">—</span><span class="unit">天</span></div>
+            <div class="kpi-sub" id="kStudyDaysSub">—</div>
         </div>
         <div class="kpi">
             <div class="k">连续学习</div>
             <div class="v"><span id="kStreak">—</span><span class="unit">天</span></div>
+            <div class="kpi-sub" id="kStreakSub">—</div>
         </div>
         <div class="kpi">
             <div class="k">可用套餐</div>
             <div class="v"><span id="kPackages">—</span><span class="unit">个</span></div>
+            <div class="kpi-sub" id="kPackagesSub">—</div>
         </div>
         <div class="kpi">
             <div class="k">待签到预约</div>
             <div class="v"><span id="kPending">—</span><span class="unit">笔</span></div>
+            <div class="kpi-sub" id="kPendingSub">—</div>
         </div>
         <div class="kpi">
             <div class="k">今日学习</div>
             <div class="v text" id="kToday">—</div>
+            <div class="kpi-sub" id="kTodaySub">—</div>
         </div>
     </section>
 
@@ -95,6 +110,12 @@
             <div class="bd next-pad" id="nextBody">
                 <div class="loading">读取预约…</div>
             </div>
+            <nav class="next-quick" aria-label="快捷入口">
+                <a class="next-quick-link" href="#/tpl/study/auto-reserve" data-tpl="study/auto-reserve">自动预约</a>
+                <a class="next-quick-link" href="#/tpl/study/package-catalog"
+                   data-tpl="study/package-catalog">套餐中心</a>
+                <a class="next-quick-link" href="#/tpl/study/sign" data-tpl="study/sign">签到签退</a>
+            </nav>
         </section>
     </div>
 
@@ -129,6 +150,57 @@
         <div class="chart" id="rhythmChart" role="img" aria-label="每日学习时长柱状图"></div>
     </section>
 
+    <section class="card dash-card">
+        <div class="hd">
+            <h2>学习画像</h2>
+            <span class="spacer"></span>
+            <span class="muted">基于全部签到记录</span>
+        </div>
+        <div class="insight-row" id="insightRow">
+            <div class="insight-cell">
+                <div class="k">平均单次</div>
+                <div class="v" id="insAvg">—</div>
+                <div class="s" id="insAvgSub">—</div>
+            </div>
+            <div class="insight-cell">
+                <div class="k">最长单次</div>
+                <div class="v" id="insMax">—</div>
+                <div class="s" id="insMaxSub">—</div>
+            </div>
+            <div class="insight-cell">
+                <div class="k">本周学习</div>
+                <div class="v" id="insWeek">—</div>
+                <div class="s" id="insWeekSub">—</div>
+            </div>
+            <div class="insight-cell">
+                <div class="k">历史最长连续</div>
+                <div class="v" id="insStreak">—</div>
+                <div class="s" id="insStreakSub">—</div>
+            </div>
+        </div>
+        <div class="profile-grid">
+            <div class="profile-panel">
+                <div class="panel-hd">
+                    <h3>时段分布</h3>
+                    <span class="muted">按签到开始时段</span>
+                </div>
+                <div class="hbar-list" id="hourBars">
+                    <div class="loading">读取签到记录…</div>
+                </div>
+            </div>
+            <div class="profile-panel">
+                <div class="panel-hd">
+                    <h3>周内节奏</h3>
+                    <span class="muted">活跃日的平均时长</span>
+                </div>
+                <div class="wd-chart" id="weekdayChart" role="img" aria-label="每个星期几的平均学习时长">
+                    <div class="loading">读取签到记录…</div>
+                </div>
+                <div class="panel-foot muted" id="weekdayFoot"></div>
+            </div>
+        </div>
+    </section>
+
     <div class="dash-grid even">
         <section class="card dash-card">
             <div class="hd">
@@ -154,6 +226,7 @@
     <section class="card dash-card">
         <div class="hd">
             <h2>我的套餐</h2>
+            <span class="hd-summary" id="pkgSummary"></span>
             <span class="spacer"></span>
             <span class="muted" id="pkgCount"></span>
             <button class="btn" data-refresh="packages" type="button">刷新</button>
@@ -166,6 +239,7 @@
     <section class="card dash-card">
         <div class="hd">
             <h2>我的订单</h2>
+            <span class="hd-summary" id="orderSummary"></span>
             <span class="spacer"></span>
             <span class="muted" id="orderCount"></span>
             <button class="btn" data-refresh="orders" type="button">刷新</button>
@@ -181,7 +255,7 @@
             <span class="muted" id="reserveCount"></span>
             <span class="spacer"></span>
             <label class="hd-label" for="reserveStatus">状态</label>
-            <select id="reserveStatus" aria-label="预约状态筛选">
+            <select id="reserveStatus" data-combo data-combo-width="168" aria-label="预约状态筛选">
                 <option value="">全部（不含已取消）</option>
             </select>
             <button class="btn" data-refresh="reserve" type="button">刷新</button>
@@ -233,8 +307,11 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="study/shared/js/study-confirm.js"></script>
-<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
-<script src="study/shared/js/study-common.js?v=20261204b"></script>
-<script src="study/dashboard/js/dashboard.js?v=20261204c"></script>
+<script src="study/shared/js/study-common.js?v=20261209j"></script>
+<script src="study/shared/js/study-select.js?v=20261210b"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261210c"></script>
+<script src="study/shared/js/study-identity.js?v=20261209j"></script>
+<script src="study/shared/js/study-order.js?v=20261209j"></script>
+<script src="study/dashboard/js/dashboard.js?v=20261209l"></script>
 </body>
 </html>

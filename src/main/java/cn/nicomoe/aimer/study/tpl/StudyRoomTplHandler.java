@@ -49,6 +49,14 @@ public class StudyRoomTplHandler {
     }
 
     /**
+     * 门店库（门店中心）。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.VENUE_CENTER, path = "/public/study/venue-center/html/venue-center.html")
+    public Map<String, Object> venueCenter() {
+        return new HashMap<>();
+    }
+
+    /**
      * 下单向导。 返回：空模型（Native 不使用）
      */
     @TplAction(value = StudyRoomTplConstants.ORDER_WIZARD, path = "/public/study/order-wizard/html/order-wizard.html")
@@ -57,18 +65,18 @@ public class StudyRoomTplHandler {
     }
 
     /**
-     * 凭证管理。 返回：空模型（Native 不使用）
-     */
-    @TplAction(value = StudyRoomTplConstants.TOKEN_RECORD, path = "/public/study/token-record/html/token-record.html")
-    public Map<String, Object> tokenRecord() {
-        return new HashMap<>();
-    }
-
-    /**
      * 下单记录。 返回：空模型（Native 不使用）
      */
     @TplAction(value = StudyRoomTplConstants.ORDER_RECORD, path = "/public/study/order-record/html/order-record.html")
     public Map<String, Object> orderRecord() {
+        return new HashMap<>();
+    }
+
+    /**
+     * 凭证管理。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.TOKEN_RECORD, path = "/public/study/token-record/html/token-record.html")
+    public Map<String, Object> tokenRecord() {
         return new HashMap<>();
     }
 

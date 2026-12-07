@@ -1,0 +1,197 @@
+/* ==========================================================================
+   自习室 · 项目风格下拉框
+   原生 select 只负责取值与表单语义，输入框与菜单负责展示和交互。
+   与套餐中心 / 下单向导的筛选下拉保持同一套外观。
+   ========================================================================== */
+
+.select-combo {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+}
+
+.select-combo .combo-input {
+    width: 100%;
+    padding-right: 34px;
+    cursor: pointer;
+    caret-color: transparent;
+    text-overflow: ellipsis;
+}
+
+.select-combo .combo-toggle {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .16s var(--ease), background .16s var(--ease);
+}
+
+.select-combo .combo-toggle:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+}
+
+.select-combo .combo-toggle svg {
+    transition: transform .16s var(--ease);
+}
+
+.select-combo.is-open .combo-toggle svg {
+    transform: rotate(180deg);
+}
+
+/* 菜单外观：study-select 的浮层与页面内手写下拉共用 */
+.combo-menu {
+    max-height: 300px;
+    padding: 5px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    box-shadow: var(--shadow-2);
+}
+
+/* 页面内手写下拉：仍贴着输入框向下展开 */
+.select-combo .combo-menu {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+}
+
+/* study-select：菜单挂到 body，按视口 fixed 定位，避免被弹窗滚动区裁掉 */
+.combo-menu.is-floating {
+    position: fixed;
+    z-index: 80;
+    top: auto;
+    left: auto;
+    right: auto;
+}
+
+.combo-menu .combo-options {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.combo-menu .combo-option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--r-xs);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.combo-menu .combo-option:hover,
+.combo-menu .combo-option.is-active {
+    background: var(--surface-2);
+}
+
+.combo-menu .combo-option.is-selected {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.combo-menu .combo-option.is-selected::after {
+    content: "✓";
+    margin-left: auto;
+    padding-left: 10px;
+    font-size: 12px;
+}
+
+.combo-menu .combo-empty {
+    padding: 9px 10px;
+    color: var(--muted-2);
+    font-size: 12px;
+}
+
+/* 原生 select 只作为取值与选项来源，视觉与交互交给上方输入框和菜单 */
+.select-combo > .combo-native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.select-combo > select[hidden] {
+    display: none !important;
+}
+
+/* 分页器里的紧凑下拉 */
+.select-combo.is-compact .combo-input {
+    height: 34px;
+    padding-right: 28px;
+    font-size: 12px;
+}
+
+.select-combo.is-compact .combo-toggle {
+    width: 26px;
+}
+
+.combo-menu.is-compact {
+    max-height: 220px;
+}
+
+.combo-menu.is-compact .combo-option {
+    padding: 7px 8px;
+    font-size: 12px;
+}
+
+/* 门店切换等行内场景：给固定宽度，手机上再铺满 */
+.select-combo.is-inline {
+    width: 220px;
+    max-width: 52%;
+}
+
+/* 筛选字段里的下拉至少保留一列宽度，手机上交给父级铺满 */
+.filter-field .select-combo {
+    min-width: 150px;
+}
+
+.select-combo.is-disabled {
+    opacity: .55;
+}
+
+.select-combo.is-disabled .combo-input,
+.select-combo.is-disabled .combo-toggle {
+    cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+    .select-combo.is-inline {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .filter-field .select-combo {
+        min-width: 0;
+    }
+}

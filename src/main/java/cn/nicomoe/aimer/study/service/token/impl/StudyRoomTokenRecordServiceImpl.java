@@ -1,21 +1,28 @@
 package cn.nicomoe.aimer.study.service.token.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.study.constant.StudyRoomCacheConstants;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomBindMobileClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBindReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserDetailClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserOrderClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserOrderListClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageItemClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageListClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveListClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignListClientRespDTO;
 import cn.nicomoe.aimer.study.model.entity.StudyRoomTokenRecordDO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
 import cn.nicomoe.aimer.study.repository.StudyRoomTokenRecordRepository;
 import cn.nicomoe.aimer.study.service.client.StudyRoomPackageV3Service;
+import cn.nicomoe.aimer.study.service.client.StudyRoomReserveV3Service;
 import cn.nicomoe.aimer.study.service.client.StudyRoomUserV3Service;
 import cn.nicomoe.aimer.study.service.token.StudyRoomTokenRecordService;
 import cn.nicomoe.aimer.study.service.token.StudyRoomTokenService;
@@ -46,6 +53,7 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     private final StudyRoomTokenRecordRepository tokenRecordRepository;
     private final StudyRoomUserV3Service userV3Service;
     private final StudyRoomPackageV3Service packageV3Service;
+    private final StudyRoomReserveV3Service reserveV3Service;
     private final StudyRoomTokenService tokenService;
     private final StudyRoomUserSettingService userSettingService;
     private final TaskExecutor taskExecutor;
@@ -82,6 +90,18 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     public List<StudyRoomUserSignClientRespDTO> listSigns(String token) {
         StudyRoomUserSignListClientRespDTO signListDTO = userV3Service.userSignList(0L, token);
         return signListDTO.getList();
+    }
+
+    @Override
+    public List<StudyRoomUserOrderClientRespDTO> listOrders(String token) {
+        StudyRoomUserOrderListClientRespDTO orderListDTO = packageV3Service.userOrderList(token);
+        return CollUtil.emptyIfNull(orderListDTO.getList());
+    }
+
+    @Override
+    public List<StudyRoomUserReserveClientRespDTO> listReserves(String token) {
+        StudyRoomUserReserveListClientRespDTO reserveListDTO = reserveV3Service.userReserveList(token);
+        return CollUtil.emptyIfNull(reserveListDTO.getList());
     }
 
     @Override
@@ -132,12 +152,12 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     }
 
     @Override
-    public void applyBindMobileToken(Long id, Long userId) {
+    public void applyBindMobileToken(Long userId, Long id, StudyRoomTokenRecordBindReqDTO req) {
         StudyRoomTokenRecordDO recordDO = tokenRecordRepository.findById(id).orElse(null);
         CheckUtils.throwIfNull(recordDO, "Token 记录不存在");
         StudyRoomUserDetailClientRespDTO userDetail = userV3Service.userDetail(recordDO.getToken());
 
-        userSettingService.updateToken(recordDO.getToken(), userId);
+        userSettingService.updateTokenAndAppid(userId, recordDO.getToken(), req.getAppid());
 
         StudyRoomBindMobileClientRespDTO respDTO = new StudyRoomBindMobileClientRespDTO();
         respDTO.setToken(recordDO.getToken());

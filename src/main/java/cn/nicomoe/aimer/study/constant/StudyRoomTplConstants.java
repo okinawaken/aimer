@@ -20,24 +20,19 @@ public final class StudyRoomTplConstants {
     public static final String AUTO_RESERVE = "study/auto-reserve";
 
     /**
-     * 用户设置
-     */
-    public static final String USER_SETTING = "study/user-setting";
-
-    /**
      * 签到签退
      */
     public static final String SIGN = "study/sign";
 
     /**
-     * 凭证管理
-     */
-    public static final String TOKEN_RECORD = "study/token-record";
-
-    /**
      * 套餐库（套餐中心）
      */
     public static final String PACKAGE_CATALOG = "study/package-catalog";
+
+    /**
+     * 门店库（门店中心）
+     */
+    public static final String VENUE_CENTER = "study/venue-center";
 
     /**
      * 下单向导
@@ -48,4 +43,14 @@ public final class StudyRoomTplConstants {
      * 下单记录
      */
     public static final String ORDER_RECORD = "study/order-record";
+
+    /**
+     * 凭证管理
+     */
+    public static final String TOKEN_RECORD = "study/token-record";
+
+    /**
+     * 用户设置
+     */
+    public static final String USER_SETTING = "study/user-setting";
 }

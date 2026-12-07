@@ -19,11 +19,6 @@ public final class StudyRoomApiConstants {
          * 小程序网关根地址（不含 /mp 前缀）
          */
         public static final String BASE_URL = "https://mini.winsalesaas.com/study-saas";
-
-        /**
-         * 小程序 appid，随每个请求放入 appid 请求头（实测非必填，保持与小程序一致）
-         */
-        public static final String APPID = "wx97ec90d8480be46e";
     }
 
     /**

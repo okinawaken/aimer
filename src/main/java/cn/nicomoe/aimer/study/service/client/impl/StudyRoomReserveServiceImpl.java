@@ -1,12 +1,14 @@
 package cn.nicomoe.aimer.study.service.client.impl;
 
 import cn.nicomoe.aimer.study.client.http.v1.StudyRoomReserveClient;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomAreaSelectClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveAnotherCheckClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveCheckClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmV1ClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveDateClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveIndexClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatAreaClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatMapClientRespDTO;
@@ -16,6 +18,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatQueryV1ClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveCancelClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveCancelTipClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveListClientRespDTO;
+import cn.nicomoe.aimer.study.model.query.StudyRoomReserveIndexQuery;
 import cn.nicomoe.aimer.study.service.client.StudyRoomReserveService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,16 @@ public class StudyRoomReserveServiceImpl implements StudyRoomReserveService {
     @Override
     public StudyRoomReserveCheckClientRespDTO reserveCheck() {
         return reserveClient.reserveCheck().getData();
+    }
+
+    @Override
+    public StudyRoomReserveIndexClientRespDTO reserveIndex(StudyRoomReserveIndexQuery query) {
+        return reserveClient.reserveIndex(query.getCurrentLng(), query.getCurrentLat(), query.getVenueName(), query.getChannelBili(), query.getAreaId()).getData();
+    }
+
+    @Override
+    public StudyRoomAreaSelectClientRespDTO reserveAreaSelect() {
+        return reserveClient.reserveAreaSelect().getData();
     }
 
     @Override

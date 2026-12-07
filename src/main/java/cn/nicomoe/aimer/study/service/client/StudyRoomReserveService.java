@@ -1,11 +1,13 @@
 package cn.nicomoe.aimer.study.service.client;
 
+import cn.nicomoe.aimer.study.model.dto.StudyRoomAreaSelectClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveAnotherCheckClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveCheckClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmV1ClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveDateClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveIndexClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatMapClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatOptionDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatQueryClientReqDTO;
@@ -13,6 +15,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatQueryV1ClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveCancelClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveCancelTipClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveListClientRespDTO;
+import cn.nicomoe.aimer.study.model.query.StudyRoomReserveIndexQuery;
 
 import java.util.List;
 
@@ -22,6 +25,16 @@ public interface StudyRoomReserveService {
      * 预约资格校验。
      */
     StudyRoomReserveCheckClientRespDTO reserveCheck();
+
+    /**
+     * 预约首页。
+     */
+    StudyRoomReserveIndexClientRespDTO reserveIndex(StudyRoomReserveIndexQuery query);
+
+    /**
+     * 区域列表。
+     */
+    StudyRoomAreaSelectClientRespDTO reserveAreaSelect();
 
     /**
      * 可预约日期列表。

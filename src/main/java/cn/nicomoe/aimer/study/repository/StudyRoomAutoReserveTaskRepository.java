@@ -8,9 +8,9 @@ import java.util.List;
 public interface StudyRoomAutoReserveTaskRepository extends JpaRepository<StudyRoomAutoReserveTaskDO, Long> {
 
     /**
-     * 按启用状态查询任务列表。 返回：任务列表
+     * 按用户 ID 与启用状态查询任务列表。
      */
-    List<StudyRoomAutoReserveTaskDO> findByEnableStatus(Integer enableStatus);
+    List<StudyRoomAutoReserveTaskDO> findByUserIdAndEnableStatus(Long userId, Integer enableStatus);
 
     /**
      * 按任务 ID 与用户 ID 查询任务，不存在时返回 {@code null}。

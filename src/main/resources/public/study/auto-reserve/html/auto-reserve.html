@@ -5,10 +5,21 @@
     <base href="${base}/">
     <meta http-equiv="Cache-Control" content="no-store">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="自习室自动预约：按门店、时段与星期创建抢座任务，支持暂停、立即执行与查看执行记录。">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml"
+          href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231f5b45%27/%3E%3Cpath d=%27M9 10h6a3 3 0 0 1 3 3v10a2 2 0 0 0-2-2H9z%27 fill=%27%23fff%27 opacity=%27.92%27/%3E%3Cpath d=%27M23 10h-6a3 3 0 0 0-3 3v10a2 2 0 0 1 2-2h7z%27 fill=%27%23fff%27 opacity=%27.7%27/%3E%3C/svg%3E">
+    <meta property="og:title" content="自动预约">
+    <meta property="og:description"
+          content="自习室自动预约：按门店、时段与星期创建抢座任务，支持暂停、立即执行与查看执行记录。">
+    <meta name="theme-color" content="#f3f2ec">
     <title>自动预约</title>
-    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261223">
-    <link rel="stylesheet" href="study/auto-reserve/css/auto-reserve.css?v=20261222">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261210c">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261209j">
+    <link rel="stylesheet" href="study/auto-reserve/css/auto-reserve.css?v=20261209j">
+    <link rel="stylesheet" href="study/shared/css/select.css?v=20261210b">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -43,29 +54,29 @@
             <div class="v"><span id="kTotal">—</span><span class="unit">个</span></div>
         </div>
         <div class="kpi">
-            <div class="k">总页数</div>
-            <div class="v"><span id="kPages">—</span><span class="unit">页</span></div>
+            <div class="k">本页启用</div>
+            <div class="v"><span id="kOn">—</span><span class="unit">个</span></div>
         </div>
         <div class="kpi">
-            <div class="k">当前页</div>
-            <div class="v"><span id="kPage">—</span><span class="unit">页</span></div>
+            <div class="k">本页暂停</div>
+            <div class="v"><span id="kOff">—</span><span class="unit">个</span></div>
         </div>
         <div class="kpi">
-            <div class="k">每页条数</div>
-            <div class="v"><span id="kPageSize">—</span><span class="unit">条</span></div>
+            <div class="k">星期覆盖</div>
+            <div class="v"><span id="kDays">—</span><span class="unit">天</span></div>
         </div>
     </section>
 
     <div class="toolbar has-labels">
         <label class="filter-field">
             <span class="filter-label">门店</span>
-            <select id="fVenue" aria-label="按门店筛选">
+            <select id="fVenue" data-combo aria-label="按门店筛选">
                 <option value="">全部门店</option>
             </select>
         </label>
         <label class="filter-field">
             <span class="filter-label">状态</span>
-            <select id="fStatus" aria-label="按启用状态筛选">
+            <select id="fStatus" data-combo aria-label="按启用状态筛选">
                 <option value="">全部状态</option>
                 <option value="1">启用</option>
                 <option value="0">暂停</option>
@@ -118,7 +129,7 @@
             </nav>
             <div class="pager-tools">
                 <label class="pager-size">每页
-                    <select id="pageSize">
+                    <select id="pageSize" data-combo data-combo-compact data-combo-width="72">
                         <option value="10" selected>10</option>
                         <option value="20">20</option>
                         <option value="50">50</option>
@@ -141,19 +152,19 @@
             <input type="hidden" id="taskId">
             <div class="field">
                 <label>门店 <span class="req">*</span></label>
-                <select id="venueId" class="w-full">
+                <select id="venueId" class="w-full" data-combo>
                     <option value="">请选择门店</option>
                 </select>
             </div>
             <div class="field">
                 <label>偏好区域<span class="hint">选择门店后可下拉该门店的区域</span></label>
-                <select id="areaId" class="w-full">
+                <select id="areaId" class="w-full" data-combo>
                     <option value="0">不限</option>
                 </select>
             </div>
             <div class="field">
                 <label>偏好座位<span class="hint">按所选区域联动，不选区域则展示该门店全部座位</span></label>
-                <select id="seatId" class="w-full">
+                <select id="seatId" class="w-full" data-combo>
                     <option value="0">不限</option>
                 </select>
             </div>
@@ -187,7 +198,7 @@
         <span class="spacer"></span>
         <label class="drawer-filter">
             <span>状态</span>
-            <select id="recStatus">
+            <select id="recStatus" data-combo data-combo-width="110">
                 <option value="">全部状态</option>
                 <option value="1">成功</option>
                 <option value="0">跳过</option>
@@ -232,7 +243,7 @@
         </nav>
         <div class="pager-tools">
             <label class="pager-size">每页
-                <select id="recPageSize">
+                <select id="recPageSize" data-combo data-combo-compact data-combo-width="72">
                     <option value="10">10</option>
                     <option value="20">20</option>
                     <option value="50">50</option>
@@ -249,8 +260,10 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="study/shared/js/study-confirm.js"></script>
-<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
-<script src="study/shared/js/study-common.js?v=20261204b"></script>
-<script src="study/auto-reserve/js/auto-reserve.js?v=20261204d"></script>
+<script src="study/shared/js/study-common.js?v=20261209j"></script>
+<script src="study/shared/js/study-select.js?v=20261210b"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261210c"></script>
+<script src="study/shared/js/study-pager.js?v=20261209j"></script>
+<script src="study/auto-reserve/js/auto-reserve.js?v=20261209j"></script>
 </body>
 </html>

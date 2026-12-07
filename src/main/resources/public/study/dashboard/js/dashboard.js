@@ -9,20 +9,6 @@ function setError(tbodyId, colspan, msg) {
 }
 
 /* 按钮忙碌态：返回还原函数 */
-function setBusy(btn, text) {
-    if (!btn || btn.dataset.busy === '1') return () => {
-    };
-    btn.dataset.busy = '1';
-    btn.dataset.text = btn.textContent;
-    if (text) btn.textContent = text;
-    btn.disabled = true;
-    return () => {
-        btn.dataset.busy = '';
-        btn.textContent = btn.dataset.text;
-        btn.disabled = false;
-    };
-}
-
 /* ========================= 时间与统计助手 ========================= */
 
 const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -102,10 +88,6 @@ function fmtMinutes(min) {
     return r ? `${h} 小时 ${r} 分` : `${h} 小时`;
 }
 
-function maskMobile(v) {
-    return String(v == null ? '' : v).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
-}
-
 /* ========================= 状态 ========================= */
 
 let statsMemo = null;
@@ -145,6 +127,12 @@ function computeStats() {
     const byVenue = new Map();
     const startHours = new Map();
     let lastDate = null;
+    let totalMinutes = 0;
+    let sessionCount = 0;
+    let maxSession = 0;
+    let maxSessionDate = null;
+    let monthSigns = 0;
+    const now = new Date();
     for (const r of state.signs) {
         const d = parseDateKey(r.signDateStr);
         if (!d) continue;
@@ -152,6 +140,13 @@ function computeStats() {
         const mins = recordMinutes(r);
         byDay.set(k, (byDay.get(k) || 0) + mins);
         if (!lastDate || d > lastDate) lastDate = d;
+        totalMinutes += mins;
+        sessionCount += 1;
+        if (mins > maxSession) {
+            maxSession = mins;
+            maxSessionDate = d;
+        }
+        if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) monthSigns += 1;
         const vName = (r.venue && r.venue.venueName) || '未知门店';
         const vb = byVenue.get(vName) || {count: 0, minutes: 0};
         vb.count += 1;
@@ -163,7 +158,117 @@ function computeStats() {
             startHours.set(hh, (startHours.get(hh) || 0) + 1);
         }
     }
-    return {byDay, byVenue, startHours, lastDate, streak: computeStreak(byDay)};
+    return {
+        byDay,
+        byVenue,
+        startHours,
+        lastDate,
+        streak: computeStreak(byDay),
+        longestStreak: longestStreak(byDay),
+        totalMinutes,
+        sessionCount,
+        maxSession,
+        maxSessionDate,
+        monthSigns,
+        weekday: weekdayStats(byDay)
+    };
+}
+
+/* 历史最长连续学习：按已学习日期排序后找最长的连续日序列 */
+function longestStreak(byDay) {
+    const days = Array.from(byDay.keys())
+        .map(k => parseDateKey(k))
+        .filter(Boolean)
+        .sort((a, b) => a - b);
+    let best = 0;
+    let run = 0;
+    let prev = null;
+    for (const d of days) {
+        if (prev && Math.round((d - prev) / 86400000) === 1) run += 1;
+        else run = 1;
+        if (run > best) best = run;
+        prev = d;
+    }
+    return best;
+}
+
+/* 每个星期几（周一为 0）的活跃日累计与活跃日均时长 */
+function weekdayStats(byDay) {
+    const arr = Array.from({length: 7}, () => ({total: 0, days: 0, avg: 0}));
+    for (const [k, mins] of byDay) {
+        const d = parseDateKey(k);
+        if (!d) continue;
+        const wd = (d.getDay() + 6) % 7;
+        arr[wd].total += mins;
+        if (mins > 0) arr[wd].days += 1;
+    }
+    arr.forEach(x => {
+        x.avg = x.days ? x.total / x.days : 0;
+    });
+    return arr;
+}
+
+/* 本周从周一开始；上周为前一个完整的周 */
+function startOfWeek(date) {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    const dow = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - dow);
+    return d;
+}
+
+function addDays(date, n) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + n);
+    return d;
+}
+
+/* 统计 [from, to) 区间的学习分钟数与活跃天数 */
+function sumRange(byDay, from, to) {
+    let total = 0;
+    let days = 0;
+    for (const [k, mins] of byDay) {
+        const d = parseDateKey(k);
+        if (!d) continue;
+        if (d >= from && d < to) {
+            total += mins;
+            if (mins > 0) days += 1;
+        }
+    }
+    return {total, days};
+}
+
+function weekStats(st) {
+    const thisStart = startOfWeek(new Date());
+    const lastStart = addDays(thisStart, -7);
+    return {
+        thisWeek: sumRange(st.byDay, thisStart, addDays(thisStart, 7)),
+        lastWeek: sumRange(st.byDay, lastStart, thisStart)
+    };
+}
+
+function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return dateKey(d);
+}
+
+/* 签到开始时段的六段划分，与小程序使用习惯一致 */
+const HOUR_BUCKETS = [
+    {label: '凌晨', range: '0–5', from: 0, to: 5},
+    {label: '早晨', range: '6–8', from: 6, to: 8},
+    {label: '上午', range: '9–11', from: 9, to: 11},
+    {label: '中午', range: '12–13', from: 12, to: 13},
+    {label: '下午', range: '14–17', from: 14, to: 17},
+    {label: '晚间', range: '18–23', from: 18, to: 23}
+];
+
+function hourBuckets(startHours) {
+    return HOUR_BUCKETS.map(b => {
+        let count = 0;
+        for (let h = b.from; h <= b.to; h++) count += startHours.get(h) || 0;
+        return {...b, count};
+    });
 }
 
 function computeStreak(byDay) {
@@ -241,11 +346,34 @@ function renderHero() {
         const tags = [];
         tags.push(inSeat ? '<span class="tag ok">在座</span>' : '<span class="tag pause">未在座</span>');
         if (detail.memberCardNo) tags.push(`<span class="tag">会员卡 ${esc(detail.memberCardNo)}</span>`);
-        if (u.mobile) tags.push(`<span class="tag">${esc(maskMobile(u.mobile))}</span>`);
+        if (u.mobile) tags.push(`<span class="tag">${esc(StudyIdentity.maskMobile(u.mobile))}</span>`);
         if (state.fee && Number(state.fee.hasOwnFee) === 1) tags.push('<span class="tag err">待结清费用</span>');
         $('#heroTags').innerHTML = tags.join('');
     }
     renderAvatar(u);
+    renderHeroSpark(stats());
+}
+
+/* 页头迷你柱：近 14 天每日学习时长，给累计数字一个即时的节奏感 */
+function renderHeroSpark(st) {
+    const box = $('#heroSpark');
+    const bars = $('#heroSparkBars');
+    if (!box || !bars) return;
+    const series = buildSeries(14);
+    const vals = series.map(d => st.byDay.get(dateKey(d)) || 0);
+    if (!vals.some(v => v > 0)) {
+        box.hidden = true;
+        bars.innerHTML = '';
+        return;
+    }
+    const max = Math.max(1, ...vals);
+    bars.innerHTML = series.map((d, i) => {
+        const v = vals[i];
+        const h = v ? Math.max(3, Math.round(v / max * 22)) : 2;
+        const label = `${pad(d.getMonth() + 1)}.${pad(d.getDate())} · ${v ? fmtMinutes(v) : '未学习'}`;
+        return `<span class="hero-spark-bar${v ? ' on' : ''}" style="height:${h}px" title="${esc(label)}"></span>`;
+    }).join('');
+    box.hidden = false;
 }
 
 function renderKpis() {
@@ -259,6 +387,59 @@ function renderKpis() {
     $('#kPending').textContent = state.reserves.filter(isPendingReserve).length;
     const today = st.byDay.get(todayKey()) || 0;
     $('#kToday').textContent = today ? fmtMinutes(today) : '0 分钟';
+
+    /* 指标下方的一行背景信息：本月次数、本周天数、历史纪录与最近安排 */
+    $('#kSignSub').textContent = st.monthSigns ? `本月 ${st.monthSigns} 次` : '本月暂无签到';
+
+    const week = weekStats(st);
+    $('#kStudyDaysSub').textContent = week.thisWeek.days ? `本周 ${week.thisWeek.days} 天` : '本周尚未学习';
+
+    $('#kStreakSub').textContent = st.longestStreak ? `历史最长 ${st.longestStreak} 天` : '尚未开始';
+
+    $('#kPackagesSub').textContent = packageSummaryText();
+
+    const p = nextPendingReserve();
+    $('#kPendingSub').textContent = p ? `最近 ${reserveShort(p)}` : '暂无待签到';
+
+    const yest = st.byDay.get(yesterdayKey()) || 0;
+    const diff = today - yest;
+    const todaySub = $('#kTodaySub');
+    if (diff === 0) {
+        todaySub.textContent = yest ? '与昨日持平' : '昨日无记录';
+    } else {
+        todaySub.innerHTML = `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '↑' : '↓'} ${fmtMinutes(Math.abs(diff))}</span> 较昨日`;
+    }
+}
+
+/* 套餐剩余总时长与 7 天内到期的数量，指标与卡片头共用 */
+function packageTotals() {
+    const now = Date.now();
+    const soon = now + 7 * 86400000;
+    let remain = 0;
+    let expiring = 0;
+    for (const p of state.packages) {
+        remain += parseStudyMinuteStr(p.restTimeStr);
+        const exp = parseDateKey(p.useExpiryDate);
+        if (exp && exp.getTime() >= now - 86400000 && exp.getTime() <= soon) expiring += 1;
+    }
+    return {remain, expiring};
+}
+
+/* 套餐到期提示：优先提醒 7 天内到期的套餐，否则给出可扣费数量 */
+function packageSummaryText() {
+    const list = state.packages;
+    if (!list.length) return '暂无已购套餐';
+    const {expiring} = packageTotals();
+    if (expiring) return `7 天内到期 ${expiring} 个`;
+    const usable = list.filter(p => Number(p.canUsePay) === 1).length;
+    return usable ? `${usable} 个可扣费` : '暂无可用套餐';
+}
+
+function reserveShort(r) {
+    const d = parseDateKey(r.reserveDateStr);
+    const date = d ? `${d.getMonth() + 1}月${d.getDate()}日` : (r.reserveDateStr || '');
+    const time = timeText(r.reserveTimeStr);
+    return `${date}${time ? ' ' + time : ''}`.trim();
 }
 
 /* ========================= 渲染：当前自习与接下来 ========================= */
@@ -451,6 +632,7 @@ function renderRhythm(st) {
     const total = vals.reduce((a, b) => a + b, 0);
     const active = vals.filter(v => v > 0).length;
     const peak = peakHour(st.startHours);
+    const avg = total / days;
 
     $('#rhythmCap').textContent = `近 ${days} 天`;
     $('#rhythmTotal').textContent = fmtMinutes(total);
@@ -458,18 +640,28 @@ function renderRhythm(st) {
     $('#rhythmAvg').textContent = active ? fmtMinutes(Math.round(total / active)) : '—';
     $('#rhythmPeak').textContent = peak || '—';
 
+    const avgFrac = Math.min(1, avg / max);
     const plot = $('#rhythmChart');
-    plot.innerHTML = `<div class="chart-plot">${series.map((d, i) => {
+    plot.innerHTML = `<div class="chart-legend"><span class="avg-dash"></span>日均（含未学）${fmtMinutes(Math.round(avg))}</div>
+        <div class="chart-plot">
+        <div class="chart-avg" style="bottom:calc(20px + (100% - 20px) * ${avgFrac.toFixed(4)})"></div>
+        ${series.map((d, i) => {
         const v = vals[i];
         const h = v ? Math.max(4, Math.round(v / max * 100)) : 0;
         const label = `${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${WD[d.getDay()]}`;
         const showLab = days <= 14 || i % 3 === 0;
-        return `<div class="chart-col" title="${label} · ${v ? fmtMinutes(v) : '未学习'}">
-            <div class="chart-bar${v ? '' : ' zero'}" style="height:${v ? h + '%' : '2px'}"></div>
-            <span class="chart-lab">${showLab ? d.getDate() : ''}</span>
-        </div>`;
-    }).join('')}</div>`;
-    plot.setAttribute('aria-label', `近 ${days} 天每日学习时长柱状图，累计 ${fmtMinutes(total)}`);
+        const frac = v ? v / max : 0;
+        const val = v
+            ? `<span class="chart-val" style="bottom:calc(20px + (100% - 20px) * ${frac.toFixed(4)} + 5px)">${fmtMinutes(v)}</span>`
+            : '';
+        return `<div class="chart-col" title="${esc(label)} · ${v ? fmtMinutes(v) : '未学习'}">
+                ${val}
+                <div class="chart-bar${v ? '' : ' zero'}" style="height:${v ? h + '%' : '2px'}"></div>
+                <span class="chart-lab">${showLab ? d.getDate() : ''}</span>
+            </div>`;
+    }).join('')}
+    </div>`;
+    plot.setAttribute('aria-label', `近 ${days} 天每日学习时长柱状图，累计 ${fmtMinutes(total)}，日均 ${fmtMinutes(Math.round(avg))}`);
 }
 
 function heatLevel(v) {
@@ -545,17 +737,85 @@ function renderCharts() {
     renderRhythm(st);
     renderHeat(st);
     renderVenue(st);
+    renderProfile(st);
+}
+
+/* ---------- 学习画像：单次时长、周对比与时段 / 周内分布 ---------- */
+
+function renderProfile(st) {
+    const avg = st.sessionCount ? Math.round(st.totalMinutes / st.sessionCount) : 0;
+    $('#insAvg').textContent = st.sessionCount ? fmtMinutes(avg) : '—';
+    $('#insAvgSub').textContent = st.sessionCount ? `共 ${st.sessionCount} 次签到` : '暂无签到记录';
+
+    $('#insMax').textContent = st.maxSession ? fmtMinutes(st.maxSession) : '—';
+    $('#insMaxSub').textContent = st.maxSessionDate ? dateKey(st.maxSessionDate).replace(/-/g, '.') : '—';
+
+    const week = weekStats(st);
+    $('#insWeek').textContent = week.thisWeek.total ? fmtMinutes(week.thisWeek.total) : '0 分钟';
+    const wd = week.thisWeek.total - week.lastWeek.total;
+    const wsub = $('#insWeekSub');
+    if (wd === 0) {
+        wsub.textContent = week.lastWeek.total ? '与上周持平' : '上周无记录';
+    } else {
+        wsub.innerHTML = `<span class="${wd > 0 ? 'up' : 'down'}">${wd > 0 ? '↑' : '↓'} ${fmtMinutes(Math.abs(wd))}</span> 较上周`;
+    }
+
+    $('#insStreak').textContent = st.longestStreak ? `${st.longestStreak} 天` : '—';
+    $('#insStreakSub').textContent = st.streak ? `当前连续 ${st.streak} 天` : '当前已中断';
+
+    renderHourBars(st);
+    renderWeekdayChart(st);
+}
+
+function renderHourBars(st) {
+    const box = $('#hourBars');
+    const buckets = hourBuckets(st.startHours);
+    const total = buckets.reduce((s, b) => s + b.count, 0);
+    if (!total) {
+        box.innerHTML = '<div class="pkg-empty">暂无签到记录</div>';
+        return;
+    }
+    const max = Math.max(1, ...buckets.map(b => b.count));
+    const peak = buckets.reduce((a, b) => (b.count > a.count ? b : a), buckets[0]);
+    box.innerHTML = buckets.map(b => {
+        const width = Math.round(b.count / max * 100);
+        const share = Math.round(b.count / total * 100);
+        return `<div class="hbar-row${b === peak ? ' is-peak' : ''}">
+            <span class="hbar-lab">${b.label}</span>
+            <span class="hbar-range">${b.range} 时</span>
+            <span class="hbar-track"><span class="hbar-fill" style="width:${width}%"></span></span>
+            <span class="hbar-val">${b.count} 次 · ${share}%</span>
+        </div>`;
+    }).join('');
+}
+
+function renderWeekdayChart(st) {
+    const box = $('#weekdayChart');
+    const names = ['一', '二', '三', '四', '五', '六', '日'];
+    const arr = st.weekday;
+    if (!arr.some(x => x.days > 0)) {
+        box.innerHTML = '<div class="pkg-empty">暂无签到记录</div>';
+        $('#weekdayFoot').textContent = '';
+        return;
+    }
+    const max = Math.max(1, ...arr.map(x => x.avg));
+    const peakIdx = arr.reduce((best, x, i) => (x.avg > arr[best].avg ? i : best), 0);
+    box.innerHTML = arr.map((x, i) => {
+        const h = x.avg ? Math.max(4, Math.round(x.avg / max * 100)) : 2;
+        const label = `周${names[i]} · 活跃 ${x.days} 天${x.avg ? ' · 日均 ' + fmtMinutes(Math.round(x.avg)) : ''}`;
+        return `<div class="wd-col${i === peakIdx && x.avg > 0 ? ' is-peak' : ''}" title="${esc(label)}">
+            <span class="wd-barwrap"><span class="wd-bar${x.avg ? '' : ' zero'}" style="height:${h}%"></span></span>
+            <span class="wd-lab">${names[i]}</span>
+        </div>`;
+    }).join('');
+    const peak = arr[peakIdx];
+    $('#weekdayFoot').textContent = peak.avg
+        ? `最常学习：周${names[peakIdx]} · 活跃日均 ${fmtMinutes(Math.round(peak.avg))}`
+        : '';
+    box.setAttribute('aria-label', `每个星期几的平均学习时长，最常学习周${names[peakIdx]}`);
 }
 
 /* ========================= 渲染：套餐与表格 ========================= */
-
-function statusClass(text) {
-    const s = String(text || '');
-    if (/待签到|待支付|未支付|待付款/.test(s)) return 'warn';
-    if (/取消|失败|过期|失效|退款|关闭/.test(s)) return 'err';
-    if (/完成|成功|已支付|已签到|在座|使用中|生效|可用/.test(s)) return 'ok';
-    return 'pause';
-}
 
 /* 预约状态枚举：与后端 StudyRoomUserReserveStatusEnum 保持一致 */
 const RESERVE_STATUS = {
@@ -590,13 +850,14 @@ function filteredReserves() {
 function renderPackages() {
     const list = state.packages;
     $('#pkgCount').textContent = list.length ? `${list.length} 个` : '';
+    renderPackageSummary();
     if (!list.length) {
         $('#pkgGrid').innerHTML = '<div class="pkg-empty">暂无已购套餐</div>';
         return;
     }
     $('#pkgGrid').innerHTML = list.map(p => {
         const status = p.showStatusDesc;
-        const tag = status ? `<span class="tag ${statusClass(status)}">${esc(status)}</span>` : '';
+        const tag = status ? `<span class="tag ${StudyOrder.statusClass(status)}">${esc(status)}</span>` : '';
         return `<article class="pkg-mini">
             <div class="pkg-mini-top">
                 <div class="pkg-mini-name">${esc(dash(p.packageName))}</div>
@@ -611,6 +872,22 @@ function renderPackages() {
     }).join('');
 }
 
+/* 套餐卡片头上方的汇总：剩余总时长与临期数量 */
+function renderPackageSummary() {
+    const el = $('#pkgSummary');
+    if (!el) return;
+    const list = state.packages;
+    if (!list.length) {
+        el.textContent = '';
+        return;
+    }
+    const {remain, expiring} = packageTotals();
+    const bits = [];
+    if (remain > 0) bits.push(`剩余 ${fmtMinutes(remain)}`);
+    if (expiring) bits.push(`${expiring} 个 7 天内到期`);
+    el.textContent = bits.join(' · ');
+}
+
 function money(v) {
     if (v === null || v === undefined || v === '') return '—';
     const n = Number(v);
@@ -620,15 +897,13 @@ function money(v) {
 function renderOrders() {
     const list = state.orders;
     $('#orderCount').textContent = list.length ? `${list.length} 笔` : '';
+    renderOrderSummary();
     if (!list.length) {
         $('#orderGrid').innerHTML = '<div class="pkg-empty">暂无订单</div>';
         return;
     }
     $('#orderGrid').innerHTML = list.map(o => {
-        const status = dash(o.payStateStr);
-        const statusTag = status === '—'
-            ? ''
-            : `<span class="tag ${statusClass(o.payStateStr)}">${esc(status)}</span>`;
+        const statusTag = StudyOrder.statusTag(o.payStateStr);
         return `<article class="pkg-card order-card">
             <div class="pkg-head">
                 <div class="pkg-name">${esc(dash(o.packageName))}</div>
@@ -651,6 +926,22 @@ function renderOrders() {
     }).join('');
 }
 
+/* 订单卡片头上方的汇总：已支付订单的实付与优惠合计 */
+function renderOrderSummary() {
+    const el = $('#orderSummary');
+    if (!el) return;
+    const paid = state.orders.filter(o => StudyOrder.statusClass(o.payStateStr) === 'ok');
+    if (!paid.length) {
+        el.textContent = '';
+        return;
+    }
+    const total = paid.reduce((s, o) => s + Number(o.payRealMoney || 0), 0);
+    const discount = paid.reduce((s, o) => s + Number(o.discountPrice || 0), 0);
+    const bits = [`累计实付 ¥${total.toFixed(2)}`];
+    if (discount > 0) bits.push(`已优惠 ¥${discount.toFixed(2)}`);
+    el.textContent = bits.join(' · ');
+}
+
 function renderReserveTable() {
     const list = filteredReserves();
     $('#reserveCount').textContent = list.length ? `${list.length} 条` : '';
@@ -671,7 +962,7 @@ function renderReserveTable() {
             <td data-label="门店"><span class="td-val">${esc(dash(r.venueName))}</span></td>
             <td class="nw" data-label="座位"><span class="td-val">${seatParts.length ? seatParts.join(' / ') : '—'}</span></td>
             <td class="nw" data-label="时段"><span class="td-val">${esc(dash(r.reserveTimeStr))}</span></td>
-            <td class="nw" data-label="状态"><span class="td-val"><span class="tag ${statusClass(r.reserveStatusDesc)}">${esc(dash(r.reserveStatusDesc))}</span></span></td>
+            <td class="nw" data-label="状态"><span class="td-val"><span class="tag ${StudyOrder.statusClass(r.reserveStatusDesc)}">${esc(dash(r.reserveStatusDesc))}</span></span></td>
             <td class="nw ta-right" data-label="操作"><span class="td-val">${showCancel
             ? `<button class="btn sm danger" data-cancel="${esc(r.id)}" type="button">取消预约</button>`
             : '<span class="muted">—</span>'}</span></td>
@@ -846,27 +1137,6 @@ async function loadOrders() {
     }
 }
 
-async function loadNotice() {
-    const bar = $('#noticeBar');
-    if (state.venueId == null) {
-        bar.hidden = true;
-        return;
-    }
-    try {
-        const n = await api('config/notice', {query: {venueId: state.venueId}});
-        if (n && Number(n.showFlag) === 1 && (n.title || n.noticeMsg)) {
-            const text = String(n.noticeMsg || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-            bar.innerHTML = `<span class="notice-ico" aria-hidden="true">公告</span>
-                <div><b>${esc(n.title || '门店公告')}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
-            bar.hidden = false;
-        } else {
-            bar.hidden = true;
-        }
-    } catch (e) {
-        bar.hidden = true;
-    }
-}
-
 async function loadAll() {
     const btn = $('#btnRefreshAll');
     if (btn.disabled) return;
@@ -876,7 +1146,6 @@ async function loadAll() {
     label.textContent = '刷新中…';
     try {
         await Promise.allSettled([loadProfile(), loadSeat(), loadSigns(), loadReserves(), loadPackages(), loadOrders()]);
-        await loadNotice();
     } finally {
         btn.disabled = false;
         btn.classList.remove('is-busy');
@@ -903,7 +1172,7 @@ async function cancelReserve(userReserveId, btn) {
 }
 
 const REFRESH = {
-    seat: () => loadSeat().then(loadNotice),
+    seat: () => loadSeat(),
     sign: () => loadSigns(),
     reserve: () => loadReserves(),
     packages: () => loadPackages(),

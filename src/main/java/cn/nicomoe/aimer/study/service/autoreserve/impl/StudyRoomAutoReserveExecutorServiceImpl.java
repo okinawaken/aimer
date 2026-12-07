@@ -44,7 +44,7 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = taskService.getById(taskId);
 
         String lockKey = StudyRoomCacheConstants.Lock.AUTO_RESERVE_EXECUTE + taskId;
-        if (!RedisLockUtils.Locks.tryLock(lockKey)) {
+        if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
             log.error("自动预约任务正在执行中，加锁失败，忽略，taskId={}，triggerType={}", taskId, triggerType);
             return;
         }
@@ -72,7 +72,7 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
             reqDTO.setCurrentLng(venueRespDTO.getVenueLng());
             reqDTO.setCurrentLat(venueRespDTO.getVenueLat());
             reqDTO.setReserveAnotherFlag(0);
-            StudyRoomReserveConfirmClientRespDTO reserveConfirmClientRespDTO = reserveV2Service.reserveV2SeatConfirm(reqDTO, taskInfoDTO.getUserId());
+            StudyRoomReserveConfirmClientRespDTO reserveConfirmClientRespDTO = reserveV2Service.reserveV2SeatConfirm(taskInfoDTO.getUserId(), reqDTO);
             CheckUtils.throwIfNull(reserveConfirmClientRespDTO, "提交预约返回结果为空");
             context.setReserveConfirmClientRespDTO(reserveConfirmClientRespDTO);
 

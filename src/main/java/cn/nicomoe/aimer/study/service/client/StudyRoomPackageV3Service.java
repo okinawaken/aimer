@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.study.service.client;
 
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserOrderListClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageListClientRespDTO;
 
 /**
@@ -11,4 +12,9 @@ public interface StudyRoomPackageV3Service {
      * 我的套餐（指定 token）。
      */
     StudyRoomUserPackageListClientRespDTO userPackageList(String token);
+
+    /**
+     * 我的订单（指定 token）。
+     */
+    StudyRoomUserOrderListClientRespDTO userOrderList(String token);
 }

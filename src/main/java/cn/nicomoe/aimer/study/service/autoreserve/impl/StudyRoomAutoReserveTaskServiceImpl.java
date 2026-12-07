@@ -41,7 +41,7 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     private final EruptDao eruptDao;
 
     @Override
-    public PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskQuery query) {
+    public PageResultDTO<StudyRoomAutoReserveTaskInfoDTO> page(Long userId, Page page, StudyRoomAutoReserveTaskQuery query) {
         SimplePage<StudyRoomAutoReserveTaskDO> taskPage = eruptDao.lambdaQuery(StudyRoomAutoReserveTaskDO.class)
                 .eq(StudyRoomAutoReserveTaskDO::getUserId, userId)
                 .eq(Objects.nonNull(query.getVenueId()), StudyRoomAutoReserveTaskDO::getVenueId, query.getVenueId())
@@ -132,8 +132,8 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     }
 
     @Override
-    public List<StudyRoomAutoReserveTaskInfoDTO> listEnabledTasks() {
-        return taskRepository.findByEnableStatus(StudyRoomAutoReserveTaskEnableStatusEnum.ENABLED.getValue())
+    public List<StudyRoomAutoReserveTaskInfoDTO> listEnabledTasks(Long userId) {
+        return taskRepository.findByUserIdAndEnableStatus(userId, StudyRoomAutoReserveTaskEnableStatusEnum.ENABLED.getValue())
                 .stream()
                 .map(this::toInfoDTO)
                 .toList();

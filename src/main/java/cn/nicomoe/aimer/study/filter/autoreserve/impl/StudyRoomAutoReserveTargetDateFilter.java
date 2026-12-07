@@ -41,7 +41,7 @@ public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserv
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoReserveContext context) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
-        StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO = reserveV2Service.reserveDateList(taskInfoDTO.getVenueId(), taskInfoDTO.getUserId());
+        StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO = reserveV2Service.reserveDateList(taskInfoDTO.getUserId(), taskInfoDTO.getVenueId());
         CheckUtils.throwIfNull(reserveDateClientRespDTO, "预约日期返回为空");
 
         LocalDate targetDate = this.resolveMaxReserveDate(reserveDateClientRespDTO);

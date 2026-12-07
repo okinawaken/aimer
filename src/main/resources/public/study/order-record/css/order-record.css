@@ -12,7 +12,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r);
-    box-shadow: var(--shadow-1);
+    box-shadow: none;
 }
 
 .filter-panel-head {
@@ -20,9 +20,9 @@
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    padding-bottom: 12px;
+    padding-bottom: 11px;
     margin-bottom: 12px;
-    border-bottom: 1px dashed var(--line);
+    border-bottom: 1px solid var(--line);
 }
 
 .filter-panel-title {
@@ -60,7 +60,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 26px;
+    height: 24px;
     padding: 0 8px 0 10px;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -357,21 +357,7 @@
     }
 }
 
-/* 骨架屏 */
-.skeleton-row td {
-    padding-top: 15px;
-    padding-bottom: 15px;
-}
-
-.sk {
-    display: block;
-    height: 12px;
-    border-radius: 6px;
-    background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 37%, var(--surface-3) 63%);
-    background-size: 400% 100%;
-    animation: skShimmer 1.4s ease infinite;
-}
-
+/* 骨架屏（基础样式见 shared/css/study.css） */
 .sk-user {
     width: 168px;
     height: 14px;
@@ -407,15 +393,6 @@
 .sk-ops {
     width: 88px;
     height: 26px;
-}
-
-@keyframes skShimmer {
-    from {
-        background-position: 100% 0;
-    }
-    to {
-        background-position: 0 0;
-    }
 }
 
 /* 空结果与失败：给下一步动作，而不是一行灰字 */

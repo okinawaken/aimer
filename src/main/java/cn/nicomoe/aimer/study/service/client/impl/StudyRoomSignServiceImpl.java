@@ -4,11 +4,8 @@ import cn.nicomoe.aimer.study.client.http.v1.StudyRoomSignClient;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatConfirmClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomEspLightTurnClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientReqDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSettlePackageClientReqDTO;
@@ -67,11 +64,6 @@ public class StudyRoomSignServiceImpl implements StudyRoomSignService {
     }
 
     @Override
-    public StudyRoomRankClientRespDTO studyRank(StudyRoomRankClientReqDTO form) {
-        return signClient.studyRank(form).getData();
-    }
-
-    @Override
     public StudyRoomSeatConfirmClientRespDTO studySeatConfirm(StudyRoomSeatConfirmClientReqDTO form) {
         return signClient.studySeatConfirm(form).getData();
     }
@@ -89,10 +81,5 @@ public class StudyRoomSignServiceImpl implements StudyRoomSignService {
     @Override
     public StudyRoomUserPackageConfirmClientRespDTO studyUserPackageConfirm(StudyRoomUserPackageConfirmClientReqDTO form) {
         return signClient.studyUserPackageConfirm(form).getData();
-    }
-
-    @Override
-    public void espLightTurn(StudyRoomEspLightTurnClientReqDTO form) {
-        signClient.espLightTurn(form);
     }
 }

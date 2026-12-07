@@ -8,7 +8,9 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicInsert;
 import xyz.erupt.jpa.model.MetaModel;
 
 import java.io.Serial;
@@ -19,6 +21,7 @@ import java.io.Serial;
 @Getter
 @Setter
 @ToString
+@DynamicInsert
 @Entity
 @Table(name = "study_room_user_setting",
         uniqueConstraints = @UniqueConstraint(name = "uk_user_id", columnNames = "user_id"))
@@ -31,14 +34,24 @@ public class StudyRoomUserSettingDO extends MetaModel {
     /**
      * 系统用户 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "user_id", nullable = false)
     @Comment(value = "系统用户 ID")
     private Long userId;
 
     /**
+     * 微信小程序 appid，见 {@link cn.nicomoe.aimer.study.enums.StudyRoomAppidEnum}
+     */
+    @ColumnDefault(value = "''")
+    @Column(name = "appid", nullable = false, length = 64)
+    @Comment(value = "小程序 appid")
+    private String appid;
+
+    /**
      * 微信小程序 token（JWT），属于凭据，禁止输出到日志
      */
-    @Column(name = "token", length = 1024)
+    @ColumnDefault(value = "''")
+    @Column(name = "token", nullable = false, length = 1024)
     @Comment(value = "小程序 token")
     @ToString.Exclude
     private String token;
@@ -47,7 +60,8 @@ public class StudyRoomUserSettingDO extends MetaModel {
      * 配置 JSON，结构见 {@link StudyRoomUserConfigBO}（不含 token，token 见 {@link #token}），内含 Bark 地址等凭据，禁止输出到日志
      */
     @ToString.Exclude
-    @Column(name = "config_json", nullable = false, length = 16_777_215)
+    @ColumnDefault(value = "'{}'")
+    @Column(name = "config_json", nullable = false, length = 4096)
     @Comment(value = "配置 JSON")
     private String configJson;
 }

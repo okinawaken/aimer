@@ -7,47 +7,49 @@
    ========================================================================== */
 
 :root {
-    /* 纸与墨 */
-    --paper: #f1f2ec;
-    --paper-2: #e9ebe3;
+    /* 纸与墨：暖白纸面，层次靠细线与留白，而不是阴影 */
+    --paper: #f3f2ec;
+    --paper-2: #eaeae1;
     --surface: #ffffff;
-    --surface-2: #f6f7f2;
-    --surface-3: #eef1e9;
-    --ink: #17201a;
-    --ink-2: #3f4b43;
-    --muted: #5f6b62;
-    --muted-2: #6f7a71;
-    --line: #e1e6dc;
-    --line-strong: #c8d1c7;
+    --surface-2: #f7f7f1;
+    --surface-3: #eef0e7;
+    --ink: #141b16;
+    --ink-2: #39443c;
+    --muted: #5b675f;
+    --muted-2: #6b756d;
+    --line: #e2e5dc;
+    --line-strong: #cbd2c7;
 
-    /* 主色：松青 */
-    --accent: #2d6650;
-    --accent-deep: #214c3c;
-    --accent-soft: #e7efe9;
-    --accent-ink: #1a4434;
+    /* 主色：深松青。只用于动作、选中与状态，不做大面积底色 */
+    --accent: #1f5b45;
+    --accent-deep: #154434;
+    --accent-soft: #e8f0ea;
+    --accent-ink: #10382a;
 
     /* 状态 */
-    --ok: #2a7a55;
-    --ok-soft: #e7f3ec;
-    --warn: #8f5f12;
-    --warn-soft: #fbf2e1;
-    --warn-line: #efdab5;
-    --err: #a83a32;
+    --ok: #237a50;
+    --ok-soft: #e6f3ea;
+    --warn: #8a5a12;
+    --warn-soft: #faf1df;
+    --warn-line: #ecd6ae;
+    --err: #a13a32;
     --err-soft: #fbeae8;
-    --err-line: #efcac6;
+    --err-line: #efc9c4;
 
-    /* 圆角：小标签 8，控件 10，卡片 14，弹层 18；内层 = 外层 - 间距 */
-    --r-xs: 8px;
+    /* 圆角：标签 6，控件 10，卡片 14，弹层 20；内层 = 外层 - 间距 */
+    --r-xs: 6px;
     --r-sm: 10px;
     --r: 14px;
-    --r-lg: 18px;
+    --r-lg: 20px;
     --ease: cubic-bezier(.22, 1, .36, 1);
-    --shadow-1: 0 1px 2px rgba(20, 32, 24, .05), 0 1px 3px rgba(20, 32, 24, .04);
-    --shadow-2: 0 24px 64px -20px rgba(20, 32, 24, .38), 0 2px 8px rgba(20, 32, 24, .06);
-    --ring: 0 0 0 3px rgba(45, 102, 80, .18);
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --shadow-1: 0 1px 2px rgba(16, 26, 20, .04);
+    --shadow-2: 0 24px 60px -24px rgba(16, 26, 20, .35), 0 2px 8px rgba(16, 26, 20, .05);
+    --ring: 0 0 0 3px rgba(31, 91, 69, .16);
 
     --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
     --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 *, *::before, *::after {
@@ -56,7 +58,8 @@
 
 html {
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
+    /* 键盘焦点要立刻可见：全局不做平滑滚动，需要时由脚本单独指定 */
+    scroll-behavior: auto;
 }
 
 [hidden] {
@@ -68,11 +71,12 @@ body {
     min-height: 100vh;
     background: var(--paper);
     color: var(--ink);
-    font: 14px/1.65 var(--font-ui);
+    font: 14px/1.62 var(--font-ui);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-variant-numeric: tabular-nums;
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
 }
 
 ::selection {
@@ -109,6 +113,16 @@ p {
     border-radius: 6px;
 }
 
+/* 按钮与链接的键盘焦点：在描边之外再给一层浅环，贴着卡片边也不会被裁掉 */
+.btn:focus-visible,
+.page-btn:focus-visible,
+.filter-chip:focus-visible,
+.next-quick-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: var(--ring);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -124,7 +138,7 @@ p {
 .wrap {
     max-width: 1320px;
     margin: 0 auto;
-    padding: 26px 32px 64px;
+    padding: 24px 32px 72px;
 }
 
 /* 统一的页头：标题 + 一句用途说明 + 主要操作 */
@@ -166,8 +180,13 @@ p {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r);
-    box-shadow: var(--shadow-1);
+    box-shadow: none;
     overflow: hidden;
+    transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+
+.card:hover {
+    border-color: var(--line-strong);
 }
 
 .card + .card {
@@ -179,7 +198,7 @@ p {
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    padding: 16px 20px;
+    padding: 15px 20px;
     border-bottom: 1px solid var(--line);
     background: var(--surface);
 }
@@ -187,7 +206,7 @@ p {
 .card .hd h2,
 .card .hd h3 {
     font: 600 15px/1.4 var(--font-ui);
-    letter-spacing: .01em;
+    letter-spacing: .005em;
     white-space: nowrap;
 }
 
@@ -260,20 +279,20 @@ p {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 38px;
-    padding: 0 16px;
+    height: 36px;
+    padding: 0 14px;
     border: 1px solid var(--line-strong);
     background: var(--surface);
     color: var(--ink);
     border-radius: var(--r-sm);
     font: 500 13px/1 var(--font-ui);
-    letter-spacing: .01em;
+    letter-spacing: .005em;
     cursor: pointer;
     white-space: nowrap;
     text-decoration: none;
-    box-shadow: 0 1px 1px rgba(20, 32, 24, .04);
+    box-shadow: none;
     transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease),
-    transform .14s var(--ease), box-shadow .16s var(--ease);
+    transform .16s var(--ease), box-shadow .16s var(--ease);
 }
 
 .btn:hover:not(:disabled) {
@@ -282,11 +301,10 @@ p {
     background: var(--accent-soft);
     text-decoration: none;
     transform: translateY(-1px);
-    box-shadow: var(--shadow-1);
 }
 
 .btn:active:not(:disabled) {
-    transform: translateY(0) scale(.985);
+    transform: translateY(0) scale(.98);
     box-shadow: none;
 }
 
@@ -294,14 +312,14 @@ p {
     background: var(--accent);
     border-color: var(--accent);
     color: #fff;
-    box-shadow: 0 1px 2px rgba(20, 45, 33, .22), inset 0 1px 0 rgba(255, 255, 255, .12);
+    box-shadow: 0 1px 2px rgba(16, 45, 32, .18);
 }
 
 .btn.primary:hover:not(:disabled) {
     background: var(--accent-deep);
     border-color: var(--accent-deep);
     color: #fff;
-    box-shadow: 0 6px 16px -6px rgba(26, 68, 52, .55), inset 0 1px 0 rgba(255, 255, 255, .12);
+    box-shadow: 0 8px 18px -10px rgba(16, 45, 32, .55);
 }
 
 .btn.danger {
@@ -350,6 +368,19 @@ p {
     border-radius: var(--r-xs);
 }
 
+/* 忙碌态：文案前加一枚小转圈，按钮宽度不跳 */
+.btn[data-busy="1"]::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: .7;
+    animation: spin .7s linear infinite;
+}
+
 .btn:disabled {
     opacity: .55;
     cursor: not-allowed;
@@ -376,10 +407,10 @@ p {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 25px;
+    height: 24px;
     padding: 0 9px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     background: var(--surface-2);
     color: var(--ink-2);
@@ -390,8 +421,8 @@ p {
 /* 状态标签带一个小圆点，颜色只表示状态 */
 .tag::before {
     content: "";
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: currentColor;
     flex: none;
@@ -496,10 +527,10 @@ table {
 }
 
 th, td {
-    padding: 12px 16px;
+    padding: 11px 16px;
     text-align: left;
     border-bottom: 1px solid var(--line);
-    font-size: 13px;
+    font-size: 13.5px;
     vertical-align: middle;
 }
 
@@ -507,8 +538,8 @@ th {
     background: var(--surface-2);
     color: var(--muted);
     font-weight: 600;
-    font-size: 12px;
-    letter-spacing: .02em;
+    font-size: 11.5px;
+    letter-spacing: .04em;
     white-space: nowrap;
 }
 
@@ -570,23 +601,23 @@ tbody tr:hover td {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r);
-    padding: 18px 20px;
+    padding: 16px 20px;
     min-width: 0;
-    box-shadow: var(--shadow-1);
+    box-shadow: none;
 }
 
 .kpi .k {
     color: var(--muted);
-    font-size: 12px;
-    letter-spacing: .02em;
-    margin-bottom: 9px;
+    font-size: 11.5px;
+    letter-spacing: .03em;
+    margin-bottom: 8px;
 }
 
 .kpi .v {
-    font: 600 26px/1.15 var(--font-display);
+    font: 600 28px/1.12 var(--font-display);
     color: var(--ink);
     font-variant-numeric: tabular-nums;
-    letter-spacing: .01em;
+    letter-spacing: .005em;
 }
 
 .kpi .v.small {
@@ -652,7 +683,7 @@ input[type=password], select, textarea {
     background: var(--surface);
     color: var(--ink);
     font: inherit;
-    font-size: 13px;
+    font-size: 13.5px;
     outline: none;
     transition: border-color .16s var(--ease), box-shadow .16s var(--ease), background .16s var(--ease);
 }
@@ -1288,26 +1319,40 @@ select {
 }
 
 .toast {
-    padding: 12px 18px;
-    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 12px;
     background: var(--ink);
     color: #fff;
     font-size: 13px;
     line-height: 1.4;
-    box-shadow: var(--shadow-2);
-    border-left: 3px solid var(--ok);
+    box-shadow: 0 16px 40px -18px rgba(16, 26, 20, .5), 0 2px 8px rgba(16, 26, 20, .12);
     animation: fade .24s var(--ease);
+}
+
+.toast::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background: #7fd2a4;
 }
 
 .toast.err {
     background: var(--err);
-    border-left-color: #fff;
+}
+
+.toast.err::before {
+    background: #ffd2cc;
 }
 
 @keyframes fade {
     from {
         opacity: 0;
-        transform: translateY(-8px);
+        transform: translateY(-8px) scale(.98);
     }
     to {
         opacity: 1;
@@ -1832,6 +1877,53 @@ td .avatar {
     align-items: start;
 }
 
+/* 设置分组：组与组之间用一条细线断开，标题小而安静 */
+.setting-group + .setting-group {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+
+.setting-group-title {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font: 600 11.5px/1 var(--font-ui);
+    letter-spacing: .09em;
+}
+
+.setting-group-title + .setting-row {
+    padding-top: 0;
+}
+
+/* 保存状态：未修改时安静，有改动时用暖色提示 */
+.save-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.save-state::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.save-state.is-dirty {
+    border-color: var(--warn-line);
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
 /* 配置项：说明在左、控件在右，以虚线分隔成一组设置 */
 .setting-row {
     display: flex;
@@ -1879,6 +1971,21 @@ td .avatar {
 
 .setting-control {
     flex: 0 0 auto;
+}
+
+/* appid 等自定义下拉：桌面固定一列宽度，手机上铺满 */
+.setting-control-select {
+    width: 240px;
+}
+
+.setting-control-select .select-combo {
+    width: 100%;
+}
+
+@media (max-width: 560px) {
+    .setting-control-select {
+        width: 100%;
+    }
 }
 
 .setting-control > input[type=time] {
@@ -2036,6 +2143,14 @@ td .avatar {
     height: 42px;
     padding: 0 26px;
     font-size: 14px;
+}
+
+.token-guard-card .tg-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 /* ---------- Token 记录 ---------- */
@@ -2536,5 +2651,32 @@ td .avatar {
 
     .toolbar .btn {
         height: 44px;
+    }
+}
+
+/* ==============================
+   表格载入骨架
+   基础样式由各领域页面共用，尺寸修饰类（如 .sk-user、.sk-id）由页面自行定义
+   ============================== */
+.skeleton-row td {
+    padding-top: 15px;
+    padding-bottom: 15px;
+}
+
+.sk {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 37%, var(--surface-3) 63%);
+    background-size: 400% 100%;
+    animation: skShimmer 1.4s ease infinite;
+}
+
+@keyframes skShimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: 0 0;
     }
 }

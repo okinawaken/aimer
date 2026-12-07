@@ -25,6 +25,7 @@ import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
 import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.R;
+import xyz.erupt.upms.service.EruptUserService;
 
 import java.util.List;
 
@@ -38,6 +39,7 @@ import java.util.List;
 public class StudyRoomPackageCatalogController {
 
     private final StudyRoomPackageCatalogService packageCatalogService;
+    private final EruptUserService eruptUserService;
 
     /**
      * 分页查询套餐记录。
@@ -46,7 +48,8 @@ public class StudyRoomPackageCatalogController {
     @GetMapping
     public R<PageResultVO<StudyRoomPackageCatalogInfoVO>> page(Page page, StudyRoomPackageCatalogQuery query) {
         PageResultDTO<StudyRoomPackageCatalogInfoDTO> catalogPage = packageCatalogService.page(page, query);
-        return R.ok(catalogPage.toVO(StudyRoomPackageCatalogInfoVO.class));
+        PageResultVO<StudyRoomPackageCatalogInfoVO> catalogVO = catalogPage.toVO(StudyRoomPackageCatalogInfoVO.class);
+        return R.ok(catalogVO);
     }
 
     /**
@@ -77,7 +80,8 @@ public class StudyRoomPackageCatalogController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/sync")
     public R<Void> sync() {
-        packageCatalogService.syncNewPackages();
+        Long currentUid = eruptUserService.getCurrentUid();
+        packageCatalogService.syncNewPackages(currentUid);
         return R.ok();
     }
 
@@ -87,7 +91,8 @@ public class StudyRoomPackageCatalogController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/batch")
     public R<Void> batch(@Valid @RequestBody StudyRoomPackageCatalogBatchReqDTO req) {
-        packageCatalogService.batchGenerate(req);
+        Long currentUid = eruptUserService.getCurrentUid();
+        packageCatalogService.batchGenerate(currentUid, req);
         return R.ok();
     }
 

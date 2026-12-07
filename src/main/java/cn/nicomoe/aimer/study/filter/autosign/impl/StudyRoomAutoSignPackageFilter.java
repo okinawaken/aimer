@@ -39,7 +39,7 @@ public class StudyRoomAutoSignPackageFilter implements StudyRoomAutoSignFilter {
         form.setCurrentLng(venueClientRespDTO.getVenueLng());
         form.setCurrentLat(venueClientRespDTO.getVenueLat());
         form.setVenueId(reserveClientRespDTO.getVenueId());
-        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2Service.studyIndex(form, context.getUserId());
+        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2Service.studyIndex(context.getUserId(), form);
         CheckUtils.throwIfNull(indexClientRespDTO, "签到首页返回为空");
 
         StudyRoomUserPackageClientRespDTO userPackageClientRespDTO = indexClientRespDTO.getSignInUserPackage();

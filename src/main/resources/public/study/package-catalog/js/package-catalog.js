@@ -101,69 +101,16 @@ function priceCell(row) {
         + origText + '</span>';
 }
 
-/* 每小时价格：列头已说明口径，单元格只保留金额；2 位小数，极小值补足 4 位 */
-function fmtPriceHour(v) {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return '';
-    const digits = n > 0 && n < 0.01 ? 4 : 2;
-    return '¥' + n.toFixed(digits);
-}
-
-function priceHourCell(row) {
-    if (row.priceHour === null || row.priceHour === undefined || row.priceHour === '') {
-        return '<span class="muted">—</span>';
-    }
-    const text = fmtPriceHour(row.priceHour);
-    return text ? '<span class="price-hour-cell">' + esc(text) + '</span>' : '<span class="muted">—</span>';
-}
-
-/* 可用时长说明：直接展示上游文案，如“30小时”“1月(请假5天)” */
-function durationCell(row) {
-    const text = row.consumeUseNumDesc;
-    return text ? '<span class="duration-cell">' + esc(text) + '</span>' : '<span class="muted">—</span>';
-}
-
-
-/* 按钮忙碌态：返回还原函数 */
-function setBusy(btn, text) {
-    if (!btn || btn.dataset.busy === '1') {
-        return () => {
-        };
-    }
-    btn.dataset.busy = '1';
-    btn.dataset.text = btn.textContent;
-    if (text) btn.textContent = text;
-    btn.disabled = true;
-    return () => {
-        btn.dataset.busy = '';
-        btn.textContent = btn.dataset.text;
-        btn.disabled = false;
-    };
-}
-
 /* ===== 统计 / 类型 / 门店 ===== */
 function renderTypeOptions() {
-    /* 同一展示名称可能对应多个历史编码（如 1 / 5 都叫「小时」），合并为一个筛选项，值用逗号连接多个编码 */
-    const groupMap = new Map();
-    TYPE_ITEMS.forEach(t => {
-        const label = t.name || '未知';
-        const packageType = Number(t.id) || 0;
-        let group = groupMap.get(label);
-        if (!group) {
-            group = {label, codes: [], firstType: packageType};
-            groupMap.set(label, group);
-        }
-        group.codes.push(String(t.id));
-        group.firstType = Math.min(group.firstType, packageType);
-    });
-    const groups = Array.from(groupMap.values()).sort((a, b) => a.firstType - b.firstType);
+    /* 同一展示名称合并为一个筛选项，值用逗号连接多个历史编码 */
+    const groups = StudyPackage.groupTypeOptions(TYPE_ITEMS);
     /* 合并同名类型后的展示分组数 */
     setCount($('#statTypes'), groups.length);
     const current = $('#fPackageType').value;
     $('#fPackageType').innerHTML = '<option value="">全部类型</option>'
-        + groups.map(g => '<option value="' + esc(g.codes.join(',')) + '">'
-            + esc(g.label) + '</option>').join('');
-    if (current && groups.some(g => g.codes.join(',') === current)) {
+        + groups.map(g => '<option value="' + esc(g.value) + '">' + esc(g.label) + '</option>').join('');
+    if (current && groups.some(g => g.value === current)) {
         $('#fPackageType').value = current;
     }
     syncSelectCombo('fPackageType');
@@ -178,10 +125,7 @@ async function loadStats() {
 
 /* 套餐类型筛选项由前端从套餐筛选项接口读取 */
 async function loadTypeOptions() {
-    const opt = await api('package/v2/opt-list');
-    TYPE_ITEMS = ((opt && opt.packageTypeList) || [])
-        .filter(t => t && t.id !== null && t.id !== undefined)
-        .map(t => ({id: String(t.id), name: t.name || '未知'}));
+    TYPE_ITEMS = await StudyPackage.fetchTypeOptions();
     renderTypeOptions();
     renderFilterChips();
 }
@@ -232,11 +176,7 @@ function currentFilterQuery() {
 async function loadDurationOptions() {
     const query = currentFilterQuery();
     delete query.consumeUseNumDesc;
-    const list = await api('package-catalog/duration-options', {query});
-    DURATION_ITEMS = Array.from(new Set((list || [])
-        .filter(v => v !== null && v !== undefined)
-        .map(v => String(v).trim())
-        .filter(Boolean)));
+    DURATION_ITEMS = await StudyPackage.fetchDurationOptions(query);
     if (durationSelected && !DURATION_ITEMS.includes(durationSelected)) {
         durationSelected = '';
         $('#fDurationInput').value = '';
@@ -296,31 +236,37 @@ function renderSkeleton(tbody) {
     box.classList.remove('is-fresh');
     box.innerHTML = Array.from({length: 6}, () => '<tr class="skeleton-row">'
         + '<td class="col-id" data-label="套餐 ID"><span class="sk sk-id"></span></td>'
-        + '<td data-label="套餐名称"><span class="sk sk-name"></span></td>'
-        + '<td data-label="售价"><span class="sk sk-price"></span></td>'
-        + '<td data-label="可用时长"><span class="sk sk-duration"></span></td>'
+        + '<td class="col-name" data-label="套餐名称"><span class="sk sk-name"></span></td>'
+        + '<td class="col-price" data-label="售价"><span class="sk sk-price"></span></td>'
+        + '<td class="col-duration" data-label="可用时长"><span class="sk sk-duration"></span></td>'
+        + '<td class="col-limit" data-label="限购数量"><span class="sk sk-limit"></span></td>'
         + '<td class="col-price-hour" data-label="每小时价格"><span class="sk sk-price-hour"></span></td>'
         + '<td class="col-type" data-label="套餐类型"><span class="sk sk-type"></span></td>'
         + '<td data-label="上下架"><span class="sk sk-tag"></span></td>'
         + '<td data-label="在售"><span class="sk sk-tag"></span></td>'
-        + '<td data-label="门店数"><span class="sk sk-count"></span></td>'
-        + '<td data-label="操作"><span class="sk sk-ops"></span></td>'
+        + '<td class="col-count" data-label="门店数"><span class="sk sk-count"></span></td>'
+        + '<td class="col-ops" data-label="操作"><span class="sk sk-ops"></span></td>'
         + '</tr>').join('');
 }
 
 /* ===== 已选筛选条件 ===== */
-function selectedOptionText(select) {
-    const option = select.options[select.selectedIndex];
-    return option ? option.textContent.trim() : '';
-}
 
 /* 只列出偏离默认值的筛选 */
 function activeFilterChips() {
     const chips = [];
     if (venueSelected) chips.push({key: 'venue', label: '门店 · ' + venueSelected.name});
-    if ($('#fVenueArea').value) chips.push({key: 'area', label: '区域 · ' + selectedOptionText($('#fVenueArea'))});
-    if ($('#fPackageType').value) chips.push({key: 'type', label: '套餐类型 · ' + selectedOptionText($('#fPackageType'))});
-    if ($('#fOnSale').value) chips.push({key: 'onSale', label: '在售 · ' + selectedOptionText($('#fOnSale'))});
+    if ($('#fVenueArea').value) chips.push({
+        key: 'area',
+        label: '区域 · ' + StudyFilter.selectedOptionText($('#fVenueArea'))
+    });
+    if ($('#fPackageType').value) chips.push({
+        key: 'type',
+        label: '套餐类型 · ' + StudyFilter.selectedOptionText($('#fPackageType'))
+    });
+    if ($('#fOnSale').value) chips.push({
+        key: 'onSale',
+        label: '在售 · ' + StudyFilter.selectedOptionText($('#fOnSale'))
+    });
     if (durationSelected) chips.push({key: 'duration', label: '可用时长 · ' + durationSelected});
     const packageName = $('#fPackageName').value.trim();
     if (packageName) chips.push({key: 'name', label: '名称 · ' + packageName});
@@ -328,19 +274,11 @@ function activeFilterChips() {
 }
 
 function renderFilterChips() {
-    const box = $('#activeFilters');
-    if (!box) return;
-    const chips = activeFilterChips();
-    const panel = $('.filter-panel');
-    if (panel) panel.classList.toggle('is-filtered', chips.length > 0);
-    if (!chips.length) {
-        box.innerHTML = '<span class="filter-baseline">展示全部套餐</span>';
-        return;
-    }
-    box.innerHTML = chips.map(chip => '<button type="button" class="filter-chip" data-chip="' + chip.key
-        + '" title="移除该筛选"><span>' + esc(chip.label) + '</span>'
-        + '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" '
-        + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>').join('');
+    StudyFilter.renderChips({
+        chips: activeFilterChips(),
+        baseline: '展示全部套餐',
+        togglePanel: true
+    });
 }
 
 /* 点掉一个筛选标签：只清除该项，然后重新查询 */
@@ -389,7 +327,7 @@ async function loadList() {
         renderRows(rows);
         renderPager();
     } catch (e) {
-        tbody.innerHTML = '<tr><td class="empty" colspan="10"><span class="err-line">加载失败：'
+        tbody.innerHTML = '<tr><td class="empty" colspan="11"><span class="err-line">加载失败：'
             + esc(e.message) + '</span></td></tr>';
         $('#totalText').textContent = '共 0 条';
         $('#statFiltered').textContent = '0';
@@ -402,7 +340,7 @@ function renderRows(rows) {
     rowsById = new Map(rows.map(row => [String(row.packageId), row]));
     if (!rows.length) {
         tbody.classList.remove('is-fresh');
-        tbody.innerHTML = '<tr><td class="empty" colspan="10">'
+        tbody.innerHTML = '<tr><td class="empty" colspan="11">'
             + '<div class="tbl-empty">'
             + '<svg viewBox="0 0 24 24" aria-hidden="true">'
             + '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>'
@@ -421,8 +359,9 @@ function renderRows(rows) {
             + '<button type="button" class="pkg-link" data-detail="' + row.packageId + '" title="查看详情 · '
             + esc(dash(row.packageName)) + '">' + esc(dash(row.packageName)) + '</button></span></td>'
             + '<td class="col-price" data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
-            + '<td class="col-duration" data-label="可用时长"><span class="td-val">' + durationCell(row) + '</span></td>'
-            + '<td class="col-price-hour" data-label="每小时价格"><span class="td-val">' + priceHourCell(row) + '</span></td>'
+            + '<td class="col-duration" data-label="可用时长"><span class="td-val">' + StudyPackage.durationCell(row) + '</span></td>'
+            + '<td class="col-limit" data-label="限购数量"><span class="td-val">' + StudyPackage.limitCell(row) + '</span></td>'
+            + '<td class="col-price-hour" data-label="每小时价格"><span class="td-val">' + StudyPackage.priceHourCell(row) + '</span></td>'
             + '<td class="col-type" data-label="套餐类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
             + '<td class="col-state" data-label="上下架"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
             + '<td class="col-state" data-label="在售"><span class="td-val">' + onSaleBadge(row.onSale) + '</span></td>'
@@ -440,24 +379,9 @@ function renderRows(rows) {
     tbody.classList.add('is-fresh');
 }
 
-function pageItems(current, pages) {
-    if (pages <= 7) {
-        return Array.from({length: pages}, (_, i) => i + 1);
-    }
-    if (current <= 4) {
-        return [1, 2, 3, 4, 5, '…', pages];
-    }
-    if (current >= pages - 3) {
-        return [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages];
-    }
-    return [1, '…', current - 1, current, current + 1, '…', pages];
-}
-
 function renderPager() {
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    if (pageIndex > pages) pageIndex = pages;
-    if (pageIndex < 1) pageIndex = 1;
-
+    const pageState = StudyPager.render({total, pageSize, pageIndex});
+    pageIndex = pageState.pageIndex;
     $('#totalText').textContent = '共 ' + fmt.format(total) + ' 条';
     setCount($('#statFiltered'), total);
     const from = total ? (pageIndex - 1) * pageSize + 1 : 0;
@@ -465,26 +389,11 @@ function renderPager() {
     $('#listRange').textContent = total
         ? '第 ' + fmt.format(from) + '–' + fmt.format(to) + ' 条 · 共 ' + fmt.format(total) + ' 条'
         : '暂无结果';
-    $('#pageInfo').innerHTML = '第 <b>' + pageIndex + '</b> / <b>' + pages + '</b> 页';
-    $('#btnPrev').disabled = pageIndex <= 1;
-    $('#btnNext').disabled = pageIndex >= pages;
-    $('#pageNums').innerHTML = pageItems(pageIndex, pages).map(p => {
-        if (p === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
-        const current = p === pageIndex;
-        return '<button type="button" class="page-btn page-num' + (current ? ' is-current' : '') + '"'
-            + ' data-page="' + p + '" aria-label="第 ' + p + ' 页"' + (current ? ' aria-current="page"' : '') + '>'
-            + p + '</button>';
-    }).join('');
-    const jump = $('#pageJump');
-    jump.value = '';
-    jump.max = String(pages);
 }
 
 function goToPage(p) {
-    if (!Number.isInteger(p)) return;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    const target = Math.min(Math.max(1, p), pages);
-    if (target === pageIndex) return;
+    const target = StudyPager.clamp(p, total, pageSize);
+    if (target === null || target === pageIndex) return;
     pageIndex = target;
     loadList();
     window.scrollTo({top: 0, behavior: 'smooth'});
@@ -901,6 +810,8 @@ function syncSelectCombo(selectId) {
 
 function initSelectCombos() {
     $$('.select-combo').forEach(combo => {
+        /* 分页等由 study-select.js 统一增强的下拉，不再走套餐筛选的组合逻辑 */
+        if (combo.dataset.studyCombo === '1') return;
         const select = combo.querySelector('select');
         if (!select) return;
         const input = combo.querySelector('.select-combo-input');
@@ -1078,8 +989,7 @@ function detailItem(k, v) {
 }
 
 function readQty() {
-    const qty = Math.floor(Number($('#dQty').value));
-    return Number.isFinite(qty) && qty > 0 ? qty : 1;
+    return StudyPackage.clampQty($('#dQty').value);
 }
 
 function clampQty() {
@@ -1162,9 +1072,10 @@ function renderDetailHeader() {
     $('#dPrice').textContent = fmtPrice(pkg.price);
     $('#dOrig').textContent = (pkg.orig > 0 && pkg.orig !== pkg.price) ? '原价 ' + fmtPrice(pkg.orig) : '';
     $('#dType').textContent = pkg.type || '—';
+    $('#dLimit').textContent = StudyPackage.limitText(detailRow);
     const priceHour = Number(detailRow.priceHour);
     if (Number.isFinite(priceHour) && priceHour > 0) {
-        $('#dPriceHour').textContent = '约 ' + fmtPriceHour(priceHour) + ' / 小时';
+        $('#dPriceHour').textContent = '约 ' + StudyPackage.formatPriceHour(priceHour) + ' / 小时';
         $('#dPriceHour').hidden = false;
     } else {
         $('#dPriceHour').textContent = '';
@@ -1219,7 +1130,7 @@ function renderVenueList() {
                     : '')
                 + (areas
                     ? '<span class="pick-areas" title="可用区域：' + esc(areas) + '">可用区域：'
-                        + highlightMatch(areas, needle) + '</span>'
+                    + highlightMatch(areas, needle) + '</span>'
                     : '')
                 + '</span></button>';
         }).join('');
@@ -1289,6 +1200,7 @@ async function openDetail(packageId) {
     $('#dPriceHour').textContent = '';
     $('#dPriceHour').hidden = true;
     $('#dType').textContent = '—';
+    $('#dLimit').textContent = '—';
     $('#dShelf').textContent = '';
     $('#dOnSale').textContent = '';
     $('#dVenueCount').textContent = '—';
@@ -1409,25 +1321,20 @@ async function submitOrder() {
         if (!ok) return;
     }
 
-    const body = {
-        packageId: Number(detailRow.packageId),
-        venueId: Number(detailVenueId),
-        purchaseNum: qty
-    };
     /* 套餐类型与名称用于下单确认记录，缺失时后端仍按套餐 ID 正常下单 */
     const packageType = (detailLive && detailLive.packageType !== null && detailLive.packageType !== undefined)
         ? detailLive.packageType
         : (detailRow && detailRow.packageType);
-    if (packageType !== null && packageType !== undefined && packageType !== '') {
-        body.packageType = Number(packageType);
-    }
-    if (pkg.name) body.packageName = pkg.name;
-
     detailOrdering = true;
     const restore = setBusy($('#btnOrder'), '下单中…');
     try {
-        const order = await api('order/v2/confirm', {method: 'POST', body});
-        if (!order) throw new Error('下单接口未返回订单信息');
+        const order = await StudyOrder.create({
+            packageId: detailRow.packageId,
+            venueId: detailVenueId,
+            purchaseNum: qty,
+            packageType: packageType,
+            packageName: pkg.name
+        });
         showOrderResult(order, venue, qty);
         toast('下单成功，请在小程序中完成支付');
     } catch (e) {
@@ -1483,17 +1390,14 @@ async function quickOrder(packageId, btn) {
 
     const restore = setBusy(btn, '下单中…');
     try {
-        const body = {packageId: Number(packageId), venueId: Number(venue.id), purchaseNum: qty};
         /* 套餐类型与名称用于下单确认记录，缺失时后端仍按套餐 ID 正常下单 */
-        if (row.packageType !== null && row.packageType !== undefined && row.packageType !== '') {
-            body.packageType = Number(row.packageType);
-        }
-        if (row.packageName) body.packageName = row.packageName;
-        const order = await api('order/v2/confirm', {
-            method: 'POST',
-            body
+        const order = await StudyOrder.create({
+            packageId: packageId,
+            venueId: venue.id,
+            purchaseNum: qty,
+            packageType: row.packageType,
+            packageName: row.packageName
         });
-        if (!order) throw new Error('下单接口未返回订单信息');
         renderQuickOrderResult(order, pkgName, venue.name, qty, totalPrice);
         toast('下单成功，请在小程序中完成支付');
     } catch (e) {

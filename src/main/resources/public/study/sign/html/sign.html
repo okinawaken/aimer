@@ -5,9 +5,20 @@
     <base href="${base}/">
     <meta http-equiv="Cache-Control" content="no-store">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="自习室签到签退：查看在座座位、学习进度、下一笔预约，完成签到、换座与签退。">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml"
+          href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231f5b45%27/%3E%3Cpath d=%27M9 10h6a3 3 0 0 1 3 3v10a2 2 0 0 0-2-2H9z%27 fill=%27%23fff%27 opacity=%27.92%27/%3E%3Cpath d=%27M23 10h-6a3 3 0 0 0-3 3v10a2 2 0 0 1 2-2h7z%27 fill=%27%23fff%27 opacity=%27.7%27/%3E%3C/svg%3E">
+    <meta property="og:title" content="签到签退">
+    <meta property="og:description" content="自习室签到签退：查看在座座位、学习进度、下一笔预约，完成签到、换座与签退。">
+    <meta name="theme-color" content="#f3f2ec">
     <title>签到签退</title>
-    <link rel="stylesheet" href="study/shared/css/study.css?v=20261222">
-    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261223">
+    <link rel="stylesheet" href="study/shared/css/study.css?v=20261210c">
+    <link rel="stylesheet" href="study/shared/css/pages.css?v=20261209j">
+    <link rel="stylesheet" href="study/sign/css/sign.css?v=20261209j">
+    <link rel="stylesheet" href="study/shared/css/select.css?v=20261210b">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -61,7 +72,8 @@
                     <span class="venue-cap" id="kVenueCap">当前门店</span>
                     <span class="venue-name" id="kVenue">—</span>
                     <span class="spacer"></span>
-                    <select id="venueSelect" class="venue-select" hidden aria-label="选择门店"></select>
+                    <select id="venueSelect" class="venue-select" data-combo data-combo-inline hidden
+                            aria-label="选择门店"></select>
                 </div>
                 <div class="loc-warn" id="locWarn" hidden>
                     <span id="locWarnText">未获取到门店坐标</span>
@@ -107,8 +119,9 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="study/shared/js/study-token-guard.js?v=20261204"></script>
-<script src="study/shared/js/study-common.js?v=20261204b"></script>
-<script src="study/sign/js/sign.js?v=20261204c"></script>
+<script src="study/shared/js/study-common.js?v=20261209j"></script>
+<script src="study/shared/js/study-select.js?v=20261210b"></script>
+<script src="study/shared/js/study-token-guard.js?v=20261210c"></script>
+<script src="study/sign/js/sign.js?v=20261209j"></script>
 </body>
 </html>

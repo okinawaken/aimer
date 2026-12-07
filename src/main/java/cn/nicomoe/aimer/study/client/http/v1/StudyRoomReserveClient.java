@@ -1,6 +1,7 @@
 package cn.nicomoe.aimer.study.client.http.v1;
 
 import cn.nicomoe.aimer.study.client.http.StudyRoomBaseClient;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomAreaSelectClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomClientResult;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveAnotherCheckClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveCheckClientRespDTO;
@@ -8,6 +9,7 @@ import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveConfirmV1ClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveDateClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomReserveIndexClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatMapClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatQueryClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatQueryV1ClientReqDTO;
@@ -29,6 +31,18 @@ public interface StudyRoomReserveClient extends StudyRoomBaseClient {
      */
     @Get(url = "/mp/reserve/check")
     StudyRoomClientResult<StudyRoomReserveCheckClientRespDTO> reserveCheck();
+
+    /**
+     * 预约首页（banner + 门店列表 + 区域筛选），channelBili 为渠道标识。
+     */
+    @Get(url = "/mp/reserve/index")
+    StudyRoomClientResult<StudyRoomReserveIndexClientRespDTO> reserveIndex(@Query(value = "currentLng") Double currentLng, @Query(value = "currentLat") Double currentLat, @Query(value = "venueName") String venueName, @Query(value = "channelBili") Integer channelBili, @Query(value = "areaId") Long areaId);
+
+    /**
+     * 区域列表（预约首页筛选）
+     */
+    @Get(url = "/mp/reserve/area/select")
+    StudyRoomClientResult<StudyRoomAreaSelectClientRespDTO> reserveAreaSelect();
 
     /**
      * 可预约日期列表（默认返回今天起 N 天，N 由 sysConfig.reserveMaxDays 决定）

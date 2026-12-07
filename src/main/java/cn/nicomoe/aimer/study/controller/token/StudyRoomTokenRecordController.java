@@ -3,12 +3,17 @@ package cn.nicomoe.aimer.study.controller.token;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.model.vo.PageResultVO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBatchReqDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordBindReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomTokenRecordInfoDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserOrderClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserPackageItemClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserReserveClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.model.query.StudyRoomTokenRecordQuery;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomTokenRecordInfoVO;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomUserOrderVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomUserPackageItemVO;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomUserReserveVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomUserSignVO;
 import cn.nicomoe.aimer.study.service.token.StudyRoomTokenRecordService;
 import cn.nicomoe.aimer.util.MapstructUtils;
@@ -49,7 +54,8 @@ public class StudyRoomTokenRecordController {
     @GetMapping
     public R<PageResultVO<StudyRoomTokenRecordInfoVO>> page(Page page, StudyRoomTokenRecordQuery query) {
         PageResultDTO<StudyRoomTokenRecordInfoDTO> recordPage = tokenRecordService.page(page, query);
-        return R.ok(recordPage.toVO(StudyRoomTokenRecordInfoVO.class));
+        PageResultVO<StudyRoomTokenRecordInfoVO> recordVO = recordPage.toVO(StudyRoomTokenRecordInfoVO.class);
+        return R.ok(recordVO);
     }
 
     /**
@@ -70,7 +76,8 @@ public class StudyRoomTokenRecordController {
     @GetMapping(value = "/packages")
     public R<List<StudyRoomUserPackageItemVO>> packages(@RequestParam(value = "token") String token) {
         List<StudyRoomUserPackageItemClientRespDTO> packageList = tokenRecordService.listPackages(token);
-        return R.ok(MapstructUtils.convert(packageList, StudyRoomUserPackageItemVO.class));
+        List<StudyRoomUserPackageItemVO> packageVOList = MapstructUtils.convert(packageList, StudyRoomUserPackageItemVO.class);
+        return R.ok(packageVOList);
     }
 
     /**
@@ -80,7 +87,30 @@ public class StudyRoomTokenRecordController {
     @GetMapping(value = "/signs")
     public R<List<StudyRoomUserSignVO>> signs(@RequestParam(value = "token") String token) {
         List<StudyRoomUserSignClientRespDTO> signList = tokenRecordService.listSigns(token);
-        return R.ok(MapstructUtils.convert(signList, StudyRoomUserSignVO.class));
+        List<StudyRoomUserSignVO> signVOList = MapstructUtils.convert(signList, StudyRoomUserSignVO.class);
+        return R.ok(signVOList);
+    }
+
+    /**
+     * 按前端传入的小程序 Token 查询该用户的订单。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/orders")
+    public R<List<StudyRoomUserOrderVO>> orders(@RequestParam(value = "token") String token) {
+        List<StudyRoomUserOrderClientRespDTO> orderList = tokenRecordService.listOrders(token);
+        List<StudyRoomUserOrderVO> orderVOList = MapstructUtils.convert(orderList, StudyRoomUserOrderVO.class);
+        return R.ok(orderVOList);
+    }
+
+    /**
+     * 按前端传入的小程序 Token 查询该用户的预约。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/reserves")
+    public R<List<StudyRoomUserReserveVO>> reserves(@RequestParam(value = "token") String token) {
+        List<StudyRoomUserReserveClientRespDTO> reserveList = tokenRecordService.listReserves(token);
+        List<StudyRoomUserReserveVO> reserveVOList = MapstructUtils.convert(reserveList, StudyRoomUserReserveVO.class);
+        return R.ok(reserveVOList);
     }
 
     /**
@@ -104,13 +134,14 @@ public class StudyRoomTokenRecordController {
     }
 
     /**
-     * 选用指定 Token 作为 bindMobile 接口的返回数据，并同步更新当前登录用户绑定的 Token。
+     * 选用指定 Token 作为 bindMobile 接口的返回数据，并把 appid 与 Token 一起保存到当前登录用户设置。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/{id}/use-bind-mobile")
-    public R<Void> applyBindMobileToken(@PathVariable(value = "id") Long id) {
+    public R<Void> applyBindMobileToken(@PathVariable(value = "id") Long id,
+                                        @Valid @RequestBody StudyRoomTokenRecordBindReqDTO req) {
         Long currentUid = eruptUserService.getCurrentUid();
-        tokenRecordService.applyBindMobileToken(id, currentUid);
+        tokenRecordService.applyBindMobileToken(currentUid, id, req);
         return R.ok();
     }
 }

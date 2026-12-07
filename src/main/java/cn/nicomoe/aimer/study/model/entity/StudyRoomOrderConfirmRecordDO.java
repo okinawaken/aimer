@@ -13,6 +13,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import xyz.erupt.jpa.model.MetaModel;
@@ -26,6 +27,7 @@ import java.io.Serial;
 @Setter
 @ToString
 @AutoMapper(target = StudyRoomOrderConfirmRecordInfoDTO.class)
+@DynamicInsert
 @Entity
 @Table(name = "study_room_order_confirm_record",
         indexes = {
@@ -40,6 +42,7 @@ public class StudyRoomOrderConfirmRecordDO extends MetaModel {
     /**
      * 系统用户 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "user_id", nullable = false)
     @Comment(value = "系统用户 ID")
     private Long userId;
@@ -47,55 +50,63 @@ public class StudyRoomOrderConfirmRecordDO extends MetaModel {
     /**
      * 小程序用户名称
      */
-    @Column(name = "user_name", length = 64)
+    @ColumnDefault(value = "''")
+    @Column(name = "user_name", nullable = false, length = 64)
     @Comment(value = "小程序用户名称")
     private String userName;
 
     /**
      * 小程序用户昵称
      */
-    @Column(name = "nickname", length = 64)
+    @ColumnDefault(value = "''")
+    @Column(name = "nickname", nullable = false, length = 64)
     @Comment(value = "小程序用户昵称")
     private String nickname;
 
     /**
      * 小程序用户手机号
      */
-    @Column(name = "mobile", length = 20)
+    @ColumnDefault(value = "''")
+    @Column(name = "mobile", nullable = false, length = 20)
     @Comment(value = "小程序用户手机号")
     private String mobile;
 
     /**
      * 套餐 ID
      */
-    @Column(name = "package_id")
+    @ColumnDefault(value = "0")
+    @Column(name = "package_id", nullable = false)
     @Comment(value = "套餐 ID")
     private Long packageId;
 
     /**
      * 套餐类型编码，见 {@link StudyRoomPackageTypeEnum}
      */
-    @Column(name = "package_type")
+    @ColumnDefault(value = "0")
+    @Column(name = "package_type", nullable = false)
     @Comment(value = "套餐类型编码")
     private Integer packageType;
 
     /**
      * 套餐名称
      */
-    @Column(name = "package_name", length = 512)
+    @ColumnDefault(value = "''")
+    @Column(name = "package_name", nullable = false, length = 512)
     @Comment(value = "套餐名称")
     private String packageName;
 
     /**
      * 购买数量
      */
-    @Column(name = "purchase_num")
+    @ColumnDefault(value = "0")
+    @Column(name = "purchase_num", nullable = false)
     @Comment(value = "购买数量")
     private Integer purchaseNum;
 
     /**
      * 完整下单请求 JSON，对应 {@link cn.nicomoe.aimer.study.model.dto.StudyRoomBuyV2PackageConfirmClientReqDTO}
      */
+    @ColumnDefault(value = "'{}'")
     @Column(name = "request_json", nullable = false, length = 4096)
     @Comment(value = "完整下单请求 JSON")
     private String requestJson;
@@ -103,14 +114,16 @@ public class StudyRoomOrderConfirmRecordDO extends MetaModel {
     /**
      * 下单返回 JSON，对应 {@link cn.nicomoe.aimer.study.model.dto.StudyRoomBuyOrderClientRespDTO}，失败时为空
      */
-    @Column(name = "response_json", length = 4096)
+    @ColumnDefault(value = "'{}'")
+    @Column(name = "response_json", nullable = false, length = 4096)
     @Comment(value = "下单返回 JSON")
     private String responseJson;
 
     /**
      * 失败原因，成功时为空
      */
-    @Column(name = "error_message", length = 4096)
+    @ColumnDefault(value = "''")
+    @Column(name = "error_message", nullable = false, length = 4096)
     @Comment(value = "失败原因")
     private String errorMessage;
 

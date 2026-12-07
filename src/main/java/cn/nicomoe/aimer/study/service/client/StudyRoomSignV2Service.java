@@ -15,15 +15,15 @@ public interface StudyRoomSignV2Service {
     /**
      * 签到首页（指定用户）。
      */
-    StudyRoomIndexClientRespDTO studyIndex(StudyRoomIndexClientReqDTO form, Long userId);
+    StudyRoomIndexClientRespDTO studyIndex(Long userId, StudyRoomIndexClientReqDTO form);
 
     /**
      * 签到选座座位图（指定用户）。
      */
-    StudyRoomSignSeatListClientRespDTO studySeatList(StudyRoomSignSeatQueryClientReqDTO form, Long userId);
+    StudyRoomSignSeatListClientRespDTO studySeatList(Long userId, StudyRoomSignSeatQueryClientReqDTO form);
 
     /**
      * 签退（指定用户）。
      */
-    StudyRoomSignOutClientRespDTO studySignOut(StudyRoomSignOutClientReqDTO form, Long userId);
+    StudyRoomSignOutClientRespDTO studySignOut(Long userId, StudyRoomSignOutClientReqDTO form);
 }

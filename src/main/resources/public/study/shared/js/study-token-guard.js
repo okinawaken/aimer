@@ -1,81 +1,12 @@
 /* ==========================================================================
- * 自习室 · Token 绑定守卫
- * 在加载任何上游数据前，先校验当前用户是否已绑定小程序 token；
- * 未绑定时渲染引导卡片，跳转至「用户设置」完成绑定。
+ * 自习室 · Token / appid 绑定守卫
+ * 在加载任何上游数据前，先校验当前用户是否已绑定小程序 token 并选择 appid；
+ * 未完成时渲染引导卡片，跳转至「用户设置」补齐配置。
+ * 依赖 study-common.js 提供的 TOKEN / BASE 与 data-tpl 点击代理，
  * 各 tpl 页面在初始化前调用 StudyTokenGuard.ensure(onBound)。
  * ========================================================================== */
 (function () {
     'use strict';
-
-    function saveToken(token) {
-        if (!token) return;
-        try {
-            sessionStorage.setItem('study_token', token);
-        } catch (e) {
-        }
-    }
-
-    function readStoredToken() {
-        try {
-            return sessionStorage.getItem('study_token') || '';
-        } catch (e) {
-            return '';
-        }
-    }
-
-    /* token 只从 URL 读取一次，写回 sessionStorage 后立即从地址栏移除，避免进入历史与日志 */
-    function readTokenParam() {
-        var fromUrl = new URLSearchParams(location.search).get('_token') || '';
-        if (fromUrl) {
-            saveToken(fromUrl);
-            var u = new URL(location.href);
-            u.searchParams.delete('_token');
-            history.replaceState(null, '', u.pathname + u.search + u.hash);
-        }
-        return fromUrl;
-    }
-
-    var TOKEN = (function () {
-        var fromUrl = readTokenParam();
-        try {
-            if (parent && parent.getAppToken) {
-                var t = parent.getAppToken();
-                if (t && t.token) {
-                    saveToken(t.token);
-                    return t.token;
-                }
-            }
-        } catch (e) {
-        }
-        return readStoredToken() || fromUrl;
-    })();
-    var BASE = document.baseURI;
-
-    /**
-     * 在 Erupt SPA 内跳转自定义页面。
-     * 自定义页面运行在 iframe 中，直接访问 erupt-api/tpl/** 会脱离 SPA 登录态并返回 401，
-     * 因此改为修改父级路由 hash，由 Erupt 自己带登录态加载目标页。
-     * @param {String} route 形如 study/user-setting
-     */
-    function openTpl(route) {
-        var hash = '#/tpl/' + String(route || '').replace(/^#?\/?(tpl\/)?/, '');
-        try {
-            if (window.parent && window.parent !== window && window.parent.location) {
-                window.parent.location.hash = hash;
-                return;
-            }
-        } catch (e) {
-        }
-        window.location.hash = hash;
-    }
-
-    /* 所有带 data-tpl 的链接统一走 SPA 路由，避免 401 */
-    document.addEventListener('click', function (e) {
-        var el = e.target && e.target.closest ? e.target.closest('[data-tpl]') : null;
-        if (!el) return;
-        e.preventDefault();
-        openTpl(el.getAttribute('data-tpl'));
-    });
 
     function fetchSetting() {
         var url = new URL('erupt-api/study/user-setting/me', BASE);
@@ -96,36 +27,48 @@
         });
     }
 
-    function renderGuide() {
+    function renderGuide(missing) {
+        var appidMissing = missing && missing.appid;
+        var tokenMissing = missing && missing.token;
+        var title = '尚未绑定小程序 Token';
+        var desc = '使用自习室功能前，需要先绑定微信小程序登录凭据（Token）：可在「用户设置」中填写，也可在「凭证管理」中为当前账号选用 Token。完成后回到本页面刷新即可。';
+        if (appidMissing && tokenMissing) {
+            title = '尚未完成小程序配置';
+            desc = '使用自习室功能前，需要先选择小程序 appid 并绑定登录凭据（Token）：可在「用户设置」中一次完成，也可在「凭证管理」中为当前账号选用 Token。完成后回到本页面刷新即可。';
+        } else if (appidMissing) {
+            title = '尚未选择小程序 appid';
+            desc = '使用自习室功能前，需要先选择所属的微信小程序：可在「用户设置」中选择，也可在「凭证管理」中为当前账号选用 Token 时一并保存。完成后回到本页面刷新即可。';
+        }
         var mask = document.createElement('div');
         mask.className = 'token-guard';
         mask.innerHTML =
             '<div class="token-guard-card">' +
-            '<div class="tg-icon" aria-hidden="true">未绑定</div>' +
-            '<h2>尚未绑定小程序 Token</h2>' +
-            '<p>使用自习室功能前，需要先在「用户设置」中绑定微信小程序登录凭据（Token），绑定完成后回到本页面刷新即可。</p>' +
+            '<div class="tg-icon" aria-hidden="true">未配置</div>' +
+            '<h2>' + title + '</h2>' +
+            '<p>' + desc + '</p>' +
+            '<div class="tg-actions">' +
             '<a class="btn primary" href="#/tpl/study/user-setting" data-tpl="study/user-setting">前往用户设置</a>' +
+            '<a class="btn" href="#/tpl/study/token-record" data-tpl="study/token-record">前往凭证管理</a>' +
+            '</div>' +
             '</div>';
         document.body.innerHTML = '';
         document.body.appendChild(mask);
     }
 
     window.StudyTokenGuard = {
-        TOKEN: TOKEN,
-        BASE: BASE,
-        openTpl: openTpl,
         /**
-         * 校验 token 绑定状态：已绑定则执行 onBound，未绑定则渲染引导卡片。
-         * @param {Function} onBound 已绑定时的回调
+         * 校验 token 与 appid：都就绪时执行 onBound，否则渲染引导卡片。
+         * @param {Function} onBound 已就绪时的回调
          */
         ensure: function (onBound) {
             return fetchSetting().then(function (data) {
                 var token = data && data.token ? String(data.token).trim() : '';
-                if (token) {
+                var appid = data && data.appid ? String(data.appid).trim() : '';
+                if (token && appid) {
                     if (typeof onBound === 'function') onBound();
                     return;
                 }
-                renderGuide();
+                renderGuide({appid: !appid, token: !token});
             }).catch(function () {
                 /* 读取设置失败时不阻断页面，交由各接口自身的错误处理 */
                 if (typeof onBound === 'function') onBound();

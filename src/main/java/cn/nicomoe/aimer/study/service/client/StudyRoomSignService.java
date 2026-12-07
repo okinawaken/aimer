@@ -3,11 +3,8 @@ package cn.nicomoe.aimer.study.service.client;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomChangeSeatConfirmClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomEspLightTurnClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientRespDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientReqDTO;
-import cn.nicomoe.aimer.study.model.dto.StudyRoomRankClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatConfirmClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSeatConfirmClientRespDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomSettlePackageClientReqDTO;
@@ -58,11 +55,6 @@ public interface StudyRoomSignService {
     StudyRoomSignOutClientRespDTO studySignOut(StudyRoomSignOutClientReqDTO form);
 
     /**
-     * 学习排行榜。
-     */
-    StudyRoomRankClientRespDTO studyRank(StudyRoomRankClientReqDTO form);
-
-    /**
      * 签到选座确认。
      */
     StudyRoomSeatConfirmClientRespDTO studySeatConfirm(StudyRoomSeatConfirmClientReqDTO form);
@@ -81,9 +73,4 @@ public interface StudyRoomSignService {
      * 确认签退结算套餐。
      */
     StudyRoomUserPackageConfirmClientRespDTO studyUserPackageConfirm(StudyRoomUserPackageConfirmClientReqDTO form);
-
-    /**
-     * 座位灯控。
-     */
-    void espLightTurn(StudyRoomEspLightTurnClientReqDTO form);
 }

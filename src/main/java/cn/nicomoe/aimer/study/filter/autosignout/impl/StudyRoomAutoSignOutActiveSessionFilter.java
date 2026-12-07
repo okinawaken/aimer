@@ -8,6 +8,7 @@ import cn.nicomoe.aimer.study.filter.autosignout.StudyRoomAutoSignOutFilter;
 import cn.nicomoe.aimer.study.model.context.StudyRoomAutoSignOutContext;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientReqDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomIndexClientRespDTO;
+import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSignClientRespDTO;
 import cn.nicomoe.aimer.study.service.client.StudyRoomSignV2Service;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +34,7 @@ public class StudyRoomAutoSignOutActiveSessionFilter implements StudyRoomAutoSig
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoSignOutContext context) {
         StudyRoomIndexClientReqDTO form = new StudyRoomIndexClientReqDTO();
-        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2Service.studyIndex(form, context.getUserId());
+        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2Service.studyIndex(context.getUserId(), form);
         context.setIndexClientRespDTO(indexClientRespDTO);
         CheckUtils.throwIfNull(indexClientRespDTO, "签到首页返回为空");
 
@@ -49,8 +50,16 @@ public class StudyRoomAutoSignOutActiveSessionFilter implements StudyRoomAutoSig
         if (CollUtil.isEmpty(indexClientRespDTO.getUserSignInfoList())) {
             return FilterResultDTO.fail("未找到可用结算套餐");
         }
+        Long userSignId = indexClientRespDTO.getUserSignId();
+        StudyRoomUserSignClientRespDTO currentSign = CollUtil.emptyIfNull(indexClientRespDTO.getUserSignInfoList()).stream()
+                .filter(sign -> Objects.equals(sign.getId(), userSignId))
+                .findFirst()
+                .orElse(null);
+        if (Objects.isNull(currentSign)) {
+            return FilterResultDTO.fail("未找到当前签到记录");
+        }
         LocalDateTime now = LocalDateTime.now();
-        String signOutExpectTimeStr = now.getYear() + "-" + CollUtil.getFirst(indexClientRespDTO.getUserSignInfoList()).getSignOutExpectTimeStr();
+        String signOutExpectTimeStr = now.getYear() + "-" + currentSign.getSignOutExpectTimeStr();
         LocalDateTime signOutExpectTime = LocalDateTimeUtil.parse(signOutExpectTimeStr, "yyyy-MM-dd HH:mm");
         if (now.isBefore(signOutExpectTime)) {
             return FilterResultDTO.fail("未到预计签退时间");

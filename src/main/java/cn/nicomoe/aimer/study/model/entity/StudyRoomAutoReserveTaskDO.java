@@ -13,6 +13,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import xyz.erupt.jpa.model.MetaModel;
@@ -27,6 +28,7 @@ import java.time.LocalDate;
 @Setter
 @ToString
 @AutoMapper(target = StudyRoomAutoReserveTaskInfoDTO.class)
+@DynamicInsert
 @Entity
 @Table(name = "study_room_auto_reserve_task",
         indexes = {
@@ -41,6 +43,7 @@ public class StudyRoomAutoReserveTaskDO extends MetaModel {
     /**
      * 系统用户 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "user_id", nullable = false)
     @Comment(value = "系统用户 ID")
     private Long userId;
@@ -48,6 +51,7 @@ public class StudyRoomAutoReserveTaskDO extends MetaModel {
     /**
      * 门店 ID
      */
+    @ColumnDefault(value = "0")
     @Column(name = "venue_id", nullable = false)
     @Comment(value = "门店 ID")
     private Long venueId;
@@ -55,6 +59,7 @@ public class StudyRoomAutoReserveTaskDO extends MetaModel {
     /**
      * 门店名称（冗余，避免列表页反复调上游）
      */
+    @ColumnDefault(value = "''")
     @Column(name = "venue_name", nullable = false, length = 128)
     @Comment(value = "门店名称")
     private String venueName;
@@ -62,7 +67,8 @@ public class StudyRoomAutoReserveTaskDO extends MetaModel {
     /**
      * 任务详情 JSON，结构见 {@link StudyRoomAutoReserveTaskConfigBO}
      */
-    @Column(name = "task_json", nullable = false, length = 16_777_215)
+    @ColumnDefault(value = "'{}'")
+    @Column(name = "task_json", nullable = false, length = 4096)
     @Comment(value = "任务详情 JSON")
     private String taskJson;
 
@@ -78,14 +84,16 @@ public class StudyRoomAutoReserveTaskDO extends MetaModel {
     /**
      * 暂停原因
      */
-    @Column(name = "pause_reason")
+    @ColumnDefault(value = "''")
+    @Column(name = "pause_reason", nullable = false)
     @Comment(value = "暂停原因")
     private String pauseReason;
 
     /**
-     * 放号基线日期
+     * 放号基线日期，默认 1970-01-01 表示尚无基线
      */
-    @Column(name = "last_max_reserve_date")
+    @ColumnDefault(value = "'1970-01-01'")
+    @Column(name = "last_max_reserve_date", nullable = false)
     @Comment(value = "放号基线日期")
     private LocalDate lastMaxReserveDate;
 }

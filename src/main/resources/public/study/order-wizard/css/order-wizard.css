@@ -6,18 +6,18 @@
 
 /* ---------- 页头执行身份 ---------- */
 .ow-hero {
-    padding: 30px 34px;
-    gap: 32px;
+    padding: 20px 24px;
+    gap: 24px;
 }
 
 .ow-hero .hero-title {
-    font-size: 32px;
-    letter-spacing: .015em;
+    font-size: 26px;
+    letter-spacing: .005em;
 }
 
 .ow-hero .hero-sub {
-    max-width: 62ch;
-    font-size: 13.5px;
+    max-width: 72ch;
+    font-size: 13px;
     text-wrap: wrap;
 }
 
@@ -29,7 +29,7 @@
 }
 
 .ow-reset {
-    height: 40px;
+    height: 38px;
     flex: none;
 }
 
@@ -39,11 +39,11 @@
     gap: 12px;
     min-width: 268px;
     max-width: 340px;
-    padding: 10px 14px;
+    padding: 9px 14px;
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--surface);
-    box-shadow: var(--shadow-1);
+    box-shadow: none;
     text-align: left;
 }
 
@@ -130,21 +130,21 @@
 
 /* ---------- 步骤条 ---------- */
 .ow-nav {
-    margin-bottom: 18px;
+    margin-bottom: 14px;
 }
 
 .ow-steps {
-    --node: 36px;
+    --node: 34px;
     --node-gap: 6px;
     display: flex;
     align-items: flex-start;
     margin: 0;
-    padding: 18px 28px 16px;
+    padding: 16px 24px 14px;
     list-style: none;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    box-shadow: var(--shadow-1);
+    box-shadow: none;
 }
 
 .ow-steps li {
@@ -288,7 +288,7 @@
 .ow-card .hd.ow-hd {
     flex-wrap: nowrap;
     gap: 14px;
-    padding: 20px 26px;
+    padding: 18px 24px;
 }
 
 .ow-hd-no {
@@ -328,7 +328,7 @@
 }
 
 .ow-card .bd {
-    padding: 22px 26px 26px;
+    padding: 20px 24px 24px;
 }
 
 /* 切步骤时程序化聚焦 h2 只供读屏播报，不画可见焦点框 */
@@ -626,37 +626,80 @@
 }
 
 .ow-user {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
     padding: 14px 16px;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
     background: var(--surface);
     color: var(--ink);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
     transition: border-color .16s var(--ease), background .16s var(--ease), box-shadow .16s var(--ease),
     transform .14s var(--ease);
 }
 
-.ow-user:hover:not(:disabled) {
+.ow-user:not(.is-disabled):hover {
     border-color: var(--line-strong);
     box-shadow: var(--shadow-1);
     transform: translateY(-1px);
 }
 
-.ow-user[aria-pressed="true"] {
+.ow-user.is-selected {
     border-color: var(--accent);
     background: var(--accent-soft);
     box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.ow-user:disabled {
+.ow-user.is-disabled {
     opacity: .6;
+}
+
+/* 主点击区只负责选中；「详情」是独立的兄弟按钮，避免按钮嵌套 */
+.ow-user-select {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-xs);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ow-user-select:disabled {
     cursor: not-allowed;
+}
+
+.ow-user-select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.ow-user-detail {
+    flex: none;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--surface-2);
+    color: var(--muted);
+    font: 500 11.5px/1 var(--font-ui);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .16s var(--ease), background .16s var(--ease), color .16s var(--ease);
+}
+
+.ow-user-detail:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
 }
 
 .ow-user-avatar {
@@ -671,7 +714,7 @@
     font: 600 15px/1 var(--font-display);
 }
 
-.ow-user[aria-pressed="true"] .ow-user-avatar {
+.ow-user.is-selected .ow-user-avatar {
     background: var(--accent);
     color: #fff;
 }
@@ -736,12 +779,12 @@
     transition: background .16s var(--ease), border-color .16s var(--ease);
 }
 
-.ow-user[aria-pressed="true"] .ow-user-pick {
+.ow-user.is-selected .ow-user-pick {
     border-color: var(--accent);
     background: var(--accent);
 }
 
-.ow-user[aria-pressed="true"] .ow-user-pick::after {
+.ow-user.is-selected .ow-user-pick::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -966,45 +1009,91 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
     min-height: 198px;
-    padding: 16px 18px;
+    padding: 0;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
     background: var(--surface);
     color: var(--ink);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
     transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease),
     transform .14s var(--ease);
 }
 
-.ow-pkg-card:hover:not(:disabled) {
+.ow-pkg-card:not(.is-disabled):hover {
     border-color: var(--line-strong);
     box-shadow: 0 8px 22px -14px rgba(20, 32, 24, .45);
     transform: translateY(-2px);
 }
 
-.ow-pkg-card:active:not(:disabled) {
+.ow-pkg-card:not(.is-disabled):active {
     transform: translateY(0) scale(.995);
 }
 
-.ow-pkg-card[aria-pressed="true"] {
+.ow-pkg-card.is-selected {
     border-color: var(--accent);
     background: var(--accent-soft);
     box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.ow-pkg-card:disabled {
+.ow-pkg-card.is-disabled {
     opacity: .62;
+}
+
+/* 主点击区负责选中；「详情」是独立的兄弟按钮，避免按钮嵌套 */
+.ow-pkg-select {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ow-pkg-select:disabled {
     cursor: not-allowed;
+}
+
+.ow-pkg-select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--r-sm);
+}
+
+.ow-pkg-detail {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--surface);
+    color: var(--muted);
+    font: 500 11.5px/1 var(--font-ui);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .16s var(--ease), background .16s var(--ease), color .16s var(--ease);
+}
+
+.ow-pkg-detail:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
 }
 
 .ow-pkg-top {
     display: flex;
     align-items: flex-start;
     gap: 8px;
+    padding-right: 48px;
 }
 
 .ow-pkg-name {
@@ -1090,13 +1179,13 @@
     transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease);
 }
 
-.ow-pkg-card[aria-pressed="true"] .ow-pkg-mark {
+.ow-pkg-card.is-selected .ow-pkg-mark {
     border-color: var(--accent);
     background: var(--accent);
     color: #fff;
 }
 
-.ow-pkg-card[aria-pressed="true"] .ow-pkg-foot {
+.ow-pkg-card.is-selected .ow-pkg-foot {
     border-color: rgba(45, 102, 80, .22);
     color: var(--accent-ink);
 }
@@ -1128,10 +1217,10 @@
     flex-direction: column;
     padding: 16px 18px 18px;
     border: 1px solid var(--line);
-    border-top: 3px solid var(--accent);
+    border-top: 2px solid var(--accent);
     border-radius: var(--r);
     background: var(--surface);
-    box-shadow: var(--shadow-1);
+    box-shadow: none;
 }
 
 .ow-config-head {
@@ -1791,7 +1880,7 @@
 
 @media (max-width: 860px) {
     .ow-hero {
-        padding: 24px 22px;
+        padding: 18px 20px;
     }
 
     .ow-hero-actions {
@@ -2010,5 +2099,200 @@
     .ow-pkg-card:hover:not(:disabled),
     .ow-pkg-card:active:not(:disabled) {
         transform: none;
+    }
+}
+
+/* ---------- 详情抽屉：用户 / 套餐 ---------- */
+.ow-user-drawer {
+    width: 560px;
+}
+
+.ow-pkg-drawer {
+    width: 760px;
+}
+
+/* 用户详情字段含日期，两列比三列更从容 */
+.ow-user-drawer .info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ow-drawer-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 4px 0 18px;
+    border-bottom: 1px solid var(--line);
+}
+
+.ow-drawer-hero-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ow-drawer-name {
+    color: var(--ink);
+    font: 600 22px/1.3 var(--font-display);
+    word-break: break-word;
+}
+
+.ow-drawer-sub {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.ow-drawer-price {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.ow-drawer-price strong {
+    color: var(--accent-ink);
+    font: 600 26px/1 var(--font-display);
+    letter-spacing: -.01em;
+}
+
+.ow-drawer-price s {
+    color: var(--muted-2);
+    font-size: 12px;
+}
+
+.ow-detail-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ow-detail-stat {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+}
+
+.ow-detail-stat .k {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ow-detail-stat .v {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink);
+    font: 600 20px/1.2 var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.ow-detail-long {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 12.5px;
+    line-height: 1.65;
+}
+
+.ow-detail-long:last-child {
+    border-bottom: 0;
+}
+
+.ow-detail-long .k {
+    color: var(--muted);
+}
+
+.ow-detail-long .v {
+    color: var(--ink-2);
+    word-break: break-word;
+}
+
+.ow-detail-venues {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ow-detail-venue {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--surface-2);
+    font-size: 12.5px;
+}
+
+.ow-detail-venue .name {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.ow-detail-venue .areas {
+    color: var(--muted);
+    text-align: right;
+    word-break: break-word;
+}
+
+.ow-drawer-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+}
+
+.ow-drawer-foot-note {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+@media (max-width: 560px) {
+    .ow-user-detail,
+    .ow-pkg-detail {
+        height: 44px;
+        padding: 0 12px;
+    }
+
+    .ow-pkg-top {
+        padding-right: 60px;
+    }
+
+    .ow-user-drawer,
+    .ow-pkg-drawer {
+        width: 100%;
+    }
+
+    .ow-drawer-hero {
+        align-items: flex-start;
+    }
+
+    .ow-drawer-price {
+        margin-left: 0;
+    }
+
+    .ow-drawer-foot {
+        padding: 12px 16px;
+    }
+
+    .ow-drawer-foot .btn {
+        flex: 1 1 auto;
+    }
+
+    .ow-drawer-foot-note {
+        flex: 1 1 100%;
+        margin-right: 0;
     }
 }

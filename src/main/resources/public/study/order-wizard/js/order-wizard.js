@@ -55,6 +55,12 @@
     let pkgOptionsLoaded = false;
     let pkgOptionsLoading = false;
     const combos = new Map();
+    let userDetailSeq = 0;
+    let userDetailTrigger = null;
+    let userDetailRecordId = null;
+    let pkgDetailSeq = 0;
+    let pkgDetailTrigger = null;
+    let pkgDetailRow = null;
 
     /* ---------- 初始化 ---------- */
 
@@ -79,9 +85,9 @@
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', () => StudyTokenGuard.ensure(init));
     } else {
-        init();
+        StudyTokenGuard.ensure(init);
     }
 
     function wireEvents() {
@@ -159,6 +165,37 @@
             if (e.target.closest('[data-retry-orders]')) loadOrders();
         });
         $('#btnAgain').addEventListener('click', nextOrder);
+
+        /* 用户 / 套餐详情抽屉 */
+        $('#btnCloseUserDrawer').addEventListener('click', closeUserDetail);
+        $('#owUserMask').addEventListener('click', closeUserDetail);
+        $('#owUserDrawerBody').addEventListener('click', e => {
+            if (e.target.closest('[data-close-user]')) closeUserDetail();
+        });
+        $('#owUserDrawerFoot').addEventListener('click', e => {
+            if (e.target.closest('[data-close-user]')) {
+                closeUserDetail();
+            } else if (e.target.closest('[data-use-user]')) {
+                useSelectedUserFromDetail();
+            }
+        });
+        $('#btnClosePkgDrawer').addEventListener('click', closePkgDetail);
+        $('#owPkgMask').addEventListener('click', closePkgDetail);
+        $('#owPkgDrawerFoot').addEventListener('click', e => {
+            if (e.target.closest('[data-close-pkg]')) {
+                closePkgDetail();
+            } else if (e.target.closest('[data-choose-pkg]')) {
+                choosePkgFromDetail();
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if ($('#owPkgDrawer').classList.contains('show')) {
+                closePkgDetail();
+                return;
+            }
+            if ($('#owUserDrawer').classList.contains('show')) closeUserDetail();
+        });
     }
 
     /* ---------- 状态持久化 ---------- */
@@ -226,22 +263,30 @@
         return Number.isFinite(n) ? n : null;
     }
 
+    function firstNum(...values) {
+        for (const value of values) {
+            const n = num(value);
+            if (n !== null) return n;
+        }
+        return null;
+    }
+
+    function limitLabel(row) {
+        const value = StudyPackage.limitValue(row);
+        return value === null ? '不限购' : '限购 ' + value + ' 份';
+    }
+
     function fmtMoney(v) {
         const n = num(v);
         return n === null ? '—' : '¥' + n.toFixed(2);
     }
 
     function fmtPriceHour(v) {
-        const n = num(v);
-        if (n === null) return '—';
-        return '¥' + n.toFixed(n > 0 && n < 0.01 ? 4 : 2);
+        return StudyPackage.formatPriceHour(v) || '—';
     }
 
     function maskMobile(v) {
-        const s = String(v === null || v === undefined ? '' : v).trim();
-        if (!s) return '—';
-        if (s.length >= 7) return s.slice(0, 3) + '****' + s.slice(-4);
-        return s;
+        return StudyIdentity.maskMobile(v, '—');
     }
 
     function maskToken(t) {
@@ -252,8 +297,7 @@
     }
 
     function displayName(u) {
-        if (!u) return '未命名用户';
-        return u.nickname || u.userName || u.mobile || '未命名用户';
+        return StudyIdentity.displayName(u, {mobile: true});
     }
 
     function initial(name) {
@@ -261,35 +305,19 @@
         return s ? s.slice(0, 1) : '用';
     }
 
-    /* 与运营看板保持一致的订单状态标签语义 */
-    function statusClass(text) {
-        const s = String(text || '');
-        if (/待签到|待支付|未支付|待付款/.test(s)) return 'warn';
-        if (/取消|失败|过期|失效|退款|关闭/.test(s)) return 'err';
-        if (/完成|成功|已支付|已签到|在座|使用中|生效|可用/.test(s)) return 'ok';
-        return 'pause';
-    }
-
     function clampQty(v) {
-        const n = Math.floor(Number(v));
-        if (!Number.isFinite(n)) return 1;
-        return Math.max(1, Math.min(MAX_QTY, n));
+        return StudyPackage.clampQty(v, MAX_QTY);
     }
 
-    function setBusy(btn, text) {
-        if (!btn || btn.dataset.busy === '1') {
-            return () => {
-            };
-        }
-        btn.dataset.busy = '1';
-        btn.dataset.text = btn.textContent;
-        if (text) btn.textContent = text;
-        btn.disabled = true;
-        return () => {
-            btn.dataset.busy = '';
-            btn.textContent = btn.dataset.text;
-            btn.disabled = false;
-        };
+    function fmtDateTime(v) {
+        if (!v) return '—';
+        return String(v).replace('T', ' ').replace(/\.\d+$/, '');
+    }
+
+    function detailItem(k, v) {
+        const text = (v === null || v === undefined || v === '') ? '—' : v;
+        return '<div class="item"><div class="k">' + esc(k) + '</div>'
+            + '<div class="v">' + esc(text) + '</div></div>';
     }
 
     function announce(msg) {
@@ -492,11 +520,14 @@
             const hasToken = !!record.token;
             const selected = String(state.selectedUserId) === String(record.id);
             const isCurrent = state.user && String(state.user.id) === String(record.id);
-            return '<button type="button" class="ow-user" data-user-id="' + esc(record.id) + '" aria-pressed="'
-                + selected + '"' + (hasToken ? '' : ' disabled') + '>'
-                + '<span class="ow-user-avatar" aria-hidden="true">' + esc(initial(displayName(record))) + '</span>'
+            const name = displayName(record);
+            return '<div class="ow-user' + (selected ? ' is-selected' : '') + (hasToken ? '' : ' is-disabled')
+                + '" data-user-id="' + esc(record.id) + '">'
+                + '<button type="button" class="ow-user-select" data-user-select="' + esc(record.id)
+                + '" aria-pressed="' + selected + '"' + (hasToken ? '' : ' disabled') + '>'
+                + '<span class="ow-user-avatar" aria-hidden="true">' + esc(initial(name)) + '</span>'
                 + '<span class="ow-user-main">'
-                + '<span class="ow-user-name">' + esc(displayName(record))
+                + '<span class="ow-user-name">' + esc(name)
                 + (isCurrent ? '<span class="ow-user-current">当前</span>' : '') + '</span>'
                 + '<span class="ow-user-meta">'
                 + '<span>用户 ID ' + esc(dash(record.userId)) + '</span>'
@@ -507,7 +538,10 @@
                 + '</span>'
                 + '</span>'
                 + '<span class="ow-user-pick" aria-hidden="true"></span>'
-                + '</button>';
+                + '</button>'
+                + '<button type="button" class="ow-user-detail" data-user-detail="' + esc(record.id)
+                + '" title="查看用户详情" aria-label="查看 ' + esc(name) + ' 的用户详情">详情</button>'
+                + '</div>';
         }).join('');
     }
 
@@ -607,15 +641,7 @@
         }
     }
 
-    function onUserListClick(e) {
-        if (e.target.closest('[data-retry-users]')) {
-            searchUsers();
-            return;
-        }
-        const btn = e.target.closest('[data-user-id]');
-        if (!btn || btn.disabled) return;
-        const id = btn.dataset.userId;
-        const record = state.userResults.find(r => String(r.id) === String(id));
+    function selectUser(record) {
         if (!record) return;
         state.selectedUserId = record.id;
         renderUserResults();
@@ -623,6 +649,22 @@
         setUserHint('已选择「' + displayName(record) + '（' + maskMobile(record.mobile)
             + '）」，下一步会切换当前后台账号的执行身份。', false);
         announce('已选择用户：' + displayName(record));
+    }
+
+    function onUserListClick(e) {
+        if (e.target.closest('[data-retry-users]')) {
+            searchUsers();
+            return;
+        }
+        const detailBtn = e.target.closest('[data-user-detail]');
+        if (detailBtn) {
+            openUserDetail(Number(detailBtn.dataset.userDetail), detailBtn);
+            return;
+        }
+        const btn = e.target.closest('[data-user-select]');
+        if (!btn || btn.disabled) return;
+        const record = state.userResults.find(r => String(r.id) === String(btn.dataset.userSelect));
+        selectUser(record);
     }
 
     async function bindUser() {
@@ -646,7 +688,14 @@
         state.busy.bind = true;
         const restore = setBusy($('#btnBindUser'), '切换中…');
         try {
-            await api('token/record/' + record.id + '/use-bind-mobile', {method: 'POST'});
+            /* 切换执行身份不改变小程序，沿用当前账号已选的 appid 一起提交 */
+            const setting = await api('user-setting/me');
+            const appid = (setting && setting.appid) || '';
+            if (!appid) {
+                toast('当前账号尚未选择小程序 appid，请先在「用户设置」中完成配置', false);
+                return;
+            }
+            await api('token/record/' + record.id + '/use-bind-mobile', {method: 'POST', body: {appid}});
             state.user = {
                 id: record.id,
                 userId: record.userId,
@@ -686,6 +735,116 @@
             restore();
             renderSelectedUser();
         }
+    }
+
+    /* ---------- 第 1 步：用户详情 ---------- */
+
+    function openUserDetail(recordId, trigger) {
+        const record = state.userResults.find(r => String(r.id) === String(recordId));
+        if (!record) return;
+        userDetailRecordId = record.id;
+        userDetailTrigger = trigger || null;
+        const seq = ++userDetailSeq;
+        const drawer = $('#owUserDrawer');
+        const body = $('#owUserDrawerBody');
+        const foot = $('#owUserDrawerFoot');
+        drawer.inert = false;
+        $('#owUserMask').classList.add('show');
+        drawer.classList.add('show');
+        $('#owUserDrawerTitle').textContent = '用户详情';
+        body.innerHTML = '<div class="loading">读取用户详情…</div>';
+        foot.hidden = true;
+        foot.innerHTML = '';
+        setTimeout(() => $('#btnCloseUserDrawer').focus({preventScroll: true}), 60);
+        api('token/record/' + record.id).then(data => {
+            if (seq !== userDetailSeq) return;
+            renderUserDetail(Object.assign({}, record, data || {}), seq);
+        }).catch(e => {
+            if (seq !== userDetailSeq) return;
+            body.innerHTML = '<div class="empty-box">用户详情加载失败：' + esc(e.message)
+                + '<br><button class="btn mt-12" type="button" data-close-user>关闭</button></div>';
+        });
+    }
+
+    function renderUserDetail(record, seq) {
+        const name = displayName(record);
+        const hasToken = !!record.token;
+        const isCurrent = state.user && String(state.user.id) === String(record.id);
+        const body = $('#owUserDrawerBody');
+        const foot = $('#owUserDrawerFoot');
+        body.innerHTML = '<div class="ow-drawer-hero">'
+            + '<span class="ow-user-avatar" aria-hidden="true">' + esc(initial(name)) + '</span>'
+            + '<div class="ow-drawer-hero-main">'
+            + '<div class="ow-drawer-name">' + esc(name) + '</div>'
+            + '<div class="ow-drawer-sub">用户 ID ' + esc(dash(record.userId))
+            + ' · ' + esc(maskMobile(record.mobile)) + '</div>'
+            + '</div>'
+            + '<span class="tag ' + (hasToken ? 'ok' : 'warn') + '">'
+            + (hasToken ? 'Token 已生成' : 'Token 缺失') + '</span>'
+            + '</div>'
+            + '<div class="info-grid">'
+            + detailItem('用户 ID', record.userId)
+            + detailItem('用户名', record.userName)
+            + detailItem('昵称', record.nickname)
+            + detailItem('手机号', record.mobile)
+            + detailItem('Token', hasToken ? maskToken(record.token) : '未生成')
+            + detailItem('创建时间', fmtDateTime(record.createTime))
+            + detailItem('更新时间', fmtDateTime(record.updateTime))
+            + '</div>'
+            + '<div class="section-title section-gap">名下数据</div>'
+            + '<div class="ow-detail-stats">'
+            + '<div class="ow-detail-stat"><span class="k">已购套餐</span>'
+            + '<span class="v" id="owUserPkgCount">' + (hasToken ? '读取中…' : '—') + '</span></div>'
+            + '<div class="ow-detail-stat"><span class="k">签到记录</span>'
+            + '<span class="v" id="owUserSignCount">' + (hasToken ? '读取中…' : '—') + '</span></div>'
+            + '</div>';
+
+        foot.hidden = false;
+        foot.innerHTML = '<span class="ow-drawer-foot-note">'
+            + (hasToken ? (isCurrent ? '当前已是执行用户' : '确认后切换到该用户执行下单')
+                : '缺少 Token，无法切换执行用户')
+            + '</span>'
+            + '<button class="btn" type="button" data-close-user>关闭</button>'
+            + (isCurrent
+                ? '<button class="btn primary" type="button" disabled>当前执行用户</button>'
+                : '<button class="btn primary" type="button" data-use-user'
+                + (hasToken ? '' : ' disabled') + '>使用该用户</button>');
+
+        if (!hasToken) return;
+        Promise.allSettled([
+            api('token/record/packages', {query: {token: record.token}}),
+            api('token/record/signs', {query: {token: record.token}})
+        ]).then(([pkgResult, signResult]) => {
+            if (seq !== userDetailSeq) return;
+            const pkgEl = $('#owUserPkgCount');
+            const signEl = $('#owUserSignCount');
+            if (pkgEl) {
+                pkgEl.textContent = pkgResult.status === 'fulfilled'
+                    ? (pkgResult.value || []).length + ' 个' : '—';
+            }
+            if (signEl) {
+                signEl.textContent = signResult.status === 'fulfilled'
+                    ? (signResult.value || []).length + ' 条' : '—';
+            }
+        });
+    }
+
+    function closeUserDetail() {
+        userDetailSeq++;
+        userDetailRecordId = null;
+        $('#owUserDrawer').classList.remove('show');
+        $('#owUserMask').classList.remove('show');
+        $('#owUserDrawer').inert = true;
+        if (userDetailTrigger && document.contains(userDetailTrigger)) {
+            userDetailTrigger.focus({preventScroll: true});
+        }
+        userDetailTrigger = null;
+    }
+
+    function useSelectedUserFromDetail() {
+        const record = state.userResults.find(r => String(r.id) === String(userDetailRecordId));
+        if (record) selectUser(record);
+        closeUserDetail();
     }
 
     /* ---------- 第 2 步：筛选选项 ---------- */
@@ -733,7 +892,7 @@
         try {
             const results = await Promise.allSettled([
                 api('package-catalog/venue-options'),
-                api('package/v2/opt-list')
+                StudyPackage.fetchTypeOptions()
             ]);
             if (results[0].status === 'fulfilled') {
                 venueOptions = (results[0].value || [])
@@ -748,8 +907,7 @@
                 renderVenueOptions();
             }
             if (results[1].status === 'fulfilled') {
-                const list = (results[1].value && results[1].value.packageTypeList) || [];
-                typeOptions = groupTypeOptions(list);
+                typeOptions = StudyPackage.groupTypeOptions(results[1].value);
                 renderTypeOptions();
             }
             pkgOptionsLoaded = true;
@@ -757,24 +915,6 @@
         } finally {
             pkgOptionsLoading = false;
         }
-    }
-
-    function groupTypeOptions(items) {
-        const map = new Map();
-        (items || []).filter(t => t && t.id !== null && t.id !== undefined).forEach(t => {
-            const label = t.name || '未知';
-            const code = Number(t.id) || 0;
-            let group = map.get(label);
-            if (!group) {
-                group = {label, codes: [], first: code};
-                map.set(label, group);
-            }
-            group.codes.push(String(t.id));
-            group.first = Math.min(group.first, code);
-        });
-        return Array.from(map.values())
-            .sort((a, b) => a.first - b.first)
-            .map(group => ({label: group.label, value: group.codes.join(',')}));
     }
 
     function renderVenueOptions() {
@@ -839,25 +979,20 @@
         const seq = ++durationSeq;
         const f = readPkgFilters();
         const current = sel.value;
-        let list = [];
+        let durationList = [];
         try {
-            list = await api('package-catalog/duration-options', {
-                query: {
-                    venueId: f.venueId,
-                    venueAreaId: f.venueAreaId,
-                    packageType: f.packageType,
-                    onSale: f.onSale,
-                    packageName: f.packageName
-                }
-            }) || [];
+            durationList = await StudyPackage.fetchDurationOptions({
+                venueId: f.venueId,
+                venueAreaId: f.venueAreaId,
+                packageType: f.packageType,
+                onSale: f.onSale,
+                packageName: f.packageName
+            });
         } catch (e) {
-            list = [];
+            durationList = [];
         }
         if (seq !== durationSeq) return;
-        durationOptions = Array.from(new Set(list
-            .filter(v => v !== null && v !== undefined)
-            .map(v => String(v).trim())
-            .filter(Boolean)));
+        durationOptions = durationList;
         sel.innerHTML = '<option value="">全部时长</option>'
             + durationOptions.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
         if (current && durationOptions.includes(current)) sel.value = current;
@@ -1221,8 +1356,10 @@
             const price = num(row.price);
             const original = num(row.originalPrice);
             const showOriginal = original !== null && price !== null && original > price;
-            return '<button type="button" class="ow-pkg-card' + (isOnSale ? ' is-onsale' : ' is-offsale')
-                + '" data-package-id="' + esc(row.packageId)
+            return '<div class="ow-pkg-card' + (isOnSale ? ' is-onsale' : ' is-offsale')
+                + (selected ? ' is-selected' : '') + (disabled ? ' is-disabled' : '')
+                + '" data-package-id="' + esc(row.packageId) + '">'
+                + '<button type="button" class="ow-pkg-select" data-package-select="' + esc(row.packageId)
                 + '" aria-pressed="' + !!selected + '"' + (disabled ? ' disabled' : '') + '>'
                 + '<span class="ow-pkg-top">'
                 + '<span class="ow-pkg-name">' + esc(dash(row.packageName)) + '</span>'
@@ -1237,6 +1374,7 @@
                 + '<span class="ow-pkg-meta">'
                 + '<span>' + esc(dash(row.packageTypeStr)) + '</span>'
                 + '<span>可用 ' + esc(dash(row.consumeUseNumDesc)) + '</span>'
+                + '<span>' + esc(limitLabel(row)) + '</span>'
                 + '<span>覆盖 ' + (venueCount === null ? '—' : venueCount) + ' 家门店</span>'
                 + (num(row.priceHour) !== null
                     ? '<span>约 ' + esc(fmtPriceHour(row.priceHour)) + '/小时</span>' : '')
@@ -1248,7 +1386,11 @@
                 + '<span>' + (selected ? '已选，继续配置' : (disabled ? '当前不可下单' : '选择该套餐')) + '</span>'
                 + '<span class="ow-pkg-mark" aria-hidden="true">' + (selected ? '✓' : '+') + '</span>'
                 + '</span>'
-                + '</button>';
+                + '</button>'
+                + '<button type="button" class="ow-pkg-detail" data-package-detail="' + esc(row.packageId)
+                + '" title="查看套餐详情" aria-label="查看 ' + esc(dash(row.packageName))
+                + ' 的套餐详情">详情</button>'
+                + '</div>';
         }).join('');
 
         const pages = Math.max(1, Math.ceil(state.packageTotal / PAGE_SIZE));
@@ -1278,10 +1420,15 @@
             loadPackages(state.packagePage);
             return;
         }
-        const btn = e.target.closest('[data-package-id]');
+        const detailBtn = e.target.closest('[data-package-detail]');
+        if (detailBtn) {
+            const row = state.packageRows.find(r => String(r.packageId) === String(detailBtn.dataset.packageDetail));
+            if (row) openPkgDetail(row, detailBtn);
+            return;
+        }
+        const btn = e.target.closest('[data-package-select]');
         if (!btn || btn.disabled) return;
-        const id = btn.dataset.packageId;
-        const row = state.packageRows.find(r => String(r.packageId) === String(id));
+        const row = state.packageRows.find(r => String(r.packageId) === String(btn.dataset.packageSelect));
         if (row) openPackage(row);
     }
 
@@ -1313,6 +1460,9 @@
             if (db.price !== null && db.price !== undefined) pkg.price = db.price;
             if (db.originalPrice !== null && db.originalPrice !== undefined) pkg.originalPrice = db.originalPrice;
             pkg.consumeUseNumDesc = db.consumeUseNumDesc || pkg.consumeUseNumDesc;
+            if (db.maxPerBuyNum !== null && db.maxPerBuyNum !== undefined) {
+                pkg.maxPerBuyNum = db.maxPerBuyNum;
+            }
             const dbVenues = normVenues(db.venueList);
             if (!state.venues.length && dbVenues.length) state.venues = dbVenues;
         }
@@ -1370,6 +1520,116 @@
         }
     }
 
+    /* ---------- 第 2 步：套餐详情 ---------- */
+
+    function openPkgDetail(row, trigger) {
+        pkgDetailRow = row;
+        pkgDetailTrigger = trigger || null;
+        const seq = ++pkgDetailSeq;
+        const drawer = $('#owPkgDrawer');
+        const body = $('#owPkgDrawerBody');
+        const foot = $('#owPkgDrawerFoot');
+        drawer.inert = false;
+        $('#owPkgMask').classList.add('show');
+        drawer.classList.add('show');
+        $('#owPkgDrawerTitle').textContent = '套餐详情';
+        body.innerHTML = '<div class="loading">读取套餐详情…</div>';
+        foot.hidden = true;
+        foot.innerHTML = '';
+        setTimeout(() => $('#btnClosePkgDrawer').focus({preventScroll: true}), 60);
+        Promise.allSettled([
+            api('package-catalog/' + row.packageId),
+            api('package/v2/detail/' + row.packageId)
+        ]).then(results => {
+            if (seq !== pkgDetailSeq) return;
+            const db = results[0].status === 'fulfilled' ? results[0].value : null;
+            const live = results[1].status === 'fulfilled' ? results[1].value : null;
+            renderPkgDetail(row, db, live);
+        });
+    }
+
+    function renderPkgDetail(row, db, live) {
+        const merged = Object.assign({}, row, db || {});
+        const name = (live && live.packageName) || merged.packageName;
+        const type = (live && live.packageTypeStr) || merged.packageTypeStr || '';
+        const duration = (live && live.consumeUseNumDesc) || merged.consumeUseNumDesc || '';
+        const price = firstNum(live && live.packageAccountPriceYuan, merged.price);
+        const original = firstNum(live && live.originalPriceYuan, merged.originalPrice);
+        const priceHour = firstNum(merged.priceHour);
+        const venues = normVenues((live && live.venueList) || merged.venueList);
+        const onSale = num(merged.onSale) === 0;
+        const showOriginal = original !== null && price !== null && original > price;
+        const limitValue = StudyPackage.limitValue(merged);
+        const shortItems = [
+            ['套餐 ID', merged.packageId],
+            ['套餐类型', type],
+            ['可用时长', duration],
+            ['限购数量', limitValue === null ? '不限购' : limitValue + ' 份'],
+            ['每小时价格', priceHour !== null ? fmtPriceHour(priceHour) + ' / 小时' : '—'],
+            ['可用门店', venues.length ? venues.length + ' 家' : '—']
+        ];
+        const longItems = [
+            ['有效期', live && live.validTimeDesc],
+            ['可用时段', live && live.settleHourDesc],
+            ['不可用日期', live && live.failureDateDesc],
+            ['不可用星期', live && live.failureWeekdayDesc],
+            ['不可用节假日', live && live.failureHolidayDesc],
+            ['套餐说明', live && live.packageDesc]
+        ].filter(item => item[1]);
+
+        $('#owPkgDrawerBody').innerHTML = '<div class="ow-drawer-hero">'
+            + '<div class="ow-drawer-hero-main">'
+            + '<div class="ow-drawer-name">' + esc(dash(name)) + '</div>'
+            + '<div class="ow-drawer-sub">' + esc(dash(type)) + ' · 可用 ' + esc(dash(duration)) + '</div>'
+            + '</div>'
+            + '<div class="ow-drawer-price"><strong>' + fmtMoney(price) + '</strong>'
+            + (showOriginal ? '<s>' + fmtMoney(original) + '</s>' : '') + '</div>'
+            + '<span class="tag ' + (onSale ? 'ok' : 'pause') + '">' + (onSale ? '在售' : '不在售') + '</span>'
+            + '</div>'
+            + '<div class="info-grid">' + shortItems.map(item => detailItem(item[0], item[1])).join('') + '</div>'
+            + (longItems.length
+                ? '<div class="section-title section-gap">套餐说明</div>'
+                + longItems.map(item => '<div class="ow-detail-long"><span class="k">' + esc(item[0])
+                    + '</span><span class="v">' + esc(item[1]) + '</span></div>').join('')
+                : '')
+            + '<div class="section-title section-gap">可用门店<span class="count">' + venues.length + '</span></div>'
+            + (venues.length
+                ? '<div class="ow-detail-venues">' + venues.map(venue => {
+                const areas = (venue.areas || []).map(a => a && (a.areaName || a.name)).filter(Boolean);
+                return '<div class="ow-detail-venue">'
+                    + '<span class="name">' + esc(venue.name) + '</span>'
+                    + '<span class="areas">' + (areas.length ? esc(areas.join(' / ')) : '全场可用') + '</span>'
+                    + '</div>';
+            }).join('') + '</div>'
+                : '<div class="pkg-empty">该套餐暂无可下单门店</div>');
+
+        const foot = $('#owPkgDrawerFoot');
+        foot.hidden = false;
+        foot.innerHTML = '<span class="ow-drawer-foot-note">价格与门店以实时接口为准</span>'
+            + '<button class="btn" type="button" data-close-pkg>关闭</button>'
+            + '<button class="btn primary" type="button" data-choose-pkg'
+            + (venues.length ? '' : ' disabled') + '>选择该套餐</button>';
+    }
+
+    function closePkgDetail() {
+        pkgDetailSeq++;
+        pkgDetailRow = null;
+        $('#owPkgDrawer').classList.remove('show');
+        $('#owPkgMask').classList.remove('show');
+        $('#owPkgDrawer').inert = true;
+        if (pkgDetailTrigger && document.contains(pkgDetailTrigger)) {
+            pkgDetailTrigger.focus({preventScroll: true});
+        }
+        pkgDetailTrigger = null;
+    }
+
+    function choosePkgFromDetail() {
+        const row = pkgDetailRow;
+        if (!row) return;
+        closePkgDetail();
+        openPackage(row);
+    }
+
     function renderConfig(notice) {
         const box = $('#owConfig');
         if (!box) return;
@@ -1392,6 +1652,7 @@
                 + '<div class="ow-config-eyebrow">订单摘要</div>'
                 + '<div class="ow-config-title">' + esc(dash(pkg.packageName)) + '</div>'
                 + '<div class="ow-config-meta"><span>可用 ' + esc(dash(pkg.consumeUseNumDesc)) + '</span>'
+                + '<span>' + esc(limitLabel(pkg)) + '</span>'
                 + (pkg.packageTypeStr ? '<span>' + esc(pkg.packageTypeStr) + '</span>' : '') + '</div>'
                 + '</div>'
                 + '<div class="ow-skeleton" style="height:112px;margin-top:14px"></div>'
@@ -1421,6 +1682,7 @@
             + '<div class="ow-config-eyebrow">订单摘要</div>'
             + '<div class="ow-config-title">' + esc(dash(pkg.packageName)) + '</div>'
             + '<div class="ow-config-meta"><span>可用 ' + esc(dash(pkg.consumeUseNumDesc)) + '</span>'
+            + '<span>限购 ' + esc(StudyPackage.limitText(pkg, '不限购')) + '</span>'
             + '<span>单价 ' + fmtMoney(price) + '</span>'
             + (pkg.packageTypeStr ? '<span>' + esc(pkg.packageTypeStr) + '</span>' : '') + '</div>'
             + '</div>'
@@ -1501,21 +1763,14 @@
         state.busy.order = true;
         const restore = setBusy(btn, '下单中…');
         try {
-            const body = {
-                packageId: Number(pkg.packageId),
-                venueId: Number(venue.id),
-                purchaseNum: state.qty
-            };
             /* 套餐类型与名称用于下单确认记录，缺失时后端仍按套餐 ID 正常下单 */
-            if (pkg.packageType !== null && pkg.packageType !== undefined && pkg.packageType !== '') {
-                body.packageType = Number(pkg.packageType);
-            }
-            if (pkg.packageName) body.packageName = pkg.packageName;
-            const order = await api('order/v2/confirm', {
-                method: 'POST',
-                body
+            const order = await StudyOrder.create({
+                packageId: pkg.packageId,
+                venueId: venue.id,
+                purchaseNum: state.qty,
+                packageType: pkg.packageType,
+                packageName: pkg.packageName
             });
-            if (!order) throw new Error('下单接口未返回订单信息');
             /* 下单接口只保证返回订单号；用当前选择补齐回执与兜底订单卡需要的展示字段 */
             const created = Object.assign({}, order);
             if (!created.packageName) created.packageName = pkg.packageName;
@@ -1543,6 +1798,16 @@
 
     /* ---------- 第 3 步：查看订单 ---------- */
 
+    /* 支付状态文案：尚未从订单列表取到真实状态时，按创建时的待支付展示 */
+    function payStatusText(order) {
+        const text = order && order.payStateStr ? String(order.payStateStr).trim() : '';
+        return text || '待支付';
+    }
+
+    function isPendingPay(status) {
+        return /待支付|未支付|待付款/.test(String(status || ''));
+    }
+
     function renderSuccess() {
         const box = $('#owSuccess');
         if (!box) return;
@@ -1555,33 +1820,44 @@
         box.hidden = false;
         const orderNo = order.orderNumber || order.userOrderId || order.orderId || order.id;
         const packageName = order.packageName || (state.package && state.package.packageName);
+        /* 支付状态来自订单列表；用户在小程序支付后刷新/点击「刷新订单」即会更新 */
+        const status = payStatusText(order);
+        const pending = isPendingPay(status);
+        const paid = StudyOrder.statusClass(status) === 'ok';
         box.innerHTML = '<div class="ow-success-main">'
-            + '<div class="ow-success-eyebrow">下单完成</div>'
-            + '<div class="ow-success-title">订单已创建</div>'
+            + '<div class="ow-success-eyebrow">' + (pending ? '下单完成' : '订单状态') + '</div>'
+            + '<div class="ow-success-title">' + esc(pending ? '订单已创建' : '订单' + status) + '</div>'
             + '<div class="ow-success-no"><span class="k">订单号</span><span class="v">' + esc(dash(orderNo)) + '</span></div>'
             + '<div class="ow-success-facts">'
             + '<div><span class="k">套餐</span><span class="v">' + esc(dash(packageName)) + '</span></div>'
             + '<div><span class="k">应付金额</span><span class="v ow-money">' + fmtMoney(order.payPrice) + '</span></div>'
-            + '<div><span class="k">订单状态</span><span class="v"><span class="tag warn">待支付</span></span></div>'
+            + '<div><span class="k">订单状态</span><span class="v">'
+            + '<span class="tag ' + StudyOrder.statusClass(status) + '">' + esc(status) + '</span></span></div>'
             + '</div>'
-            + '<p class="ow-success-tip">订单已绑定当前执行用户，请在小程序中完成支付。</p>'
+            + '<p class="ow-success-tip">'
+            + esc(pending ? '订单已绑定当前执行用户，请在小程序中完成支付。'
+                : (paid ? '支付已完成，订单已生效。' : '当前订单状态：' + status + '。'))
+            + '</p>'
             + '</div>'
-            + '<div class="ow-success-next">'
-            + '<div class="ow-next-title">接下来</div>'
-            + '<ol class="ow-next-list">'
-            + '<li><span class="n">1</span>打开微信「时不我待」小程序</li>'
-            + '<li><span class="n">2</span>进入「我的订单」</li>'
-            + '<li><span class="n">3</span>完成支付，订单生效</li>'
-            + '</ol>'
-            + '</div>';
+            + (pending
+                ? '<div class="ow-success-next">'
+                + '<div class="ow-next-title">接下来</div>'
+                + '<ol class="ow-next-list">'
+                + '<li><span class="n">1</span>打开微信「时不我待」小程序</li>'
+                + '<li><span class="n">2</span>进入「我的订单」</li>'
+                + '<li><span class="n">3</span>完成支付，订单生效</li>'
+                + '</ol>'
+                + '</div>'
+                : '<div class="ow-success-next">'
+                + '<div class="ow-next-title">' + (paid ? '已完成' : '订单状态') + '</div>'
+                + '<ol class="ow-next-list"><li><span class="n">'
+                + (paid ? '✓' : '·') + '</span>' + esc(status) + '</li></ol>'
+                + '</div>');
     }
 
     /* 下单接口与订单列表可能用不同字段承载同一订单，统一收集可比较的标识 */
     function orderIdentifiers(order) {
-        if (!order) return [];
-        return [order.id, order.userOrderId, order.orderId, order.orderNumber]
-            .filter(v => v !== null && v !== undefined && v !== '')
-            .map(v => String(v));
+        return StudyOrder.identifiers(order);
     }
 
     /* 列表加载后，用匹配到的真实订单补齐创建回执里缺失的套餐/金额等字段 */
@@ -1594,11 +1870,18 @@
         if (!match) return;
         const merged = Object.assign({}, created);
         ['packageName', 'payPrice', 'payRealMoney', 'discountPrice', 'buyTimeStr',
-            'payTypeStr', 'payTimeStr', 'createTimeStr'].forEach(key => {
+            'payTypeStr', 'payTimeStr', 'createTimeStr', 'orderNumber'].forEach(key => {
             if (merged[key] === null || merged[key] === undefined || merged[key] === '') {
                 merged[key] = match[key];
             }
         });
+        /* 支付状态以订单列表的实时结果为准：下单回执里没有该字段，支付后刷新才能反映已支付 */
+        if (match.payState !== null && match.payState !== undefined) {
+            merged.payState = match.payState;
+        }
+        if (match.payStateStr !== null && match.payStateStr !== undefined && match.payStateStr !== '') {
+            merged.payStateStr = match.payStateStr;
+        }
         state.createdOrder = merged;
         renderSuccess();
         persist();
@@ -1652,7 +1935,9 @@
                 discountPrice: created.discountPrice,
                 buyTimeStr: created.buyTimeStr,
                 payTypeStr: created.payTypeStr,
-                payStateStr: '待支付',
+                payState: created.payState,
+                payStateStr: created.payStateStr || '待支付',
+                payTimeStr: created.payTimeStr,
                 orderNumber: created.orderNumber || created.userOrderId || created.orderId || created.id,
                 createTimeStr: '刚刚'
             });
@@ -1673,7 +1958,7 @@
             const status = dash(order.payStateStr);
             const statusTag = status === '—'
                 ? ''
-                : '<span class="tag ' + statusClass(order.payStateStr) + '">' + esc(status) + '</span>';
+                : '<span class="tag ' + StudyOrder.statusClass(order.payStateStr) + '">' + esc(status) + '</span>';
             const paid = num(order.payRealMoney);
             const due = num(order.payPrice);
             const headline = paid !== null && paid > 0 ? paid : due;

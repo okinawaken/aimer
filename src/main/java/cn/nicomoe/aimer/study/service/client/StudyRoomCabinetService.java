@@ -24,7 +24,7 @@ public interface StudyRoomCabinetService {
     /**
      * 储物柜租赁支付，返回支付参数。
      */
-    StudyRoomWxPayParamClientRespDTO cabinetLeasePay(Long leaseId, Long userId);
+    StudyRoomWxPayParamClientRespDTO cabinetLeasePay(Long userId, Long leaseId);
 
     /**
      * 储物柜下单。

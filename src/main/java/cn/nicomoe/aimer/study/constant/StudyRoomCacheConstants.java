@@ -31,14 +31,19 @@ public final class StudyRoomCacheConstants {
         public static final String AUTO_SIGN_OUT_EXECUTE = "study:auto_sign_out:execute:lock:";
 
         /**
-         * Token 记录生成任务锁（批量生成、每日同步共用，全局唯一）
+         * Token 记录生成任务锁
          */
         public static final String TOKEN_RECORD_BATCH_GENERATE = "study:token_record:batch_generate:lock";
 
         /**
-         * 套餐记录生成/同步任务锁（手工批量生成与每日新增同步共用，全局唯一）
+         * 套餐记录生成任务锁
          */
         public static final String PACKAGE_CATALOG_BATCH_GENERATE = "study:package_catalog:batch_generate:lock";
+
+        /**
+         * 门店记录生成任务锁
+         */
+        public static final String VENUE_CATALOG_BATCH_GENERATE = "study:venue_catalog:batch_generate:lock";
 
     }
 

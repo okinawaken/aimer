@@ -35,16 +35,17 @@ public class StudyRoomTplModule implements EruptModule {
     @Override
     public List<MetaMenu> initMenus() {
         List<MetaMenu> menus = new ArrayList<>();
-        MetaMenu root = MetaMenu.createRootMenu("study-room", "自习室", "fa fa-book", 0);
+        MetaMenu root = MetaMenu.createRootMenu("study-room", "自习室", "fa fa-book", 100);
         menus.add(root);
         menus.add(this.page(root, "study-room-dashboard", "运营看板", StudyRoomTplConstants.DASHBOARD, "fa fa-area-chart", 10, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-auto-reserve", "自动预约", StudyRoomTplConstants.AUTO_RESERVE, "fa fa-clock-o", 20, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-sign", "签到签退", StudyRoomTplConstants.SIGN, "fa fa-sign-in", 30, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-package-catalog", "套餐中心", StudyRoomTplConstants.PACKAGE_CATALOG, "fa fa-tags", 40, MenuStatus.OPEN));
-        menus.add(this.page(root, "study-room-token-record", "凭证管理", StudyRoomTplConstants.TOKEN_RECORD, "fa fa-key", 50, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-venue-center", "门店中心", StudyRoomTplConstants.VENUE_CENTER, "fa fa-map-marker", 50, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-order-wizard", "下单向导", StudyRoomTplConstants.ORDER_WIZARD, "fa fa-shopping-cart", 60, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-order-record", "下单记录", StudyRoomTplConstants.ORDER_RECORD, "fa fa-file-text-o", 70, MenuStatus.OPEN));
-        menus.add(this.page(root, "study-room-user-setting", "用户设置", StudyRoomTplConstants.USER_SETTING, "fa fa-sliders", 80, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-token-record", "凭证管理", StudyRoomTplConstants.TOKEN_RECORD, "fa fa-key", 80, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-user-setting", "用户设置", StudyRoomTplConstants.USER_SETTING, "fa fa-sliders", 90, MenuStatus.OPEN));
         return menus;
     }
 

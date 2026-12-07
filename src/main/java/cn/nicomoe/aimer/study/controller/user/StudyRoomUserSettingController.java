@@ -1,7 +1,9 @@
 package cn.nicomoe.aimer.study.controller.user;
 
+import cn.nicomoe.aimer.study.enums.StudyRoomAppidEnum;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserConfigDTO;
 import cn.nicomoe.aimer.study.model.dto.StudyRoomUserSettingReqDTO;
+import cn.nicomoe.aimer.study.model.vo.StudyRoomAppidOptionVO;
 import cn.nicomoe.aimer.study.model.vo.StudyRoomUserConfigVO;
 import cn.nicomoe.aimer.study.service.user.StudyRoomUserSettingService;
 import cn.nicomoe.aimer.util.MapstructUtils;
@@ -18,6 +20,9 @@ import xyz.erupt.core.constant.EruptRestPath;
 import xyz.erupt.core.view.R;
 import xyz.erupt.upms.service.EruptUserService;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * 用户设置 API（小程序 token、放号时刻、自动开关），以系统用户 ID 作为资源 ID，未落库的用户读默认值。
  */
@@ -29,6 +34,18 @@ public class StudyRoomUserSettingController {
 
     private final StudyRoomUserSettingService settingService;
     private final EruptUserService eruptUserService;
+
+    /**
+     * 小程序 appid 下拉选项，前端据此渲染固定列表。
+     */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
+    @GetMapping(value = "/appid-options")
+    public R<List<StudyRoomAppidOptionVO>> appidOptions() {
+        List<StudyRoomAppidOptionVO> options = Arrays.stream(StudyRoomAppidEnum.values())
+                .map(appidEnum -> new StudyRoomAppidOptionVO(appidEnum.getValue(), appidEnum.getDescription()))
+                .toList();
+        return R.ok(options);
+    }
 
     /**
      * 查询当前登录用户的设置，字面量 {@code /me} 优先于 {@code /{id}} 匹配。
@@ -49,7 +66,7 @@ public class StudyRoomUserSettingController {
     @PutMapping(value = "/me")
     public R<Void> updateMe(@Valid @RequestBody StudyRoomUserSettingReqDTO req) {
         Long currentUid = eruptUserService.getCurrentUid();
-        settingService.update(req, currentUid);
+        settingService.update(currentUid, req);
         return R.ok();
     }
 }

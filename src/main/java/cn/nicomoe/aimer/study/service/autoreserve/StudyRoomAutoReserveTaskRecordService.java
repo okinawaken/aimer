@@ -16,7 +16,7 @@ public interface StudyRoomAutoReserveTaskRecordService {
     /**
      * 分页查询指定用户的执行记录，分页参数使用 Erupt 的 {@link Page}，结果返回 {@link PageResultDTO}。
      */
-    PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> page(Page page, Long userId, StudyRoomAutoReserveTaskRecordQuery query);
+    PageResultDTO<StudyRoomAutoReserveTaskRecordInfoDTO> page(Long userId, Page page, StudyRoomAutoReserveTaskRecordQuery query);
 
     /**
      * 查询指定用户的执行记录详情。
