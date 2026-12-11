@@ -1,0 +1,520 @@
+/* ==========================================================================
+   凭证管理页面局部样式
+   筛选工作台与套餐中心同一套；列表沿用「载入骨架 + 表体上浮」的反馈。
+   ========================================================================== */
+
+/* ==============================
+   概览：覆盖率与缺失提醒
+   ============================== */
+/* 已生成是本页的主指标，用品牌浅色托起；缺失格只在有缺口时转为暖色 */
+.page-kpis .kpi-ok {
+    background: var(--accent-soft);
+}
+
+.page-kpis .kpi-ok .k {
+    color: var(--accent);
+}
+
+.page-kpis .kpi-ok .v {
+    color: var(--accent-ink);
+}
+
+.page-kpis .kpi-ok .v .unit {
+    color: var(--accent);
+}
+
+.kpi .meter {
+    height: 4px;
+    margin-top: 12px;
+    border-radius: 999px;
+    background: rgba(31, 91, 69, .16);
+    overflow: hidden;
+}
+
+.kpi .meter > span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width .45s var(--ease);
+}
+
+.kpi .kpi-foot {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.page-kpis .kpi-ok .kpi-foot {
+    color: var(--accent);
+}
+
+.kpi-missing.is-warn .v,
+.kpi-missing.is-warn .v .unit,
+.kpi-missing.is-warn .kpi-foot {
+    color: var(--warn);
+}
+
+.filter-row .filter-field {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.filter-row .field-id {
+    flex: 0 1 160px;
+}
+
+.filter-row .field-mobile {
+    flex: 0 1 170px;
+}
+
+/* ==============================
+   凭证列表
+   ============================== */
+.token-table {
+    min-width: 920px;
+    table-layout: fixed;
+}
+
+.token-table .col-user {
+    width: auto;
+}
+
+.token-table .col-status {
+    width: 84px;
+}
+
+.token-table .col-id {
+    width: 88px;
+}
+
+.token-table .col-mobile {
+    width: 124px;
+}
+
+.token-table .col-time {
+    width: 150px;
+}
+
+.token-table .col-actions {
+    width: 112px;
+    text-align: right;
+}
+
+/* 凭据状态独立成列：扫描“谁缺 Token”比在用户格里找标签更快 */
+.status-cell .tag {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11.5px;
+}
+
+/* 操作只有详情一个入口，靠右与表头对齐 */
+.token-table td.actions-cell {
+    text-align: right;
+}
+
+.token-table td.actions-cell .row-actions {
+    justify-content: flex-end;
+}
+
+/* 悬停时左侧出现一条松青线，与套餐中心一致 */
+@media (min-width: 721px) {
+    .token-table tbody tr:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--accent);
+    }
+}
+
+/* 骨架屏（基础样式见 shared/css/study.css） */
+.sk-user {
+    width: 168px;
+    height: 14px;
+}
+
+.sk-id {
+    width: 56px;
+}
+
+.sk-status {
+    width: 58px;
+    height: 20px;
+    border-radius: 999px;
+}
+
+.sk-mobile {
+    width: 90px;
+}
+
+.sk-time {
+    width: 118px;
+}
+
+.sk-ops {
+    width: 148px;
+    height: 26px;
+}
+
+/* ==============================
+   详情抽屉
+   ============================== */
+.drawer .info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 抽屉头：标题旁带一行当前用户，翻看时不用再回到信息格确认 */
+.drawer-head-id {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+
+.drawer-head-sub {
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Token 操作说明与设置入口收在凭据块内，主操作离开抽屉头 */
+.token-foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.token-hint {
+    flex: 1 1 220px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.token-foot .btn {
+    flex: none;
+}
+
+/* 设为绑定 Token 弹窗：盖在详情抽屉之上，宽度收窄到一次决策的尺度 */
+.mask.bind-mask {
+    z-index: 65;
+}
+
+.bind-mask .modal {
+    width: 500px;
+}
+
+.bind-label {
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .06em;
+}
+
+/* 目标身份：与列表同一套头像与两级文字，避免弹窗里再出现一块纯文本框 */
+.bind-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface-2);
+}
+
+.bind-who .user-avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+}
+
+.bind-name {
+    min-width: 0;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bind-sub {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* 操作说明用中性提示条，不再占用警示色 */
+.bind-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.bind-note svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    color: var(--accent);
+}
+
+/* 订单 / 预约长列表的展开入口，跟在卡片列表之后 */
+.pkg-more {
+    margin-top: 10px;
+}
+
+/* 时间在窄屏按空格换行，避免把秒数拆成两段 */
+.drawer .info-grid .v {
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+/* 抽屉里的套餐 / 签到卡片整体上浮，和主列表同一节奏 */
+.pkg-list.is-fresh .pkg-card {
+    animation: pkgIn .32s var(--ease) both;
+}
+
+.pkg-list.is-fresh .pkg-card:nth-child(2) {
+    animation-delay: .04s;
+}
+
+.pkg-list.is-fresh .pkg-card:nth-child(3) {
+    animation-delay: .08s;
+}
+
+.pkg-list.is-fresh .pkg-card:nth-child(4) {
+    animation-delay: .12s;
+}
+
+@keyframes pkgIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.skeleton-card {
+    pointer-events: none;
+}
+
+.sk-card-name {
+    width: 42%;
+    height: 14px;
+}
+
+.sk-meta-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 16px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+}
+
+.sk-card-meta {
+    width: 72%;
+    height: 12px;
+}
+
+.token-value.revealed {
+    animation: tokenIn .24s var(--ease);
+}
+
+@keyframes tokenIn {
+    from {
+        opacity: .35;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* ==============================
+   窄屏
+   ============================== */
+@media (max-width: 760px) {
+    .filter-row .filter-field,
+    .filter-row .field-id,
+    .filter-row .field-mobile {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+}
+
+/* 手机与平板：每行折成一张两列信息卡，用户与操作各占整行。
+   列多，984 以下改用卡片，避免横向滚动把创建时间和操作藏到屏外。 */
+@media (max-width: 984px) {
+    .token-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .token-table thead {
+        display: none;
+    }
+
+    .token-table tbody {
+        display: block;
+    }
+
+    .token-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .token-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .token-table td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .token-table td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.3;
+    }
+
+    .token-table td.user-cell,
+    .token-table td.actions-cell {
+        grid-column: 1 / -1;
+    }
+
+    .token-table td.user-cell::before,
+    .token-table td.actions-cell::before {
+        content: none;
+    }
+
+    .token-table td .td-val {
+        display: block;
+        text-align: left;
+    }
+
+    .token-table td .row-actions {
+        display: flex;
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .token-table td .row-actions .btn {
+        flex: 1;
+        height: 44px;
+    }
+
+    .token-table .user {
+        gap: 10px;
+    }
+
+    .token-table .user-link {
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    /* 骨架行：用户格占满整行，其余两列排布 */
+    .token-table .skeleton-row td {
+        padding: 0;
+    }
+
+    .token-table .skeleton-row td::before {
+        content: none;
+    }
+
+    .token-table .skeleton-row td.sk-user-cell,
+    .token-table .skeleton-row td:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* 空结果 / 失败提示占满整行 */
+    .token-table tr.is-empty-row {
+        display: block;
+        padding: 0;
+    }
+
+    .token-table tr.is-empty-row td {
+        display: block;
+        padding: 28px 0;
+        text-align: center;
+    }
+
+    .token-table tr.is-empty-row td::before {
+        content: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .drawer .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 18px;
+        padding: 16px;
+    }
+}
+
+/* 筛选字段按等宽网格排列，避免首尾窄、中间宽 */
+@media (min-width: 1081px) {
+    .filter-fields .filter-row:first-child {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-fields .filter-row:first-child .filter-field {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 1080px) {
+    .filter-fields .filter-row:first-child {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-fields .filter-row:first-child .filter-field {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+}

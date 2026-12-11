@@ -11,7 +11,10 @@ import org.springframework.context.annotation.Configuration;
  * Forest 客户端扫描配置
  */
 @Configuration
-@ForestScan(basePackages = "cn.nicomoe.aimer.*.client.http")
+@ForestScan(basePackages = {
+        "cn.nicomoe.aimer.business.study.client",
+        "cn.nicomoe.aimer.business.notify.client"
+})
 public class ForestConfig {
 
     @Bean

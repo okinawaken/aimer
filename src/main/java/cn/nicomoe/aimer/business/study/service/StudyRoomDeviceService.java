@@ -1,0 +1,14 @@
+package cn.nicomoe.aimer.business.study.service;
+
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomEspLightTurnClientReqDTO;
+
+/**
+ * 设备域服务：座位灯控。
+ */
+public interface StudyRoomDeviceService {
+
+    /**
+     * 座位灯控。
+     */
+    void espLightTurn(StudyRoomEspLightTurnClientReqDTO form);
+}

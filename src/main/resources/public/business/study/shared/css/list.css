@@ -1,0 +1,361 @@
+/* ==========================================================================
+ * 自习室 · 列表页通用样式
+ * 筛选面板、已选筛选标签、表格空 / 错误态。
+ * 各页面自己的字段宽度、骨架尺寸、装饰线与媒体查询仍保留在页面 CSS。
+ * ========================================================================== */
+
+.filter-panel {
+    position: relative;
+    padding: 14px 16px 16px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: none;
+}
+
+.filter-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 11px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.filter-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+
+.filter-panel-title .i {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+}
+
+.active-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.filter-baseline {
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color .16s var(--ease), background .16s var(--ease), color .16s var(--ease);
+}
+
+.filter-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.filter-chip svg {
+    width: 11px;
+    height: 11px;
+    opacity: .6;
+}
+
+.filter-total {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.filter-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.filter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.filter-row-actions {
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* 空结果 / 加载失败 */
+.tbl-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 34px 16px;
+}
+
+.tbl-empty svg {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 2px;
+    color: var(--line-strong);
+}
+
+.tbl-empty-title {
+    color: var(--ink);
+    font: 600 15px/1.4 var(--font-display);
+}
+
+.tbl-empty-desc {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.tbl-empty .btn {
+    margin-top: 8px;
+}
+
+/* ==========================================================================
+ * 列表工作台共用：筛选字段、用户单元格、行操作与载入反馈
+ * 各页面只保留列宽、字段宽度、骨架尺寸与断点差异。
+ * ========================================================================== */
+
+/* 左缘细线随筛选状态点亮，和套餐中心一致 */
+.filter-panel::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 2px;
+    border-radius: 0 2px 2px 0;
+    background: var(--line-strong);
+    transition: background .2s var(--ease);
+}
+
+.filter-panel.is-filtered::before {
+    background: var(--accent);
+}
+
+/* 数字筛选只保留键入，不显示增减箭头 */
+.filter-input[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.filter-input[type=number]::-webkit-outer-spin-button,
+.filter-input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* 筛选条件固定两行：第一行下拉框，第二行手动输入与操作 */
+.toolbar.has-labels.filter-fields {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 0;
+}
+
+.filter-fields .filter-input {
+    width: 100%;
+    max-width: none;
+}
+
+.filter-hint {
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.time-cell {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 用户列：首字头像 + 昵称 + 用户名 */
+.user-cell {
+    min-width: 0;
+}
+
+.user {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font: 600 14px/1 var(--font-display);
+    letter-spacing: .02em;
+    box-shadow: inset 0 0 0 1px rgba(45, 102, 80, .12);
+}
+
+.user-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.user-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.user-link {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: color .16s var(--ease);
+}
+
+.user-link:hover {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.user-handle {
+    color: var(--muted-2);
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 行内操作：详情为主操作，套餐库沿用同一套按钮层级 */
+.row-actions,
+.op-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.row-actions .btn.primary,
+.op-actions .btn.primary {
+    background: var(--accent-soft);
+    border-color: transparent;
+    color: var(--accent-ink);
+    box-shadow: none;
+}
+
+.row-actions .btn.primary:hover:not(:disabled),
+.op-actions .btn.primary:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+/* 表体载入时轻微上浮，让翻页与筛选有反馈 */
+.data-table tbody.is-fresh {
+    animation: tableIn .3s var(--ease);
+}
+
+@keyframes tableIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 窄屏筛选：字段铺满整行，操作按钮等分 */
+@media (max-width: 760px) {
+    .filter-panel {
+        padding: 12px;
+    }
+
+    .filter-panel-head {
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .filter-row-actions {
+        align-items: stretch;
+    }
+
+    .filter-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .filter-actions .btn {
+        flex: 1;
+    }
+}
+
+@media (max-width: 560px) {
+    .filter-hint {
+        display: none;
+    }
+
+    .filter-chip {
+        height: 40px;
+        padding: 0 12px 0 14px;
+    }
+
+    .drawer .head {
+        padding: 14px 16px;
+        gap: 6px;
+    }
+
+    .drawer .head .btn {
+        padding: 0 10px;
+    }
+
+    .drawer .list {
+        padding: 0 16px 20px;
+    }
+}

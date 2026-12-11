@@ -2,6 +2,7 @@ package cn.nicomoe.aimer.model.dto;
 
 import cn.nicomoe.aimer.model.vo.PageResultVO;
 import cn.nicomoe.aimer.util.MapstructUtils;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -14,6 +15,7 @@ import java.util.List;
  */
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class PageResultDTO<T> implements Serializable {
 
     @Serial
@@ -22,11 +24,6 @@ public class PageResultDTO<T> implements Serializable {
     private Long total;
 
     private List<T> rows;
-
-    public PageResultDTO(Long total, List<T> list) {
-        this.total = total;
-        this.rows = list;
-    }
 
     public static <T> PageResultDTO<T> build() {
         return build(0L, List.of());

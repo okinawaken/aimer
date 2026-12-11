@@ -1,0 +1,91 @@
+package cn.nicomoe.aimer.business.study.model.entity;
+
+import cn.nicomoe.aimer.business.study.model.bo.StudyRoomAutoReserveTaskRecordDetailBO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomAutoReserveTaskRecordInfoDTO;
+import io.github.linpeilie.annotations.AutoMapper;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import xyz.erupt.jpa.model.MetaModel;
+
+import java.io.Serial;
+import java.time.LocalDate;
+
+/**
+ * 自动预约执行记录实体（表 {@code study_room_auto_reserve_task_record}），每轮抢座一条，仅终态落库。
+ */
+@Getter
+@Setter
+@ToString
+@AutoMapper(target = StudyRoomAutoReserveTaskRecordInfoDTO.class)
+@DynamicInsert
+@Entity
+@Table(name = "study_room_auto_reserve_task_record",
+        indexes = {
+                @Index(name = "idx_task_id_target_date", columnList = "task_id,target_date")
+        })
+@Comment(value = "自动预约执行记录表")
+public class StudyRoomAutoReserveTaskRecordDO extends MetaModel {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 任务 ID
+     */
+    @ColumnDefault(value = "0")
+    @Column(name = "task_id", nullable = false)
+    @Comment(value = "任务 ID")
+    private Long taskId;
+
+    /**
+     * 系统用户 ID
+     */
+    @ColumnDefault(value = "0")
+    @Column(name = "user_id", nullable = false)
+    @Comment(value = "系统用户 ID")
+    private Long userId;
+
+    /**
+     * 触发方式：0 定时，1 手动
+     */
+    @JdbcTypeCode(value = SqlTypes.TINYINT)
+    @ColumnDefault(value = "0")
+    @Column(name = "trigger_type", nullable = false)
+    @Comment(value = "触发方式：0 定时，1 手动")
+    private Integer triggerType;
+
+    /**
+     * 目标预约日期，默认 1970-01-01 为占位值
+     */
+    @ColumnDefault(value = "'1970-01-01'")
+    @Column(name = "target_date", nullable = false)
+    @Comment(value = "目标预约日期")
+    private LocalDate targetDate;
+
+    /**
+     * 执行状态：0 跳过，1 成功，2 失败
+     */
+    @JdbcTypeCode(value = SqlTypes.TINYINT)
+    @ColumnDefault(value = "0")
+    @Column(name = "status", nullable = false)
+    @Comment(value = "执行状态：0 跳过，1 成功，2 失败")
+    private Integer status;
+
+    /**
+     * 尝试明细 JSON，结构见 {@link StudyRoomAutoReserveTaskRecordDetailBO}
+     */
+    @ColumnDefault(value = "'{}'")
+    @Column(name = "detail_json", nullable = false, length = 4096)
+    @Comment(value = "尝试明细 JSON")
+    private String detailJson;
+}

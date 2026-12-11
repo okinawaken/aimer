@@ -1,0 +1,628 @@
+/* ==========================================================================
+   自习室 · 通用页面头部与列表页组件
+   与运营看板同一套「晨光书房」视觉：暖白纸、松青、宋体数字、座位铭牌。
+   供签到签退、自动预约、Token 记录、套餐库、用户设置共用。
+   ========================================================================== */
+
+/* ---------- 页头 ---------- */
+.page-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 24px;
+    margin-bottom: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: none;
+    overflow: hidden;
+}
+
+/* 顶部一条极细的松青线，作为页头的落款 */
+.page-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, rgba(31, 91, 69, .22) 30%, transparent 68%);
+    z-index: 0;
+}
+
+/* 淡到几乎看不见的日期，作为页头唯一的装饰 */
+.page-hero .hero-watermark {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    font: 600 84px/1 var(--font-display);
+    letter-spacing: -.05em;
+    color: var(--accent);
+    opacity: .035;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+}
+
+.page-hero .hero-main,
+.page-hero .hero-actions {
+    position: relative;
+    z-index: 1;
+}
+
+.page-hero .hero-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.page-hero .hero-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 19px;
+    background-size: cover;
+    background-position: center;
+    flex: none;
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--line);
+}
+
+.page-hero .hero-id {
+    min-width: 0;
+}
+
+.page-hero .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 11.5px;
+    letter-spacing: .04em;
+}
+
+.page-hero .eyebrow::before {
+    content: "";
+    width: 14px;
+    height: 1px;
+    background: var(--accent);
+    opacity: .55;
+}
+
+.page-hero .hero-title {
+    margin-top: 3px;
+    font: 600 26px/1.2 var(--font-display);
+    color: var(--ink);
+    letter-spacing: .005em;
+}
+
+.page-hero .hero-sub {
+    margin-top: 5px;
+    max-width: 72ch;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.62;
+}
+
+.page-hero .hero-sub b {
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+.page-hero .hero-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.page-hero .hero-tags:empty {
+    display: none;
+}
+
+.page-hero .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: none;
+}
+
+.page-hero .hero-actions .btn {
+    height: 38px;
+}
+
+.page-hero .hero-actions .i {
+    width: 15px;
+    height: 15px;
+}
+
+/* 页头右侧：日期水印与主要操作 */
+.page-hero .hero-side {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+}
+
+.page-hero .hero-side .hero-date {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.page-hero .hero-side .hero-day {
+    color: var(--accent-ink);
+    font: 600 24px/1 var(--font-display);
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.page-hero .hero-side .hero-month {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+
+.page-hero .hero-side .hero-actions {
+    justify-content: flex-end;
+}
+
+@media (max-width: 860px) {
+    .page-hero .hero-side {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 18px;
+        width: 100%;
+        min-width: 0;
+        padding-top: 16px;
+        padding-left: 0;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+    }
+
+    .page-hero .hero-side .hero-date {
+        align-items: flex-start;
+    }
+
+    .page-hero .hero-side .hero-actions {
+        width: auto;
+        flex: 0 1 auto;
+    }
+}
+
+@media (max-width: 560px) {
+    .page-hero .hero-side {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .page-hero .hero-side .hero-actions {
+        width: 100%;
+    }
+}
+
+/* ---------- 指标账本 ---------- */
+.page-kpis {
+    margin-bottom: 16px;
+}
+
+/* 四个指标一行；手机两列两行，与 study.css 的分隔线规则对齐 */
+.kpis.ledger.page-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+    .kpis.ledger.page-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.page-kpis .kpi {
+    animation: pageRise .5s var(--ease) both;
+}
+
+.page-kpis .kpi:nth-child(1) {
+    animation-delay: .04s;
+}
+
+.page-kpis .kpi:nth-child(2) {
+    animation-delay: .08s;
+}
+
+.page-kpis .kpi:nth-child(3) {
+    animation-delay: .12s;
+}
+
+.page-kpis .kpi:nth-child(4) {
+    animation-delay: .16s;
+}
+
+.page-kpis .v .unit {
+    margin-left: 4px;
+    color: var(--muted);
+    font: 500 12px/1 var(--font-ui);
+}
+
+.page-kpis .v.text {
+    font: 600 20px/1.3 var(--font-display);
+    word-break: break-all;
+}
+
+/* ---------- 卡片与两栏 ---------- */
+.page-card {
+    transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+
+.page-card:hover {
+    border-color: var(--line-strong);
+}
+
+.page-card .hd > h2 {
+    font: 600 15px/1.4 var(--font-ui);
+    white-space: nowrap;
+}
+
+.page-card .hd .muted {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.page-grid {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.page-grid.split {
+    grid-template-columns: 1.35fr 1fr;
+    align-items: start;
+}
+
+.page-grid > .card {
+    margin: 0;
+    min-width: 0;
+}
+
+.page-pad {
+    padding: 22px;
+}
+
+/* ---------- 座位与下一笔预约 ---------- */
+.seat-block + .seat-block {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--line);
+}
+
+.seat-cap {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .02em;
+}
+
+.seat-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.seat-line .area {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.seat-line .no {
+    font: 600 34px/1.05 var(--font-display);
+    color: var(--ink);
+    letter-spacing: .02em;
+}
+
+.session-meta {
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.next-panel .cap {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .02em;
+}
+
+.next-panel .date {
+    margin-top: 6px;
+    font: 600 30px/1.12 var(--font-display);
+    color: var(--ink);
+    letter-spacing: .02em;
+}
+
+.next-panel .time {
+    margin-top: 4px;
+    font: 600 15px/1.35 var(--font-display);
+    color: var(--accent-ink);
+}
+
+.next-panel .desc {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.light-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+}
+
+/* ---------- 空状态 ---------- */
+.empty-state {
+    padding: 28px 8px;
+    text-align: center;
+}
+
+.empty-state .t {
+    font: 600 18px/1.4 var(--font-display);
+    color: var(--ink);
+}
+
+.empty-state .d {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.empty-state .btn {
+    margin-top: 16px;
+}
+
+/* ---------- 跳过链接 ---------- */
+.skip-link {
+    position: absolute;
+    top: -60px;
+    left: 16px;
+    z-index: 100;
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 0 0 var(--r-sm) var(--r-sm);
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    transition: top .16s var(--ease);
+}
+
+.skip-link:focus {
+    top: 0;
+    color: #fff;
+    text-decoration: none;
+}
+
+/* ---------- 入场 ---------- */
+@keyframes pageRise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.page-hero[data-enter] {
+    animation: pageRise .55s var(--ease) both;
+}
+
+/* ---------- 表格：窄屏改为逐行信息卡 ---------- */
+@media (max-width: 720px) {
+    .table-wrap > table.data-table,
+    .card .bd > table.data-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .data-table thead {
+        display: none;
+    }
+
+    .data-table tbody {
+        display: block;
+    }
+
+    .data-table tr {
+        display: block;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .data-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .data-table td {
+        display: grid;
+        grid-template-columns: 4.75em minmax(0, 1fr);
+        align-items: baseline;
+        gap: 12px;
+        width: auto;
+        padding: 6px 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .data-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .data-table td:not([data-label]) {
+        display: block;
+    }
+
+    .data-table td:not([data-label])::before {
+        content: none;
+    }
+
+    .data-table td.empty {
+        padding: 28px 0;
+        text-align: center;
+    }
+
+    .data-table .td-val {
+        min-width: 0;
+        text-align: right;
+    }
+
+    .data-table td.nw .td-val {
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .data-table td.ta-right .td-val {
+        text-align: right;
+    }
+
+    .data-table td .row-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 4px 6px;
+    }
+
+    .data-table td .row-actions .btn {
+        height: 44px;
+    }
+
+    .data-table td[data-label="选择"] .td-val {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .data-table td[data-label="选择"] input[type=checkbox] {
+        width: 20px;
+        height: 20px;
+    }
+
+    .data-table tbody tr:hover td {
+        background: transparent;
+    }
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 860px) {
+    .page-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 20px 20px;
+    }
+
+    .page-hero .hero-actions {
+        width: 100%;
+    }
+
+    .page-hero .hero-actions .btn {
+        flex: 1 1 auto;
+        height: 44px;
+    }
+
+    .page-hero .hero-watermark {
+        font-size: 68px;
+        right: 10px;
+    }
+
+    .page-grid.split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .page-hero {
+        padding: 18px 16px;
+        border-radius: var(--r);
+    }
+
+    .page-hero .hero-avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 17px;
+    }
+
+    .page-hero .hero-title {
+        font-size: 22px;
+    }
+
+    .page-pad {
+        padding: 16px;
+    }
+}
+
+/* 窄屏：操作按钮换行时不再保留竖线分隔 */
+@media (max-width: 720px) {
+    .data-table td .row-actions .btn.danger {
+        margin-left: 0;
+    }
+
+    .data-table td .row-actions .btn.danger::before {
+        display: none;
+    }
+}
+
+/* 手机端筛选字段占满整行 */
+@media (max-width: 560px) {
+    .toolbar .filter-input,
+    .toolbar .filter-select {
+        width: 100%;
+        max-width: none;
+    }
+}
+
+/* 座位信息里的时段与套餐名整体换行，不在词中断开 */
+.session-meta span {
+    white-space: nowrap;
+}
+
+/* ---------- 尺寸助手 ---------- */
+.w-full {
+    width: 100%;
+}
+
+.mt-12 {
+    margin-top: 12px;
+}
+
+.mt-16 {
+    margin-top: 16px;
+}
+
+.mb-12 {
+    margin-bottom: 12px;
+}

@@ -27,10 +27,12 @@ public class AsyncConfig implements AsyncConfigurer {
     @Bean
     @Primary
     public ThreadPoolTaskExecutor taskExecutor() {
+        int cpuCores = Runtime.getRuntime().availableProcessors();
+
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(8);
-        executor.setMaxPoolSize(16);
-        executor.setQueueCapacity(200);
+        executor.setCorePoolSize(cpuCores);
+        executor.setMaxPoolSize(2 * cpuCores);
+        executor.setQueueCapacity(256);
         executor.setKeepAliveSeconds(60);
         executor.setThreadNamePrefix("aimer-async-");
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());

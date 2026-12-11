@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.model.vo;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -12,6 +13,7 @@ import java.util.List;
  */
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class PageResultVO<T> implements Serializable {
 
     @Serial
@@ -20,11 +22,6 @@ public class PageResultVO<T> implements Serializable {
     private Long total;
 
     private List<T> rows;
-
-    public PageResultVO(Long total, List<T> list) {
-        this.total = total;
-        this.rows = list;
-    }
 
     public static <T> PageResultVO<T> build(Long total, List<T> list) {
         PageResultVO<T> pageResultVO = new PageResultVO<>();

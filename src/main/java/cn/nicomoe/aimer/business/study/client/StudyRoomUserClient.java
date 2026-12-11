@@ -1,0 +1,55 @@
+package cn.nicomoe.aimer.business.study.client;
+
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomClientResult;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUpdateUserInfoClientReqDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserDetailClientRespDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserFeeClientRespDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserIndexClientRespDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserSignListClientRespDTO;
+import com.dtflys.forest.annotation.Get;
+import com.dtflys.forest.annotation.JSONBody;
+import com.dtflys.forest.annotation.Post;
+import com.dtflys.forest.annotation.Query;
+
+/**
+ * 用户域：资料、头像
+ */
+public interface StudyRoomUserClient extends StudyRoomBaseClient {
+
+    /**
+     * 用户概览：头像、手机号、累计签到次数、累计学习时长
+     */
+    @Get(url = "/mp/user/index")
+    StudyRoomClientResult<StudyRoomUserIndexClientRespDTO> userIndex();
+
+    /**
+     * 用户详情
+     */
+    @Get(url = "/mp/user/detailInfo")
+    StudyRoomClientResult<StudyRoomUserDetailClientRespDTO> userDetail();
+
+    /**
+     * 欠费 / 当前签到状态
+     */
+    @Get(url = "/mp/user/info/fee")
+    StudyRoomClientResult<StudyRoomUserFeeClientRespDTO> userFee();
+
+    /**
+     * 修改资料。实测：传空对象也返回 {@code code=200, data=1}，说明服务端忽略空字段，{@code data} 是整数。
+     */
+    @Post(url = "/mp/user/updateInfo")
+    StudyRoomClientResult<Integer> updateUserInfo(@JSONBody StudyRoomUpdateUserInfoClientReqDTO form);
+
+    /**
+     * 签到记录列表（最近 N 条）。入参 {@code id} 传 0 即可，返回 {@code {list:[StudyRoomUserSignClientRespDTO]}}。
+     */
+    @Get(url = "/mp/user/userSign/list")
+    StudyRoomClientResult<StudyRoomUserSignListClientRespDTO> userSignList(@Query(value = "id") Long id);
+
+    /**
+     * 更早的签到记录（分页续拉，无入参）
+     */
+    @Get(url = "/mp/user/userSign/list/more")
+    StudyRoomClientResult<StudyRoomUserSignListClientRespDTO> userSignListMore();
+
+}
