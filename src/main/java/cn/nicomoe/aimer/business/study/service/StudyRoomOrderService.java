@@ -21,7 +21,7 @@ public interface StudyRoomOrderService {
     /**
      * 确认下单（v2），并记录本次下单的确认结果。
      */
-    StudyRoomBuyOrderClientRespDTO buyV2PackageConfirm(StudyRoomBuyV2PackageConfirmClientReqDTO form);
+    StudyRoomBuyOrderClientRespDTO buyV2PackageConfirm(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO form);
 
     /**
      * 微信支付下单，返回支付参数。

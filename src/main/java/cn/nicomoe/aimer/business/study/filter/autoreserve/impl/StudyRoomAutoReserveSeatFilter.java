@@ -22,7 +22,7 @@ import java.time.LocalTime;
 import java.util.Objects;
 
 /**
- * 查座位图选座，优先级：指定座位 → 偏好区域首个可约座位 → 全场首个可约座位。
+ * 查座位图选座，优先级：指定座位 → 偏好区域首个可约座位；都不可约则返回空，由调用方报错。
  */
 @Component
 @RequiredArgsConstructor
@@ -61,16 +61,11 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
                                                   StudyRoomSeatMapClientRespDTO seatMapClientRespDTO) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
         StudyRoomSeatClientRespDTO areaSeatClientRespDTO = null;
-        StudyRoomSeatClientRespDTO anySeatClientRespDTO = null;
 
-        for (StudyRoomSeatAreaClientRespDTO seatAreaClientRespDTO : CollUtil.emptyIfNull(seatMapClientRespDTO
-                .getVenueAreaList())) {
-            boolean isPreferredArea =
-                    Objects.equals(seatAreaClientRespDTO.getId(), taskInfoDTO.getAreaId());
-            for (StudyRoomSeatClientRespDTO seatClientRespDTO : CollUtil.emptyIfNull(seatAreaClientRespDTO
-                    .getVenueAreaSeatList())) {
-                boolean seatAvailable = this.isSeatAvailable(seatClientRespDTO,
-                        taskInfoDTO.getReserveStartTime(), taskInfoDTO.getReserveEndTime());
+        for (StudyRoomSeatAreaClientRespDTO seatAreaClientRespDTO : CollUtil.emptyIfNull(seatMapClientRespDTO.getVenueAreaList())) {
+            boolean isPreferredArea = Objects.equals(seatAreaClientRespDTO.getId(), taskInfoDTO.getAreaId());
+            for (StudyRoomSeatClientRespDTO seatClientRespDTO : CollUtil.emptyIfNull(seatAreaClientRespDTO.getVenueAreaSeatList())) {
+                boolean seatAvailable = this.isSeatAvailable(seatClientRespDTO, taskInfoDTO.getReserveStartTime(), taskInfoDTO.getReserveEndTime());
                 if (!seatAvailable) {
                     continue;
                 }
@@ -80,12 +75,9 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
                 if (Objects.isNull(areaSeatClientRespDTO) && isPreferredArea) {
                     areaSeatClientRespDTO = seatClientRespDTO;
                 }
-                if (Objects.isNull(anySeatClientRespDTO)) {
-                    anySeatClientRespDTO = seatClientRespDTO;
-                }
             }
         }
-        return Objects.nonNull(areaSeatClientRespDTO) ? areaSeatClientRespDTO : anySeatClientRespDTO;
+        return areaSeatClientRespDTO;
     }
 
     private boolean isSeatAvailable(StudyRoomSeatClientRespDTO seatClientRespDTO, LocalTime startTime,
@@ -93,11 +85,8 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
         if (!StudyRoomSeatStatusEnum.isCanReserve(seatClientRespDTO.getSeatReserveState())) {
             return false;
         }
-
-        for (StudyRoomSeatValidTimeClientRespDTO validTime : CollUtil.emptyIfNull(seatClientRespDTO
-                .getValidTimeStrList())) {
-            if (!startTime.isBefore(validTime.getValidStartTimeStr())
-                    && !endTime.isAfter(validTime.getValidEndTimeStr())) {
+        for (StudyRoomSeatValidTimeClientRespDTO validTime : CollUtil.emptyIfNull(seatClientRespDTO.getValidTimeStrList())) {
+            if (!startTime.isBefore(validTime.getValidStartTimeStr()) && !endTime.isAfter(validTime.getValidEndTimeStr())) {
                 return true;
             }
         }

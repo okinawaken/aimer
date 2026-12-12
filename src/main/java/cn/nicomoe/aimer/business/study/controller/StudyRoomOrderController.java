@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
 import xyz.erupt.core.view.R;
+import xyz.erupt.upms.service.EruptUserService;
 
 /**
  * 自习室订单域接口：套餐下单、微信支付、我的订单与支付状态查询
@@ -35,6 +36,7 @@ import xyz.erupt.core.view.R;
 public class StudyRoomOrderController {
 
     private final StudyRoomOrderService orderService;
+    private final EruptUserService eruptUserService;
 
     /**
      * 确认下单（旧版）
@@ -53,7 +55,8 @@ public class StudyRoomOrderController {
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/v2/confirm")
     public R<StudyRoomBuyOrderVO> buyV2PackageConfirm(@RequestBody StudyRoomBuyV2PackageConfirmClientReqDTO form) {
-        StudyRoomBuyOrderClientRespDTO buyOrderDTO = orderService.buyV2PackageConfirm(form);
+        Long currentUid = eruptUserService.getCurrentUid();
+        StudyRoomBuyOrderClientRespDTO buyOrderDTO = orderService.buyV2PackageConfirm(currentUid, form);
         StudyRoomBuyOrderVO buyOrderVO = MapstructUtils.convert(buyOrderDTO, StudyRoomBuyOrderVO.class);
         return R.ok(buyOrderVO);
     }

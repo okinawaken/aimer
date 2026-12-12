@@ -30,6 +30,11 @@ public final class StudyRoomTplConstants {
     public static final String PACKAGE_CATALOG = "study/package-catalog";
 
     /**
+     * AI 套餐助手
+     */
+    public static final String AI_ASSISTANT = "study/ai-assistant";
+
+    /**
      * 门店库（门店中心）
      */
     public static final String VENUE_CENTER = "study/venue-center";

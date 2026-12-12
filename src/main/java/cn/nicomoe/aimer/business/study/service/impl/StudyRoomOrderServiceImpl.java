@@ -29,13 +29,13 @@ public class StudyRoomOrderServiceImpl implements StudyRoomOrderService {
     }
 
     @Override
-    public StudyRoomBuyOrderClientRespDTO buyV2PackageConfirm(StudyRoomBuyV2PackageConfirmClientReqDTO form) {
+    public StudyRoomBuyOrderClientRespDTO buyV2PackageConfirm(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO form) {
         try {
             StudyRoomBuyOrderClientRespDTO buyOrderDTO = packageService.buyV2PackageConfirm(form);
-            orderConfirmRecordService.recordSuccess(form, buyOrderDTO);
+            orderConfirmRecordService.recordSuccess(userId, form, buyOrderDTO);
             return buyOrderDTO;
         } catch (Exception e) {
-            orderConfirmRecordService.recordFailure(form, e.getMessage());
+            orderConfirmRecordService.recordFailure(userId, form, e.getMessage());
             throw e;
         }
     }

@@ -23,7 +23,6 @@ import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.SimplePage;
 import xyz.erupt.jpa.dao.EruptDao;
 import xyz.erupt.jpa.dao.EruptLambdaQuery;
-import xyz.erupt.upms.service.EruptUserService;
 
 import java.util.List;
 import java.util.Objects;
@@ -36,7 +35,6 @@ import java.util.Objects;
 public class StudyRoomOrderConfirmRecordServiceImpl implements StudyRoomOrderConfirmRecordService {
 
     private final EruptDao eruptDao;
-    private final EruptUserService eruptUserService;
     private final StudyRoomUserService userService;
     private final StudyRoomOrderConfirmRecordRepository orderConfirmRecordRepository;
 
@@ -68,18 +66,17 @@ public class StudyRoomOrderConfirmRecordServiceImpl implements StudyRoomOrderCon
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void recordSuccess(StudyRoomBuyV2PackageConfirmClientReqDTO request, StudyRoomBuyOrderClientRespDTO response) {
-        this.record(request, response, StudyRoomOrderConfirmStatusEnum.SUCCESS.getValue(), null);
+    public void recordSuccess(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO request, StudyRoomBuyOrderClientRespDTO response) {
+        this.record(userId, request, response, StudyRoomOrderConfirmStatusEnum.SUCCESS.getValue(), null);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void recordFailure(StudyRoomBuyV2PackageConfirmClientReqDTO request, String errorMessage) {
-        this.record(request, null, StudyRoomOrderConfirmStatusEnum.FAILED.getValue(), errorMessage);
+    public void recordFailure(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO request, String errorMessage) {
+        this.record(userId, request, null, StudyRoomOrderConfirmStatusEnum.FAILED.getValue(), errorMessage);
     }
 
-    private void record(StudyRoomBuyV2PackageConfirmClientReqDTO request, Object response, Integer status, String errorMessage) {
-        Long userId = eruptUserService.getCurrentUid();
+    private void record(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO request, Object response, Integer status, String errorMessage) {
         StudyRoomUserDetailClientRespDTO userDetailClientRespDTO = userService.userDetail();
 
         StudyRoomOrderConfirmRecordDO recordDO = new StudyRoomOrderConfirmRecordDO();

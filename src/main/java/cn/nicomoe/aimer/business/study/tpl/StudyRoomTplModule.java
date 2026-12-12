@@ -43,9 +43,10 @@ public class StudyRoomTplModule implements EruptModule {
         menus.add(this.page(root, "study-room-package-catalog", "套餐中心", StudyRoomTplConstants.PACKAGE_CATALOG, "fa fa-tags", 40, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-venue-center", "门店中心", StudyRoomTplConstants.VENUE_CENTER, "fa fa-map-marker", 50, MenuStatus.OPEN));
         menus.add(this.page(root, "study-room-order-wizard", "下单向导", StudyRoomTplConstants.ORDER_WIZARD, "fa fa-shopping-cart", 60, MenuStatus.OPEN));
-        menus.add(this.page(root, "study-room-order-record", "下单记录", StudyRoomTplConstants.ORDER_RECORD, "fa fa-file-text-o", 70, MenuStatus.OPEN));
-        menus.add(this.page(root, "study-room-token-record", "凭证管理", StudyRoomTplConstants.TOKEN_RECORD, "fa fa-key", 80, MenuStatus.OPEN));
-        menus.add(this.page(root, "study-room-user-setting", "用户设置", StudyRoomTplConstants.USER_SETTING, "fa fa-sliders", 90, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-ai-assistant", "AI 套餐助手", StudyRoomTplConstants.AI_ASSISTANT, "fa fa-magic", 70, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-order-record", "下单记录", StudyRoomTplConstants.ORDER_RECORD, "fa fa-file-text-o", 80, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-token-record", "凭证管理", StudyRoomTplConstants.TOKEN_RECORD, "fa fa-key", 90, MenuStatus.OPEN));
+        menus.add(this.page(root, "study-room-user-setting", "用户设置", StudyRoomTplConstants.USER_SETTING, "fa fa-sliders", 100, MenuStatus.OPEN));
         return menus;
     }
 
