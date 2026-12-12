@@ -81,6 +81,13 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
     }
 
     @Override
+    public StudyRoomTokenRecordInfoDTO getByUserId(Long userId) {
+        StudyRoomTokenRecordDO recordDO = tokenRecordRepository.findByUserId(userId);
+        CheckUtils.throwIfNull(recordDO, "Token 记录不存在");
+        return MapstructUtils.convert(recordDO, StudyRoomTokenRecordInfoDTO.class);
+    }
+
+    @Override
     public List<StudyRoomUserPackageItemClientRespDTO> listPackages(String token) {
         StudyRoomUserPackageListClientRespDTO packageListDTO = packageV3Service.userPackageList(token);
         return packageListDTO.getList();

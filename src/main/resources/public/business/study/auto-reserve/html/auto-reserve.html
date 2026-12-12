@@ -15,8 +15,8 @@
           content="自习室自动预约：按门店、时段与星期创建抢座任务，支持暂停、立即执行与查看执行记录。">
     <meta name="theme-color" content="#f3f2ec">
     <title>自动预约</title>
-    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261210c">
-    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261212b">
+    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261213b">
+    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261213a">
     <link rel="stylesheet" href="business/study/auto-reserve/css/auto-reserve.css?v=20261209j">
     <link rel="stylesheet" href="business/study/shared/css/select.css?v=20261210b">
 </head>
@@ -135,15 +135,15 @@
                 </select>
             </div>
             <div class="field">
-                <label>偏好区域<span class="hint">选择门店后可下拉该门店的区域</span></label>
-                <select id="areaId" class="w-full" data-combo>
-                    <option value="0">不限</option>
+                <label>区域 <span class="req">*</span><span class="hint">必选，座位会在该区域内自动选择</span></label>
+                <select id="areaId" class="w-full" data-combo aria-label="区域" aria-required="true">
+                    <option value="" disabled selected>请选择区域</option>
                 </select>
             </div>
             <div class="field">
-                <label>偏好座位<span class="hint">按所选区域联动，不选区域则展示该门店全部座位</span></label>
-                <select id="seatId" class="w-full" data-combo>
-                    <option value="0">不限</option>
+                <label>座位<span class="hint">可选，不选则自动选择该区域第一个可约座位</span></label>
+                <select id="seatId" class="w-full" data-combo aria-label="座位" disabled>
+                    <option value="" selected>请先选择区域</option>
                 </select>
             </div>
             <div class="grid2">
@@ -238,10 +238,10 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="business/study/shared/js/study-confirm.js"></script>
-<script src="business/study/shared/js/study-common.js?v=20261212b"></script>
+<script src="business/study/shared/js/study-common.js?v=20261213a"></script>
 <script src="business/study/shared/js/study-select.js?v=20261212a"></script>
 <script src="business/study/shared/js/study-token-guard.js?v=20261210c"></script>
 <script src="business/study/shared/js/study-pager.js?v=20261212b"></script>
-<script src="business/study/auto-reserve/js/auto-reserve.js?v=20261209j"></script>
+<script src="business/study/auto-reserve/js/auto-reserve.js?v=20261213a"></script>
 </body>
 </html>

@@ -11,11 +11,6 @@ function hhmm(s) {
     return m ? m[1] : (s || '');
 }
 
-function minutesOfTime(s) {
-    const m = String(s == null ? '' : s).match(/(\d{1,2}):(\d{2})/);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-}
-
 function clockText(min) {
     const h = Math.floor(min / 60) % 24;
     const m = min % 60;
@@ -25,8 +20,8 @@ function clockText(min) {
 /* 本次预约进度：签到时间 → 预计签退时间；缺少任一时间时不画 */
 function seatProgress(s) {
     const si = s.seatInfo || {};
-    const start = minutesOfTime(si.signInTimeStr || s.signInTimeStr);
-    const end = minutesOfTime(s.signOutExpectTimeStr);
+    const start = StudyFormat.minutesOfTime(si.signInTimeStr || s.signInTimeStr);
+    const end = StudyFormat.minutesOfTime(s.signOutExpectTimeStr);
     if (start === null || end === null) return null;
     let total = end - start;
     if (total <= 0) total += 1440;

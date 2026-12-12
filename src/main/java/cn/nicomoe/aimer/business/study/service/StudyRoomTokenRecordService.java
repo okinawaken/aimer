@@ -29,6 +29,11 @@ public interface StudyRoomTokenRecordService {
     StudyRoomTokenRecordInfoDTO get(Long id);
 
     /**
+     * 按自习室用户 ID 查询 Token 记录，不存在时返回 {@code null}。
+     */
+    StudyRoomTokenRecordInfoDTO getByUserId(Long userId);
+
+    /**
      * 按小程序 Token 查询该用户的已购套餐列表。
      */
     List<StudyRoomUserPackageItemClientRespDTO> listPackages(String token);

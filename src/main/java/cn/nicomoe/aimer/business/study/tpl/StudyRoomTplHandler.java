@@ -49,6 +49,14 @@ public class StudyRoomTplHandler {
     }
 
     /**
+     * AI 套餐助手。 返回：空模型（Native 不使用）
+     */
+    @TplAction(value = StudyRoomTplConstants.AI_ASSISTANT, path = "/public/business/study/ai-assistant/html/ai-assistant.html")
+    public Map<String, Object> aiAssistant() {
+        return new HashMap<>();
+    }
+
+    /**
      * 门店库（门店中心）。 返回：空模型（Native 不使用）
      */
     @TplAction(value = StudyRoomTplConstants.VENUE_CENTER, path = "/public/business/study/venue-center/html/venue-center.html")

@@ -36,7 +36,7 @@ public class StudyRoomAutoReserveScheduler {
         LocalTime nowTime = LocalTime.now();
         for (StudyRoomUserConfigDTO userConfigDTO : userConfigDTOList) {
             StudyRoomUserConfigBO userConfigBO = userConfigDTO.getConfig();
-            if (this.isInReleaseWindow(nowTime, userConfigBO.getReleaseTime())) {
+            if (Objects.nonNull(userConfigBO) && this.isInReleaseWindow(nowTime, userConfigBO.getReleaseTime())) {
                 List<StudyRoomAutoReserveTaskInfoDTO> taskInfoDTOList = taskService.listEnabledTasks(userConfigDTO.getUserId());
                 for (StudyRoomAutoReserveTaskInfoDTO taskInfoDTO : taskInfoDTOList) {
                     StudyRoomAutoReserveExecuteEvent event = new StudyRoomAutoReserveExecuteEvent(taskInfoDTO.getId(), StudyRoomAutoReserveTriggerTypeEnum.SCHEDULED.getValue());

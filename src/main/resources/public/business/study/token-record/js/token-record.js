@@ -1,11 +1,5 @@
 /* 自习室 · 凭证管理页面逻辑 */
 
-/* 兼容 LocalDateTime 的 "T" 分隔与后端 yyyy-MM-dd HH:mm:ss 格式 */
-function fmtTime(v) {
-    if (!v) return '—';
-    return String(v).replace('T', ' ').replace(/\.\d+$/, '');
-}
-
 /* 凭证状态只展示是否已生成，不把 Token 本身带进列表 */
 function credentialTag(row) {
     return row.token
@@ -28,8 +22,8 @@ function renderRows(rows) {
   <td class="nw status-cell" data-label="凭据"><span class="td-val">${credentialTag(r)}</span></td>
   <td class="nw mono" data-label="用户 ID"><span class="td-val">${esc(dash(r.userId))}</span></td>
   <td class="nw" data-label="手机号"><span class="td-val">${esc(dash(r.mobile))}</span></td>
-  <td class="nw time-cell" data-label="更新时间"><span class="td-val">${esc(fmtTime(r.updateTime))}</span></td>
-  <td class="nw time-cell" data-label="创建时间"><span class="td-val">${esc(fmtTime(r.createTime))}</span></td>
+  <td class="nw time-cell" data-label="更新时间"><span class="td-val">${esc(StudyFormat.dateTime(r.updateTime))}</span></td>
+  <td class="nw time-cell" data-label="创建时间"><span class="td-val">${esc(StudyFormat.dateTime(r.createTime))}</span></td>
   <td class="nw actions-cell" data-label="操作"><span class="td-val">
     <div class="row-actions">
       <button class="btn sm primary" data-act="detail" data-id="${esc(r.id)}" type="button">详情</button>
@@ -259,16 +253,9 @@ function renderBase(data) {
     $('#dUserName').textContent = dash(data.userName);
     $('#dNickname').textContent = dash(data.nickname);
     $('#dMobile').textContent = dash(data.mobile);
-    $('#dCreateTime').textContent = fmtTime(data.createTime);
-    $('#dUpdateTime').textContent = fmtTime(data.updateTime);
+    $('#dCreateTime').textContent = StudyFormat.dateTime(data.createTime);
+    $('#dUpdateTime').textContent = StudyFormat.dateTime(data.updateTime);
     renderToken();
-}
-
-function fmtYuan(v) {
-    if (v === null || v === undefined || v === '') return '—';
-    const n = Number(v);
-    if (!Number.isFinite(n)) return '—';
-    return (Math.round(n * 100) / 100) + ' 元';
 }
 
 /* 抽屉列表载入中的骨架卡片，与主列表同一套 shimmer */
@@ -384,25 +371,7 @@ let ordersExpanded = false;
 let reservesExpanded = false;
 
 function orderCard(o) {
-    return `<article class="pkg-card">
-  <div class="pkg-head">
-    <div class="pkg-name">${esc(dash(o.packageName))}</div>
-    ${StudyOrder.statusTag(o.payStateStr)}
-  </div>
-  <div class="order-meta">
-    <div><span class="k">实付金额</span><span class="v order-money">${esc(fmtYuan(o.payRealMoney))}</span></div>
-    <div><span class="k">应付金额</span><span class="v">${esc(fmtYuan(o.payPrice))}</span></div>
-    <div><span class="k">优惠金额</span><span class="v">${esc(fmtYuan(o.discountPrice))}</span></div>
-    <div><span class="k">套餐规格</span><span class="v">${esc(dash(o.buyTimeStr))}</span></div>
-    <div><span class="k">支付方式</span><span class="v">${esc(dash(o.payTypeStr))}</span></div>
-    <div><span class="k">下单时间</span><span class="v">${esc(dash(o.createTimeStr))}</span></div>
-    <div><span class="k">支付时间</span><span class="v">${esc(dash(o.payTimeStr))}</span></div>
-  </div>
-  <div class="pkg-order">
-    <span class="k">订单号</span>
-    <span class="v mono">${esc(dash(o.orderNumber))}</span>
-  </div>
-</article>`;
+    return StudyOrder.cardHtml(o);
 }
 
 function reserveCard(r) {
@@ -464,32 +433,7 @@ function renderReserveList() {
 
 /* 卡片内容：detail 为空时展示基础信息与加载态/失败原因 */
 function pkgCardBody(p, detail, error) {
-    const name = (detail && detail.packageName) || p.packageName;
-    const typeTag = detail && detail.packageTypeStr
-        ? `<span class="tag pause">${esc(detail.packageTypeStr)}</span>`
-        : '';
-    const head = `<div class="pkg-head"><div class="pkg-name">${esc(dash(name))}</div>${typeTag}</div>`;
-    if (!detail) {
-        const note = error
-            ? `<div class="pkg-order"><span class="k">套餐详情</span><span class="v err-line">加载失败：${esc(error)}</span></div>`
-            : '<div class="pkg-order"><span class="k">套餐详情</span><span class="v">加载中…</span></div>';
-        return head + note;
-    }
-    const venueCount = Array.isArray(detail.venueList) ? detail.venueList.length : 0;
-    return head
-        + '<div class="pkg-meta">'
-        + `<div><span class="k">售价</span><span class="v">${esc(fmtYuan(detail.packageAccountPriceYuan))}</span></div>`
-        + `<div><span class="k">可用时长</span><span class="v">${esc(dash(detail.consumeUseNumDesc))}</span></div>`
-        + `<div><span class="k">有效期</span><span class="v">${esc(dash(detail.validTimeDesc))}</span></div>`
-        + `<div><span class="k">可用时段</span><span class="v">${esc(dash(detail.settleHourDesc))}</span></div>`
-        + `<div><span class="k">可用区域</span><span class="v">${esc(dash(detail.useAreasDesc))}</span></div>`
-        + `<div><span class="k">限购</span><span class="v">${esc(dash(detail.buyPerNumDesc))}</span></div>`
-        + `<div><span class="k">可用门店</span><span class="v">${venueCount ? venueCount + ' 家' : '—'}</span></div>`
-        + `<div><span class="k">套餐ID</span><span class="v">${esc(dash(p.packageId))}</span></div>`
-        + '</div>'
-        + (detail.packageDesc
-            ? `<div class="pkg-order"><span class="k">套餐说明</span><span class="v">${esc(detail.packageDesc)}</span></div>`
-            : '');
+    return StudyPackage.cardHtml(p, detail, error);
 }
 
 let packagesRequestId = 0;

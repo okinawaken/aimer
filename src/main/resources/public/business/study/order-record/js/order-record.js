@@ -1,11 +1,5 @@
 /* 自习室 · 下单记录页面逻辑 */
 
-/* 兼容 LocalDateTime 的 "T" 分隔与后端 yyyy-MM-dd HH:mm:ss 格式 */
-function fmtTime(v) {
-    if (!v) return '—';
-    return String(v).replace('T', ' ').replace(/\.\d+$/, '');
-}
-
 const PACKAGE_TYPES = {
     5: '小时',
     6: '包天',
@@ -30,13 +24,7 @@ function packageTypeText(v) {
 
 /* 同一展示名称可能对应多个历史编码（如 1 / 5 都叫「小时」），合并为一个筛选项，值用逗号连接多个编码 */
 function renderTypeOptions() {
-    const groups = StudyPackage.groupTypeOptions(TYPE_ITEMS);
-    const current = $('#fPackageType').value;
-    $('#fPackageType').innerHTML = '<option value="">全部类型</option>'
-        + groups.map(g => '<option value="' + esc(g.value) + '">' + esc(g.label) + '</option>').join('');
-    if (current && groups.some(g => g.value === current)) {
-        $('#fPackageType').value = current;
-    }
+    StudyPackage.setSelectOptions($('#fPackageType'), '全部类型', StudyPackage.groupTypeOptions(TYPE_ITEMS));
 }
 
 async function loadTypeOptions() {
@@ -95,7 +83,7 @@ function renderRows(rows) {
   <td class="package-cell" data-label="套餐">${packageCell(r)}</td>
   <td class="nw num-cell" data-label="数量"><span class="td-val">× ${esc(dash(r.purchaseNum))}</span></td>
   <td class="nw" data-label="状态"><span class="td-val">${statusTag(r.status)}</span></td>
-  <td class="nw time-cell" data-label="下单时间"><span class="td-val">${esc(fmtTime(r.createTime))}</span></td>
+  <td class="nw time-cell" data-label="下单时间"><span class="td-val">${esc(StudyFormat.dateTime(r.createTime))}</span></td>
   <td class="nw actions-cell" data-label="操作"><span class="td-val">
     <div class="row-actions">
       <button class="btn sm primary" data-act="detail" data-id="${esc(r.id)}" type="button">查看详情</button>
@@ -242,8 +230,8 @@ function renderDetail(data) {
     $('#dPackageName').textContent = dash(data.packageName);
     $('#dPurchaseNum').textContent = dash(data.purchaseNum);
     $('#dStatus').innerHTML = statusTag(data.status);
-    $('#dCreateTime').textContent = fmtTime(data.createTime);
-    $('#dUpdateTime').textContent = fmtTime(data.updateTime);
+    $('#dCreateTime').textContent = StudyFormat.dateTime(data.createTime);
+    $('#dUpdateTime').textContent = StudyFormat.dateTime(data.updateTime);
 
     const errorText = data.errorMessage ? String(data.errorMessage).trim() : '';
     $('#dErrorBlock').hidden = !errorText;

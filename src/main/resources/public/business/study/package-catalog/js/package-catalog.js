@@ -38,8 +38,6 @@ let stats = {total: 0};
 /* 套餐类型筛选项：[{id, name}]，取自小程序套餐筛选项接口 */
 let TYPE_ITEMS = [];
 let VENUE_ITEMS = [];
-/* 座位区域筛选项：[{areaId, areaName}]，同名区域可能对应多个门店下的区域 ID */
-let VENUE_AREA_ITEMS = [];
 let rowsById = new Map();
 
 /* 可用时长筛选项：去重后的可用时长说明，取自后端接口 */
@@ -95,12 +93,7 @@ function renderTypeOptions() {
     const groups = StudyPackage.groupTypeOptions(TYPE_ITEMS);
     /* 合并同名类型后的展示分组数 */
     setCount($('#statTypes'), groups.length);
-    const current = $('#fPackageType').value;
-    $('#fPackageType').innerHTML = '<option value="">全部类型</option>'
-        + groups.map(g => '<option value="' + esc(g.value) + '">' + esc(g.label) + '</option>').join('');
-    if (current && groups.some(g => g.value === current)) {
-        $('#fPackageType').value = current;
-    }
+    StudyPackage.setSelectOptions($('#fPackageType'), '全部类型', groups);
 }
 
 async function loadStats() {
@@ -119,23 +112,7 @@ async function loadTypeOptions() {
 
 async function loadVenueOptions() {
     const venueList = await api('package-catalog/venue-options');
-    VENUE_ITEMS = (venueList || [])
-        .filter(v => v && v.venueId !== null && v.venueId !== undefined)
-        .map(v => ({
-            id: String(v.venueId),
-            name: v.venueName || ('门店 #' + v.venueId)
-        }));
-    VENUE_AREA_ITEMS = [];
-    (venueList || []).forEach(v => {
-        (v.venueAreaList || []).forEach(area => {
-            if (!area || area.areaId === null || area.areaId === undefined) return;
-            VENUE_AREA_ITEMS.push({
-                venueId: String(v.venueId),
-                areaId: area.areaId,
-                areaName: area.areaName
-            });
-        });
-    });
+    VENUE_ITEMS = StudyPackage.normalizeVenues(venueList);
     setCount($('#statVenues'), VENUE_ITEMS.length);
     const venuePlaceholder = '搜索门店（共 ' + fmt.format(VENUE_ITEMS.length) + ' 家）';
     const venueSelect = $('#fVenue');
@@ -150,12 +127,8 @@ async function loadVenueOptions() {
 
 /* 门店筛选下拉：统一由 study-select 增强，选项随门店库刷新 */
 function renderVenueOptions() {
-    const sel = $('#fVenue');
-    if (!sel) return;
-    const current = sel.value;
-    sel.innerHTML = '<option value="">全部门店</option>'
-        + VENUE_ITEMS.map(v => '<option value="' + esc(v.id) + '">' + esc(v.name) + '</option>').join('');
-    if (current && VENUE_ITEMS.some(v => v.id === current)) sel.value = current;
+    StudyPackage.setSelectOptions($('#fVenue'), '全部门店',
+        VENUE_ITEMS.map(v => ({value: v.id, label: v.name})));
 }
 
 /* 筛选栏当前选中的门店（快捷下单需要门店 ID 与名称） */
@@ -168,14 +141,14 @@ function selectedFilterVenue() {
 
 /* 列表与筛选项共用的筛选条件 */
 function currentFilterQuery() {
-    return {
-        venueId: $('#fVenue').value,
-        venueAreaId: $('#fVenueArea').value,
-        packageType: $('#fPackageType').value,
-        onSale: $('#fOnSale').value,
-        consumeUseNumDesc: $('#fDuration').value,
-        packageName: $('#fPackageName').value.trim()
-    };
+    return StudyPackage.readFilters({
+        venue: '#fVenue',
+        area: '#fVenueArea',
+        type: '#fPackageType',
+        onSale: '#fOnSale',
+        duration: '#fDuration',
+        keyword: '#fPackageName'
+    });
 }
 
 /* 可用时长筛选项由后端接口从套餐库去重读取；筛选条件与列表查询一致，但不包含时长本身 */
@@ -183,42 +156,15 @@ async function loadDurationOptions() {
     const query = currentFilterQuery();
     delete query.consumeUseNumDesc;
     DURATION_ITEMS = await StudyPackage.fetchDurationOptions(query);
-    const sel = $('#fDuration');
-    if (!sel) return;
-    const current = sel.value;
-    sel.innerHTML = '<option value="">全部时长</option>'
-        + DURATION_ITEMS.map(value => '<option value="' + esc(value) + '">' + esc(value) + '</option>').join('');
-    if (current && DURATION_ITEMS.includes(current)) sel.value = current;
+    StudyPackage.setSelectOptions($('#fDuration'), '全部时长',
+        DURATION_ITEMS.map(value => ({value: value, label: value})));
     renderFilterChips();
 }
 
 /* 座位区域筛选项：同名区域合并为一个选项，值用逗号连接多个门店下的区域 ID */
 function renderVenueAreaOptions() {
-    const groupMap = new Map();
-    const venueId = $('#fVenue').value;
-    const items = venueId
-        ? VENUE_AREA_ITEMS.filter(item => item.venueId === venueId)
-        : VENUE_AREA_ITEMS;
-    items.forEach(item => {
-        const label = String(item.areaName || '').trim();
-        const areaId = item.areaId;
-        if (!label || areaId === null || areaId === undefined) return;
-        let group = groupMap.get(label);
-        if (!group) {
-            group = {label, ids: []};
-            groupMap.set(label, group);
-        }
-        group.ids.push(String(areaId));
-    });
-    const groups = Array.from(groupMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'));
-    groups.forEach(group => group.ids.sort((a, b) => Number(a) - Number(b)));
-    const current = $('#fVenueArea').value;
-    $('#fVenueArea').innerHTML = '<option value="">全部区域</option>'
-        + groups.map(group => '<option value="' + esc(group.ids.join(',')) + '">'
-            + esc(group.label) + '</option>').join('');
-    if (current && groups.some(group => group.ids.join(',') === current)) {
-        $('#fVenueArea').value = current;
-    }
+    StudyPackage.setSelectOptions($('#fVenueArea'), '全部区域',
+        StudyPackage.areaGroups(VENUE_ITEMS, $('#fVenue').value));
 }
 
 /* 列表操作区的快捷下单门店提示 */
@@ -375,31 +321,13 @@ function reset() {
 }
 
 /* ===== 详情 ===== */
-function currentVenues() {
-    if (detailLive && Array.isArray(detailLive.venueList)) {
-        const liveVenues = detailLive.venueList
-            .filter(v => v && v.id !== null && v.id !== undefined && String(v.id) !== '0')
-            .map(v => ({
-                id: String(v.id),
-                name: v.venueName || ('门店 #' + v.id),
-                address: v.venueAddress || '',
-                areas: Array.isArray(v.venueAreaList) ? v.venueAreaList : []
-            }));
-        if (liveVenues.length) return liveVenues;
-    }
-    return detailDbVenues;
-}
-
 function currentPackage() {
-    const row = detailRow || {};
-    const live = detailLive || {};
-    const hasLivePrice = live.packageAccountPriceYuan !== null && live.packageAccountPriceYuan !== undefined;
-    const hasLiveOrig = live.originalPriceYuan !== null && live.originalPriceYuan !== undefined;
+    const merged = StudyPackage.mergeDetail(detailRow, detailLive);
     return {
-        name: live.packageName || row.packageName || '',
-        price: hasLivePrice ? (Number(live.packageAccountPriceYuan) || 0) : (Number(row.price) || 0),
-        orig: hasLiveOrig ? (Number(live.originalPriceYuan) || 0) : (Number(row.originalPrice) || 0),
-        type: live.packageTypeStr || row.packageTypeStr || ''
+        name: merged.name,
+        price: merged.price,
+        orig: merged.originalPrice,
+        type: merged.typeStr
     };
 }
 
@@ -415,7 +343,7 @@ function venueName(v) {
 
 function venueAreasText(v) {
     return (Array.isArray(v && v.areas) ? v.areas : [])
-        .map(a => a && a.areaName)
+        .map(a => a && (a.name || a.areaName))
         .filter(Boolean)
         .join(' / ');
 }
@@ -679,15 +607,7 @@ async function openDetail(packageId) {
         if (requestId !== detailRequestId) return;
         if (!record) throw new Error('套餐记录不存在');
         detailRow = record;
-        detailDbVenues = (record.venueList || [])
-            .filter(v => v && v.venueId !== null && v.venueId !== undefined)
-            .map(v => ({
-                id: String(v.venueId),
-                name: v.venueName || ('门店 #' + v.venueId),
-                address: '',
-                /* 座位区域随门店返回，实时详情不可用时也能展示各门店可用区域 */
-                areas: Array.isArray(v.venueAreaList) ? v.venueAreaList : []
-            }));
+        detailDbVenues = StudyPackage.normalizeVenues(record.venueList);
         detailVenues = detailDbVenues;
         detailVenueId = detailVenues.length ? detailVenues[0].id : '';
         renderDetailState();
@@ -698,7 +618,7 @@ async function openDetail(packageId) {
             if (requestId !== detailRequestId) return;
             if (live) {
                 detailLive = live;
-                detailVenues = currentVenues();
+                detailVenues = StudyPackage.mergeDetail(record, live).venues;
                 /* 实时列表顺序与数据库列表不同：用户没手动选过就默认选实时列表第一项 */
                 if (!detailVenuePicked || !detailVenues.some(v => v.id === detailVenueId)) {
                     detailVenueId = detailVenues.length ? detailVenues[0].id : '';

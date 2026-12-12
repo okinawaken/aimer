@@ -79,21 +79,30 @@ function renderAreaOptions(selectedAreaId) {
     seatOptions.forEach(o => {
         if (o.areaId && !areaMap.has(o.areaId)) areaMap.set(o.areaId, o.areaName);
     });
-    const opts = ['<option value="0">不限</option>']
+    const opts = ['<option value="" disabled selected>请选择区域</option>']
         .concat(Array.from(areaMap, ([id, name]) => `<option value="${id}">${esc(name)}</option>`));
-    $('#areaId').innerHTML = opts.join('');
+    const select = $('#areaId');
+    select.innerHTML = opts.join('');
     const has = areaMap.has(Number(selectedAreaId));
-    $('#areaId').value = has ? String(selectedAreaId) : '0';
+    select.value = has ? String(selectedAreaId) : '';
 }
 
 function renderSeatOptions(selectedSeatId) {
     const areaId = Number($('#areaId').value) || 0;
-    const list = areaId ? seatOptions.filter(o => Number(o.areaId) === areaId) : seatOptions;
-    const opts = ['<option value="0">不限</option>'].concat(list.map(o =>
+    const select = $('#seatId');
+    /* 区域必选：未选区域时座位下拉保持禁用，避免提交出后端无法匹配的任务 */
+    if (!areaId) {
+        select.innerHTML = '<option value="" selected>请先选择区域</option>';
+        select.disabled = true;
+        return;
+    }
+    const list = seatOptions.filter(o => Number(o.areaId) === areaId);
+    const opts = ['<option value="0">不限座位</option>'].concat(list.map(o =>
         `<option value="${esc(o.seatId)}" data-number="${esc(o.seatNumber)}">${esc(o.seatNumber)}</option>`));
-    $('#seatId').innerHTML = opts.join('');
+    select.innerHTML = opts.join('');
+    select.disabled = false;
     const has = list.some(o => String(o.seatId) === String(selectedSeatId));
-    $('#seatId').value = has ? String(selectedSeatId) : '0';
+    select.value = has ? String(selectedSeatId) : '0';
 }
 
 async function loadTasks() {
@@ -241,6 +250,12 @@ async function submitTask() {
         weekDays
     };
     if (!payload.venueId) return toast('请选择门店', false);
+    if (!areaId) {
+        toast('请选择区域', false);
+        const areaInput = $('#areaIdInput');
+        if (areaInput) areaInput.focus(); else $('#areaId').focus();
+        return;
+    }
     if (!payload.reserveStartTime || !payload.reserveEndTime) return toast('请选择开始与结束时间', false);
     if (!weekDays.length) return toast('请至少选择一个星期', false);
     const btn = $('#btnSubmit');

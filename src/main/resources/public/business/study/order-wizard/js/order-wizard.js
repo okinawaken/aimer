@@ -307,11 +307,6 @@
         return StudyPackage.clampQty(v, MAX_QTY);
     }
 
-    function fmtDateTime(v) {
-        if (!v) return '—';
-        return String(v).replace('T', ' ').replace(/\.\d+$/, '');
-    }
-
     function detailItem(k, v) {
         const text = (v === null || v === undefined || v === '') ? '—' : v;
         return '<div class="item"><div class="k">' + esc(k) + '</div>'
@@ -321,16 +316,6 @@
     function announce(msg) {
         const el = $('#owAnnounce');
         if (el) el.textContent = msg;
-    }
-
-    function normVenues(list) {
-        return (Array.isArray(list) ? list : [])
-            .map(v => ({
-                id: v && v.id !== null && v.id !== undefined ? v.id : (v ? v.venueId : null),
-                name: (v && v.venueName) || '未命名门店',
-                areas: v && Array.isArray(v.venueAreaList) ? v.venueAreaList : []
-            }))
-            .filter(v => v.id !== null && v.id !== undefined);
     }
 
     function currentUserRecord() {
@@ -786,8 +771,8 @@
             + detailItem('昵称', record.nickname)
             + detailItem('手机号', record.mobile)
             + detailItem('Token', hasToken ? maskToken(record.token) : '未生成')
-            + detailItem('创建时间', fmtDateTime(record.createTime))
-            + detailItem('更新时间', fmtDateTime(record.updateTime))
+            + detailItem('创建时间', StudyFormat.dateTime(record.createTime))
+            + detailItem('更新时间', StudyFormat.dateTime(record.updateTime))
             + '</div>'
             + '<div class="section-title section-gap">名下数据</div>'
             + '<div class="ow-detail-stats">'
@@ -848,18 +833,14 @@
     /* ---------- 第 2 步：筛选选项 ---------- */
 
     function readPkgFilters() {
-        const val = sel => {
-            const el = $(sel);
-            return el ? String(el.value || '') : '';
-        };
-        return {
-            venueId: val('#fVenue'),
-            venueAreaId: val('#fVenueArea'),
-            packageType: val('#fPackageType'),
-            onSale: val('#fOnSale'),
-            consumeUseNumDesc: val('#fDuration'),
-            packageName: ($('#owPkgKeyword') ? $('#owPkgKeyword').value : '').trim()
-        };
+        return StudyPackage.readFilters({
+            venue: '#fVenue',
+            area: '#fVenueArea',
+            type: '#fPackageType',
+            onSale: '#fOnSale',
+            duration: '#fDuration',
+            keyword: '#owPkgKeyword'
+        });
     }
 
     function hasPkgFilter(f) {
@@ -893,15 +874,7 @@
                 StudyPackage.fetchTypeOptions()
             ]);
             if (results[0].status === 'fulfilled') {
-                venueOptions = (results[0].value || [])
-                    .filter(v => v && v.venueId !== null && v.venueId !== undefined)
-                    .map(v => ({
-                        id: String(v.venueId),
-                        name: v.venueName || ('门店 #' + v.venueId),
-                        areas: (v.venueAreaList || [])
-                            .filter(a => a && a.areaId !== null && a.areaId !== undefined)
-                            .map(a => ({id: String(a.areaId), name: a.areaName || '未命名区域'}))
-                    }));
+                venueOptions = StudyPackage.normalizeVenues(results[0].value);
                 renderVenueOptions();
             }
             if (results[1].status === 'fulfilled') {
@@ -916,47 +889,20 @@
     }
 
     function renderVenueOptions() {
-        const sel = $('#fVenue');
-        if (!sel) return;
-        const current = sel.value;
-        sel.innerHTML = '<option value="">全部门店</option>'
-            + venueOptions.map(v => '<option value="' + esc(v.id) + '">' + esc(v.name) + '</option>').join('');
-        if (current && venueOptions.some(v => v.id === current)) sel.value = current;
+        StudyPackage.setSelectOptions($('#fVenue'), '全部门店',
+            venueOptions.map(v => ({value: v.id, label: v.name})));
         renderVenueAreaOptions();
     }
 
     /* 座位区域筛选项：同名区域合并，值用逗号连接多个门店下的区域 ID */
     function renderVenueAreaOptions() {
-        const sel = $('#fVenueArea');
-        if (!sel) return;
         const venueId = $('#fVenue') ? $('#fVenue').value : '';
-        const current = sel.value;
-        const map = new Map();
-        venueOptions
-            .filter(v => !venueId || v.id === venueId)
-            .forEach(v => {
-                v.areas.forEach(area => {
-                    let group = map.get(area.name);
-                    if (!group) {
-                        group = {name: area.name, ids: []};
-                        map.set(area.name, group);
-                    }
-                    group.ids.push(area.id);
-                });
-            });
-        const groups = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
-        sel.innerHTML = '<option value="">全部区域</option>'
-            + groups.map(g => '<option value="' + esc(g.ids.join(',')) + '">' + esc(g.name) + '</option>').join('');
-        if (current && groups.some(g => g.ids.join(',') === current)) sel.value = current;
+        StudyPackage.setSelectOptions($('#fVenueArea'), '全部区域',
+            StudyPackage.areaGroups(venueOptions, venueId));
     }
 
     function renderTypeOptions() {
-        const sel = $('#fPackageType');
-        if (!sel) return;
-        const current = sel.value;
-        sel.innerHTML = '<option value="">全部类型</option>'
-            + typeOptions.map(t => '<option value="' + esc(t.value) + '">' + esc(t.label) + '</option>').join('');
-        if (current && typeOptions.some(t => t.value === current)) sel.value = current;
+        StudyPackage.setSelectOptions($('#fPackageType'), '全部类型', typeOptions);
     }
 
     function scheduleDurationLoad() {
@@ -973,7 +919,6 @@
         if (!sel) return;
         const seq = ++durationSeq;
         const f = readPkgFilters();
-        const current = sel.value;
         let durationList = [];
         try {
             durationList = await StudyPackage.fetchDurationOptions({
@@ -988,9 +933,8 @@
         }
         if (seq !== durationSeq) return;
         durationOptions = durationList;
-        sel.innerHTML = '<option value="">全部时长</option>'
-            + durationOptions.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
-        if (current && durationOptions.includes(current)) sel.value = current;
+        StudyPackage.setSelectOptions(sel, '全部时长',
+            durationOptions.map(d => ({value: d, label: d})));
         updatePkgFilterNote();
     }
 
@@ -1257,54 +1201,28 @@
     async function openPackage(row) {
         const seq = ++detailSeq;
         state.package = Object.assign({}, row);
-        state.venues = normVenues(row.venueList);
+        state.venues = StudyPackage.normalizeVenues(row.venueList);
         state.venueId = state.venues.length ? state.venues[0].id : null;
         state.qty = 1;
         renderPackages();
         renderConfig('loading');
 
-        let liveOk = false;
-        const results = await Promise.allSettled([
-            api('package-catalog/' + row.packageId),
-            api('package/v2/detail/' + row.packageId)
-        ]);
+        const detail = await StudyPackage.fetchDetail(row.packageId, row);
         if (seq !== detailSeq || !state.package) return;
 
         const pkg = state.package;
-        const dbResult = results[0];
-        const liveResult = results[1];
-
-        if (dbResult.status === 'fulfilled' && dbResult.value) {
-            const db = dbResult.value;
-            pkg.packageName = db.packageName || pkg.packageName;
-            pkg.packageTypeStr = db.packageTypeStr || pkg.packageTypeStr;
-            if (db.packageType !== null && db.packageType !== undefined) pkg.packageType = db.packageType;
-            if (db.price !== null && db.price !== undefined) pkg.price = db.price;
-            if (db.originalPrice !== null && db.originalPrice !== undefined) pkg.originalPrice = db.originalPrice;
-            pkg.consumeUseNumDesc = db.consumeUseNumDesc || pkg.consumeUseNumDesc;
-            if (db.maxPerBuyNum !== null && db.maxPerBuyNum !== undefined) {
-                pkg.maxPerBuyNum = db.maxPerBuyNum;
-            }
-            const dbVenues = normVenues(db.venueList);
-            if (!state.venues.length && dbVenues.length) state.venues = dbVenues;
+        pkg.packageName = detail.name || pkg.packageName;
+        pkg.packageTypeStr = detail.typeStr || pkg.packageTypeStr;
+        if (detail.packageType !== null && detail.packageType !== undefined) {
+            pkg.packageType = detail.packageType;
         }
-
-        if (liveResult.status === 'fulfilled' && liveResult.value) {
-            const live = liveResult.value;
-            liveOk = true;
-            pkg.packageName = live.packageName || pkg.packageName;
-            pkg.packageTypeStr = live.packageTypeStr || pkg.packageTypeStr;
-            if (live.packageType !== null && live.packageType !== undefined) pkg.packageType = live.packageType;
-            if (live.packageAccountPriceYuan !== null && live.packageAccountPriceYuan !== undefined) {
-                pkg.price = live.packageAccountPriceYuan;
-            }
-            if (live.originalPriceYuan !== null && live.originalPriceYuan !== undefined) {
-                pkg.originalPrice = live.originalPriceYuan;
-            }
-            pkg.consumeUseNumDesc = live.consumeUseNumDesc || pkg.consumeUseNumDesc;
-            const liveVenues = normVenues(live.venueList);
-            if (liveVenues.length) state.venues = liveVenues;
+        pkg.price = detail.price;
+        pkg.originalPrice = detail.originalPrice;
+        pkg.consumeUseNumDesc = detail.consumeUseNumDesc || pkg.consumeUseNumDesc;
+        if (detail.maxPerBuyNum !== null && detail.maxPerBuyNum !== undefined) {
+            pkg.maxPerBuyNum = detail.maxPerBuyNum;
         }
+        if (detail.venues.length) state.venues = detail.venues;
 
         /* 按门店筛选后打开套餐，默认选中筛选的门店 */
         const preferredVenue = state.pkgFilters && state.pkgFilters.venueId;
@@ -1326,7 +1244,7 @@
             });
             renderPackages();
         }
-        renderConfig(liveOk ? '' : 'live-failed');
+        renderConfig(detail.liveOk ? '' : 'live-failed');
         revealConfigOnMobile();
     }
 
@@ -1359,26 +1277,22 @@
         foot.hidden = true;
         foot.innerHTML = '';
         setTimeout(() => $('#btnClosePkgDrawer').focus({preventScroll: true}), 60);
-        Promise.allSettled([
-            api('package-catalog/' + row.packageId),
-            api('package/v2/detail/' + row.packageId)
-        ]).then(results => {
+        StudyPackage.fetchDetail(row.packageId, row).then(detail => {
             if (seq !== pkgDetailSeq) return;
-            const db = results[0].status === 'fulfilled' ? results[0].value : null;
-            const live = results[1].status === 'fulfilled' ? results[1].value : null;
-            renderPkgDetail(row, db, live);
+            renderPkgDetail(row, detail);
         });
     }
 
-    function renderPkgDetail(row, db, live) {
-        const merged = Object.assign({}, row, db || {});
-        const name = (live && live.packageName) || merged.packageName;
-        const type = (live && live.packageTypeStr) || merged.packageTypeStr || '';
-        const duration = (live && live.consumeUseNumDesc) || merged.consumeUseNumDesc || '';
-        const price = firstNum(live && live.packageAccountPriceYuan, merged.price);
-        const original = firstNum(live && live.originalPriceYuan, merged.originalPrice);
+    function renderPkgDetail(row, detail) {
+        const merged = Object.assign({}, row, detail.db || {});
+        const live = detail.live || {};
+        const name = detail.name;
+        const type = detail.typeStr;
+        const duration = detail.consumeUseNumDesc;
+        const price = detail.price;
+        const original = detail.originalPrice;
         const priceHour = firstNum(merged.priceHour);
-        const venues = normVenues((live && live.venueList) || merged.venueList);
+        const venues = detail.venues;
         const onSale = num(merged.onSale) === 0;
         const showOriginal = original !== null && price !== null && original > price;
         const limitValue = StudyPackage.limitValue(merged);

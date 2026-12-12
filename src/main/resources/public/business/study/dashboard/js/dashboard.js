@@ -44,11 +44,6 @@ function parseDT(s) {
     return null;
 }
 
-function minutesOfTime(s) {
-    const m = String(s == null ? '' : s).match(/(\d{1,2}):(\d{2})/);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-}
-
 function timeText(s) {
     const m = String(s == null ? '' : s).match(/(\d{1,2}:\d{2})/);
     return m ? m[1] : (s ? String(s) : '');
@@ -62,9 +57,9 @@ function parseStudyMinuteStr(s) {
 }
 
 function recordMinutes(r) {
-    const inM = minutesOfTime(r.signInTimeStr);
+    const inM = StudyFormat.minutesOfTime(r.signInTimeStr);
     if (inM == null) return parseStudyMinuteStr(r.studyMinuteStr);
-    let outM = minutesOfTime(r.signOutTimeStr);
+    let outM = StudyFormat.minutesOfTime(r.signOutTimeStr);
     if (outM == null) {
         const d = parseDateKey(r.signDateStr);
         if (d && dateKey(d) === todayKey()) {
@@ -152,7 +147,7 @@ function computeStats() {
         vb.count += 1;
         vb.minutes += mins;
         byVenue.set(vName, vb);
-        const st = minutesOfTime(r.signInTimeStr);
+        const st = StudyFormat.minutesOfTime(r.signInTimeStr);
         if (st != null) {
             const hh = Math.floor(st / 60);
             startHours.set(hh, (startHours.get(hh) || 0) + 1);
@@ -888,12 +883,6 @@ function renderPackageSummary() {
     el.textContent = bits.join(' · ');
 }
 
-function money(v) {
-    if (v === null || v === undefined || v === '') return '—';
-    const n = Number(v);
-    return Number.isFinite(n) ? '¥' + n.toFixed(2) : esc(v);
-}
-
 function renderOrders() {
     const list = state.orders;
     $('#orderCount').textContent = list.length ? `${list.length} 笔` : '';
@@ -902,28 +891,9 @@ function renderOrders() {
         $('#orderGrid').innerHTML = '<div class="pkg-empty">暂无订单</div>';
         return;
     }
-    $('#orderGrid').innerHTML = list.map(o => {
-        const statusTag = StudyOrder.statusTag(o.payStateStr);
-        return `<article class="pkg-card order-card">
-            <div class="pkg-head">
-                <div class="pkg-name">${esc(dash(o.packageName))}</div>
-                ${statusTag}
-            </div>
-            <div class="order-meta">
-                <div><span class="k">实付金额</span><span class="v order-money">${money(o.payRealMoney)}</span></div>
-                <div><span class="k">应付金额</span><span class="v">${money(o.payPrice)}</span></div>
-                <div><span class="k">优惠金额</span><span class="v">${money(o.discountPrice)}</span></div>
-                <div><span class="k">套餐规格</span><span class="v">${esc(dash(o.buyTimeStr))}</span></div>
-                <div><span class="k">支付方式</span><span class="v">${esc(dash(o.payTypeStr))}</span></div>
-                <div><span class="k">下单时间</span><span class="v">${esc(dash(o.createTimeStr))}</span></div>
-                <div><span class="k">支付时间</span><span class="v">${esc(dash(o.payTimeStr))}</span></div>
-            </div>
-            <div class="pkg-order">
-                <span class="k">订单号</span>
-                <span class="v mono">${esc(dash(o.orderNumber))}</span>
-            </div>
-        </article>`;
-    }).join('');
+    $('#orderGrid').innerHTML = list.map(o =>
+        StudyOrder.cardHtml(o, {className: 'pkg-card order-card'})
+    ).join('');
 }
 
 /* 订单卡片头上方的汇总：已支付订单的实付与优惠合计 */

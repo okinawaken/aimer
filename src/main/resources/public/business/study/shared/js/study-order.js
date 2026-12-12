@@ -43,6 +43,40 @@
     }
 
     /**
+     * 订单卡片：凭证详情、看板与 AI 助手共用同一套字段与金额格式。
+     * @param {Object} order
+     * @param {{className?:String}} [opts]
+     * @returns {String}
+     */
+    function cardHtml(order, opts) {
+        const o = order || {};
+        const options = opts || {};
+        const className = options.className || 'pkg-card';
+        return '<article class="' + esc(className) + '">'
+            + '<div class="pkg-head">'
+            + '<div class="pkg-name">' + esc(dash(o.packageName)) + '</div>'
+            + statusTag(o.payStateStr)
+            + '</div>'
+            + '<div class="order-meta">'
+            + '<div><span class="k">实付金额</span><span class="v order-money">'
+            + esc(StudyFormat.money(o.payRealMoney)) + '</span></div>'
+            + '<div><span class="k">应付金额</span><span class="v">'
+            + esc(StudyFormat.money(o.payPrice)) + '</span></div>'
+            + '<div><span class="k">优惠金额</span><span class="v">'
+            + esc(StudyFormat.money(o.discountPrice)) + '</span></div>'
+            + '<div><span class="k">套餐规格</span><span class="v">' + esc(dash(o.buyTimeStr)) + '</span></div>'
+            + '<div><span class="k">支付方式</span><span class="v">' + esc(dash(o.payTypeStr)) + '</span></div>'
+            + '<div><span class="k">下单时间</span><span class="v">' + esc(dash(o.createTimeStr)) + '</span></div>'
+            + '<div><span class="k">支付时间</span><span class="v">' + esc(dash(o.payTimeStr)) + '</span></div>'
+            + '</div>'
+            + '<div class="pkg-order">'
+            + '<span class="k">订单号</span>'
+            + '<span class="v mono">' + esc(dash(o.orderNumber)) + '</span>'
+            + '</div>'
+            + '</article>';
+    }
+
+    /**
      * 提交套餐下单（/mp/buy/v2/package/confirm 对应的后台接口）。
      * @param {{packageId:Number|String, venueId:Number|String, purchaseNum:Number|String,
      *          packageType?:Number|String, packageName?:String}} opts
@@ -70,6 +104,7 @@
         statusClass: statusClass,
         statusTag: statusTag,
         identifiers: identifiers,
+        cardHtml: cardHtml,
         create: create
     };
 })();

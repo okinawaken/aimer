@@ -2,12 +2,6 @@
 
 const fmt = new Intl.NumberFormat('zh-CN');
 
-/* 兼容 LocalDateTime 的 "T" 分隔与后端 yyyy-MM-dd HH:mm:ss 格式 */
-function fmtTime(v) {
-    if (!v) return '—';
-    return String(v).replace('T', ' ').replace(/\.\d+$/, '');
-}
-
 /* 上游未返回坐标时数据库默认写入 0，0,0 不在地图范围内，按未定位处理 */
 function hasCoord(row) {
     const lat = Number(row.venueLat);
@@ -114,8 +108,8 @@ function renderRows(rows) {
   <td class="nw distance-cell" data-label="距我"><span class="td-val">${distanceCellHtml(row)}</span></td>
   <td class="nw coord-cell lat-cell" data-label="纬度"><span class="td-val">${lat}</span></td>
   <td class="nw coord-cell lng-cell" data-label="经度"><span class="td-val">${lng}</span></td>
-  <td class="nw time-cell update-cell" data-label="更新时间"><span class="td-val">${esc(fmtTime(row.updateTime))}</span></td>
-  <td class="nw time-cell create-cell" data-label="创建时间"><span class="td-val">${esc(fmtTime(row.createTime))}</span></td>
+  <td class="nw time-cell update-cell" data-label="更新时间"><span class="td-val">${esc(StudyFormat.dateTime(row.updateTime))}</span></td>
+  <td class="nw time-cell create-cell" data-label="创建时间"><span class="td-val">${esc(StudyFormat.dateTime(row.createTime))}</span></td>
   <td class="nw status-cell" data-label="坐标"><span class="td-val">${located
             ? '<span class="tag ok">有坐标</span>'
             : '<span class="tag warn">待补坐标</span>'}</span></td>

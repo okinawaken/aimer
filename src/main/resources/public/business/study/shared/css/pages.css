@@ -440,32 +440,32 @@
 
 /* ---------- 表格：窄屏改为逐行信息卡 ---------- */
 @media (max-width: 720px) {
-    .table-wrap > table.data-table,
-    .card .bd > table.data-table {
+    .table-wrap > table.data-table:not(.card-table),
+    .card .bd > table.data-table:not(.card-table) {
         display: block;
         width: 100%;
         min-width: 0;
     }
 
-    .data-table thead {
+    .data-table:not(.card-table) thead {
         display: none;
     }
 
-    .data-table tbody {
+    .data-table:not(.card-table) tbody {
         display: block;
     }
 
-    .data-table tr {
+    .data-table:not(.card-table) tr {
         display: block;
         padding: 10px 16px;
         border-bottom: 1px solid var(--line);
     }
 
-    .data-table tr:last-child {
+    .data-table:not(.card-table) tr:last-child {
         border-bottom: 0;
     }
 
-    .data-table td {
+    .data-table:not(.card-table) td {
         display: grid;
         grid-template-columns: 4.75em minmax(0, 1fr);
         align-items: baseline;
@@ -477,61 +477,61 @@
         white-space: normal;
     }
 
-    .data-table td::before {
+    .data-table:not(.card-table) td::before {
         content: attr(data-label);
         color: var(--muted);
         font-size: 12px;
     }
 
-    .data-table td:not([data-label]) {
+    .data-table:not(.card-table) td:not([data-label]) {
         display: block;
     }
 
-    .data-table td:not([data-label])::before {
+    .data-table:not(.card-table) td:not([data-label])::before {
         content: none;
     }
 
-    .data-table td.empty {
+    .data-table:not(.card-table) td.empty {
         padding: 28px 0;
         text-align: center;
     }
 
-    .data-table .td-val {
+    .data-table:not(.card-table) .td-val {
         min-width: 0;
         text-align: right;
     }
 
-    .data-table td.nw .td-val {
+    .data-table:not(.card-table) td.nw .td-val {
         white-space: normal;
         word-break: break-word;
     }
 
-    .data-table td.ta-right .td-val {
+    .data-table:not(.card-table) td.ta-right .td-val {
         text-align: right;
     }
 
-    .data-table td .row-actions {
+    .data-table:not(.card-table) td .row-actions {
         flex-wrap: wrap;
         justify-content: flex-end;
         gap: 4px 6px;
     }
 
-    .data-table td .row-actions .btn {
+    .data-table:not(.card-table) td .row-actions .btn {
         height: 44px;
     }
 
-    .data-table td[data-label="选择"] .td-val {
+    .data-table:not(.card-table) td[data-label="选择"] .td-val {
         display: flex;
         align-items: center;
         min-height: 44px;
     }
 
-    .data-table td[data-label="选择"] input[type=checkbox] {
+    .data-table:not(.card-table) td[data-label="选择"] input[type=checkbox] {
         width: 20px;
         height: 20px;
     }
 
-    .data-table tbody tr:hover td {
+    .data-table:not(.card-table) tbody tr:hover td {
         background: transparent;
     }
 }

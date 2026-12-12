@@ -25,10 +25,10 @@ public interface StudyRoomOrderConfirmRecordService {
     /**
      * 记录一次成功的下单，{@code response} 为上游返回的订单信息。
      */
-    void recordSuccess(StudyRoomBuyV2PackageConfirmClientReqDTO request, StudyRoomBuyOrderClientRespDTO response);
+    void recordSuccess(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO request, StudyRoomBuyOrderClientRespDTO response);
 
     /**
      * 记录一次失败的下单，{@code errorMessage} 为失败原因。
      */
-    void recordFailure(StudyRoomBuyV2PackageConfirmClientReqDTO request, String errorMessage);
+    void recordFailure(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO request, String errorMessage);
 }

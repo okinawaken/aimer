@@ -272,15 +272,13 @@
     text-overflow: ellipsis;
 }
 
-/* 行内操作：详情为主操作，套餐库沿用同一套按钮层级 */
-.row-actions,
+/* 套餐库操作区：详情为主操作，按钮层级与行内操作一致 */
 .op-actions {
     display: inline-flex;
     align-items: center;
     gap: 6px;
 }
 
-.row-actions .btn.primary,
 .op-actions .btn.primary {
     background: var(--accent-soft);
     border-color: transparent;
@@ -288,7 +286,6 @@
     box-shadow: none;
 }
 
-.row-actions .btn.primary:hover:not(:disabled),
 .op-actions .btn.primary:hover:not(:disabled) {
     background: var(--accent);
     border-color: var(--accent);
@@ -298,6 +295,132 @@
 /* 表体载入时轻微上浮，让翻页与筛选有反馈 */
 .data-table tbody.is-fresh {
     animation: tableIn .3s var(--ease);
+}
+
+/* ==========================================================================
+ * 窄屏卡片表格：列多的列表页共用同一套「每行一张信息卡」布局。
+ * 页面只声明列宽与特殊单元格，不再各自重写 display / grid。
+ * ========================================================================== */
+@media (max-width: 1080px) {
+    table.data-table.card-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .data-table.card-table thead {
+        display: none;
+    }
+
+    .data-table.card-table tbody {
+        display: block;
+    }
+
+    .data-table.card-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .data-table.card-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .data-table.card-table td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .data-table.card-table td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.3;
+    }
+
+    /* 用户与操作各占整行，其余字段两列排布 */
+    .data-table.card-table td.user-cell,
+    .data-table.card-table td.actions-cell {
+        grid-column: 1 / -1;
+    }
+
+    .data-table.card-table td.user-cell::before,
+    .data-table.card-table td.actions-cell::before {
+        content: none;
+    }
+
+    .data-table.card-table td .td-val {
+        display: block;
+        text-align: left;
+    }
+
+    .data-table.card-table td .row-actions {
+        display: flex;
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .data-table.card-table td .row-actions .btn {
+        flex: 1;
+        height: 44px;
+    }
+
+    /* 卡片里的按钮等分整行，不再保留桌面端的竖线分隔 */
+    .data-table.card-table td .row-actions .btn.danger {
+        margin-left: 0;
+    }
+
+    .data-table.card-table td .row-actions .btn.danger::before {
+        display: none;
+    }
+
+    .data-table.card-table .user {
+        gap: 10px;
+    }
+
+    .data-table.card-table .user-link {
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    /* 骨架行：用户 / 套餐格占满整行，其余两列排布 */
+    .data-table.card-table .skeleton-row td {
+        padding: 0;
+    }
+
+    .data-table.card-table .skeleton-row td::before {
+        content: none;
+    }
+
+    .data-table.card-table .skeleton-row td.sk-user-cell,
+    .data-table.card-table .skeleton-row td.sk-pkg-cell,
+    .data-table.card-table .skeleton-row td:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* 空结果 / 失败提示占满整行 */
+    .data-table.card-table tr.is-empty-row {
+        display: block;
+        padding: 0;
+    }
+
+    .data-table.card-table tr.is-empty-row td {
+        display: block;
+        padding: 28px 0;
+        text-align: center;
+    }
+
+    .data-table.card-table tr.is-empty-row td::before {
+        content: none;
+    }
 }
 
 @keyframes tableIn {

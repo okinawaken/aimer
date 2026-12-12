@@ -135,9 +135,10 @@ p {
 }
 
 /* ---------- 页面骨架 ---------- */
+/* 不再限制 1320px：内容随浏览器宽度铺满，宽屏下也不在两侧留白 */
 .wrap {
-    max-width: 1320px;
-    margin: 0 auto;
+    width: 100%;
+    margin: 0;
     padding: 24px 32px 72px;
 }
 
@@ -1868,9 +1869,9 @@ td .avatar {
 }
 
 /* ---------- 用户设置 ---------- */
-/* 与其它自习室页面同宽：左配置、右套餐并排，订单跨整行 */
+/* 与其它自习室页面一样铺满浏览器：左配置、右套餐并排，订单跨整行 */
 .wrap-setting {
-    max-width: 1320px;
+    max-width: none;
 }
 
 .setting-grid {
@@ -2050,8 +2051,8 @@ td .avatar {
 
 /* 行内操作排成一条安静的文字按钮，不再是一排描边方块 */
 .row-actions {
-    display: flex;
-    gap: 2px;
+    display: inline-flex;
+    gap: 6px;
     align-items: center;
     flex-wrap: nowrap;
 }
@@ -2070,6 +2071,20 @@ td .avatar {
     color: var(--accent-ink);
     transform: none;
     box-shadow: none;
+}
+
+/* 行内主操作保留浅色底，避免被上面的透明按钮规则吞掉 */
+.row-actions .btn.primary {
+    background: var(--accent-soft);
+    border-color: transparent;
+    color: var(--accent-ink);
+    box-shadow: none;
+}
+
+.row-actions .btn.primary:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
 }
 
 .row-actions .btn.danger {

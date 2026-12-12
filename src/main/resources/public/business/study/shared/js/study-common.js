@@ -140,3 +140,26 @@ function esc(v) {
         "'": '&#39;'
     }[c]));
 }
+
+/* 各页面共用的展示格式化；金额返回纯文本，调用方负责 esc */
+const StudyFormat = {
+    /* LocalDateTime 的 "T" 分隔与后端 yyyy-MM-dd HH:mm:ss 统一成空格分隔 */
+    dateTime(v) {
+        if (!v) return '—';
+        return String(v).replace('T', ' ').replace(/\.\d+$/, '');
+    },
+
+    money(v) {
+        if (v === null || v === undefined || v === '') return '—';
+        const n = Number(v);
+        return Number.isFinite(n) ? '¥' + n.toFixed(2) : String(v);
+    },
+
+    /* "HH:mm" / "HH:mm:ss" → 当日分钟数 */
+    minutesOfTime(v) {
+        const m = String(v == null ? '' : v).match(/(\d{1,2}):(\d{2})/);
+        return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+};
+
+window.StudyFormat = StudyFormat;

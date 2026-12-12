@@ -58,4 +58,16 @@ public enum StudyRoomAppidEnum implements BaseEnum<String> {
         }
         return null;
     }
+
+    /**
+     * 根据 appid 获取枚举，未知 appid 返回指定的默认值
+     */
+    public static StudyRoomAppidEnum getByValueOrDefault(String appid, StudyRoomAppidEnum defaultValue) {
+        for (StudyRoomAppidEnum appidEnum : values()) {
+            if (Objects.equals(appidEnum.getValue(), appid)) {
+                return appidEnum;
+            }
+        }
+        return defaultValue;
+    }
 }
