@@ -59,8 +59,8 @@ public class StudyRoomTplHandler {
     /**
      * 门店库（门店中心）。 返回：空模型（Native 不使用）
      */
-    @TplAction(value = StudyRoomTplConstants.VENUE_CENTER, path = "/public/business/study/venue-center/html/venue-center.html")
-    public Map<String, Object> venueCenter() {
+    @TplAction(value = StudyRoomTplConstants.VENUE_CATALOG, path = "/public/business/study/venue-catalog/html/venue-catalog.html")
+    public Map<String, Object> venueCatalog() {
         return new HashMap<>();
     }
 

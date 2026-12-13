@@ -499,23 +499,10 @@ function closeDetail() {
 
 async function copyToken() {
     if (!currentToken) return;
-    try {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(currentToken);
-        } else {
-            const ta = document.createElement('textarea');
-            ta.value = currentToken;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            ta.remove();
-        }
-        toast('Token 已复制');
-    } catch (e) {
-        toast('复制失败，请先显示 Token 后手动复制', false);
-    }
+    await StudyClipboard.copy(currentToken, {
+        ok: 'Token 已复制',
+        fail: '复制失败，请先显示 Token 后手动复制'
+    });
 }
 
 /* ===== 设为 bindMobile 接口返回的 Token，同时保存所选小程序 appid 与 Token ===== */
@@ -681,21 +668,7 @@ $('#bindMask').addEventListener('click', e => {
     if (e.target === $('#bindMask')) closeBindDialog();
 });
 /* 弹窗内 Tab 循环，焦点不落到遮罩后的抽屉与列表 */
-$('#bindMask').addEventListener('keydown', e => {
-    if (e.key !== 'Tab') return;
-    const items = $$('#bindMask input:not([disabled]), #bindMask button:not([disabled])')
-        .filter(el => el.tabIndex >= 0 && el.offsetWidth > 0);
-    if (!items.length) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-    }
-});
+$('#bindMask').addEventListener('keydown', e => StudyA11y.trapFocus($('#bindMask'), e));
 /* 下拉菜单打开时按 Esc 只收起菜单，不关闭整个弹窗 */
 $('#bindMask').addEventListener('keydown', e => {
     bindComboWasOpen = e.key === 'Escape' && !!e.target.closest('.select-combo.is-open');
@@ -734,10 +707,5 @@ document.addEventListener('keydown', e => {
     if ($('#batchMask').classList.contains('show')) batch.close();
 });
 
-(function initHero() {
-    const d = new Date();
-    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    $('#heroDay').textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
-    $('#heroMonth').textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 · ' + wd;
-})();
+StudyHero.init();
 list.load();

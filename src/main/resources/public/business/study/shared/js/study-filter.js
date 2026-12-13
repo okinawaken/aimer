@@ -26,7 +26,7 @@
         if (!box) return;
         const chips = options.chips || [];
         if (options.togglePanel) {
-            const panel = document.querySelector('.filter-panel');
+            const panel = document.querySelector('.study-filter') || document.querySelector('.filter-panel');
             if (panel) panel.classList.toggle('is-filtered', chips.length > 0);
         }
         if (!chips.length) {

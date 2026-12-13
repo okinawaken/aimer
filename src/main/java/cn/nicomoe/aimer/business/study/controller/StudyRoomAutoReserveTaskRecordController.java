@@ -23,8 +23,8 @@ import xyz.erupt.upms.service.EruptUserService;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/business/study/auto-reserve/task/record")
 public class StudyRoomAutoReserveTaskRecordController {
 
-    private final StudyRoomAutoReserveTaskRecordService recordService;
     private final EruptUserService eruptUserService;
+    private final StudyRoomAutoReserveTaskRecordService recordService;
 
     /**
      * 分页查询执行记录列表。

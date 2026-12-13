@@ -3,20 +3,10 @@ package cn.nicomoe.aimer.business.study.model.dto;
 import lombok.Data;
 
 /**
- * 门店区域 / 座位下拉项：门店座位图展平后一行一个座位，座位按 {@code areaId} 联动过滤。
+ * 门店座位下拉项：区域下的单个座位，保存时作为 seatId。
  */
 @Data
 public class StudyRoomSeatOptionDTO {
-
-    /**
-     * 区域 ID
-     */
-    private Long areaId;
-
-    /**
-     * 区域名称
-     */
-    private String areaName;
 
     /**
      * 座位 ID，保存时作为 seatId

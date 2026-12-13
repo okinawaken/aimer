@@ -12,7 +12,7 @@ import cn.nicomoe.aimer.business.study.model.dto.StudyRoomSeatClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomSeatMapClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomSeatQueryClientReqDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomSeatValidTimeClientRespDTO;
-import cn.nicomoe.aimer.business.study.service.StudyRoomReserveV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomReserveV2ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,7 +28,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilter {
 
-    private final StudyRoomReserveV2Service reserveV2Service;
+    private final StudyRoomReserveV2ClientService reserveV2ClientService;
 
     @Override
     public int getOrder() {
@@ -46,7 +46,7 @@ public class StudyRoomAutoReserveSeatFilter implements StudyRoomAutoReserveFilte
         seatQueryClientReq.setReserveStartTimeStr(taskInfoDTO.getReserveStartTime());
         seatQueryClientReq.setReserveEndTimeStr(taskInfoDTO.getReserveEndTime());
         seatQueryClientReq.setReserveAnotherFlag(0);
-        StudyRoomSeatMapClientRespDTO seatMapClientRespDTO = reserveV2Service.reserveV2SeatList(taskInfoDTO.getUserId(), seatQueryClientReq);
+        StudyRoomSeatMapClientRespDTO seatMapClientRespDTO = reserveV2ClientService.reserveV2SeatList(taskInfoDTO.getUserId(), seatQueryClientReq);
         CheckUtils.throwIfNull(seatMapClientRespDTO, "座位图返回为空");
 
         StudyRoomSeatClientRespDTO seatClientRespDTO = this.selectSeat(context, seatMapClientRespDTO);

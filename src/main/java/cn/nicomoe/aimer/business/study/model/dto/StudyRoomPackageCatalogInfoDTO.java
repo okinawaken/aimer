@@ -1,6 +1,8 @@
 package cn.nicomoe.aimer.business.study.model.dto;
 
+import cn.nicomoe.aimer.business.study.model.vo.StudyRoomPackageCatalogInfoVO;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -11,6 +13,7 @@ import java.util.List;
  * 自习室套餐记录（记录行 + 详情接口使用的门店列表），在 Service 与 Controller 之间传递。
  */
 @Data
+@AutoMapper(target = StudyRoomPackageCatalogInfoVO.class)
 public class StudyRoomPackageCatalogInfoDTO {
 
     /**
@@ -64,14 +67,14 @@ public class StudyRoomPackageCatalogInfoDTO {
     private String consumeUseNumDesc;
 
     /**
+     * 可用总小时数，按可用时长说明换算；0 表示无法换算（如计次）
+     */
+    private Integer totalHours;
+
+    /**
      * 限购数量，取自上游详情接口的 maxPerBuyNum
      */
     private Integer maxPerBuyNum;
-
-    /**
-     * 每小时价格（元/小时），按套餐可用时长换算，无法换算时为空
-     */
-    private BigDecimal priceHour;
 
     /**
      * 可用门店数量

@@ -27,7 +27,7 @@ function weekText(arr) {
 
 /* ===== 页面逻辑 ===== */
 let venueList = [];
-let seatOptions = [];
+let seatAreas = [];
 
 /* 任务列表分页状态 */
 const DEFAULT_PAGE_SIZE = 10;
@@ -56,9 +56,9 @@ async function loadVenues() {
     }
 }
 
-/* 门店座位信息：一行一个座位，含区域信息，用于联动的区域 / 座位下拉 */
+/* 门店区域及座位信息：按区域分组，每个区域下挂其座位列表，用于联动的区域 / 座位下拉 */
 async function loadSeatOptions(venueId) {
-    seatOptions = [];
+    seatAreas = [];
     if (!venueId) {
         renderAreaOptions(0);
         renderSeatOptions(0);
@@ -66,7 +66,7 @@ async function loadSeatOptions(venueId) {
     }
     try {
         const list = await api('reserve/seat/options', {query: {venueId}});
-        seatOptions = Array.isArray(list) ? list : [];
+        seatAreas = Array.isArray(list) ? list : [];
     } catch (e) {
         toast('座位信息加载失败：' + e.message, false);
     }
@@ -75,15 +75,11 @@ async function loadSeatOptions(venueId) {
 }
 
 function renderAreaOptions(selectedAreaId) {
-    const areaMap = new Map();
-    seatOptions.forEach(o => {
-        if (o.areaId && !areaMap.has(o.areaId)) areaMap.set(o.areaId, o.areaName);
-    });
     const opts = ['<option value="" disabled selected>请选择区域</option>']
-        .concat(Array.from(areaMap, ([id, name]) => `<option value="${id}">${esc(name)}</option>`));
+        .concat(seatAreas.map(a => `<option value="${esc(a.areaId)}">${esc(a.areaName)}</option>`));
     const select = $('#areaId');
     select.innerHTML = opts.join('');
-    const has = areaMap.has(Number(selectedAreaId));
+    const has = seatAreas.some(a => Number(a.areaId) === Number(selectedAreaId));
     select.value = has ? String(selectedAreaId) : '';
 }
 
@@ -96,7 +92,8 @@ function renderSeatOptions(selectedSeatId) {
         select.disabled = true;
         return;
     }
-    const list = seatOptions.filter(o => Number(o.areaId) === areaId);
+    const area = seatAreas.find(a => Number(a.areaId) === areaId);
+    const list = (area && area.seatList) || [];
     const opts = ['<option value="0">不限座位</option>'].concat(list.map(o =>
         `<option value="${esc(o.seatId)}" data-number="${esc(o.seatNumber)}">${esc(o.seatNumber)}</option>`));
     select.innerHTML = opts.join('');
@@ -161,7 +158,7 @@ function renderTasks() {
   <td data-label="星期"><span class="td-val">${esc(weekText(t.weekDays))}</span></td>
   <td data-label="状态"><span class="td-val">${status}</span></td>
   <td data-label="最近可约日"><span class="td-val">${esc(dash(t.lastMaxReserveDate))}</span></td>
-  <td data-label="创建时间"><span class="td-val">${esc(dash(String(t.createTime || '').replace('T', ' ')))}</span></td>
+  <td data-label="创建时间"><span class="td-val">${esc(StudyFormat.dateTime(t.createTime))}</span></td>
   <td data-label="操作"><span class="td-val">
     <div class="row-actions">
       <button class="btn sm" data-act="edit" data-id="${t.id}" type="button">编辑</button>
@@ -379,7 +376,7 @@ function renderRecords() {
     <td>${esc(dash(r.seatNumber))}</td>
     <td>${esc(dash(r.timeRange))}</td>
     <td><div class="ellipsis" title="${esc(r.failMsg || '')}">${esc(dash(r.failMsg))}</div></td>
-    <td>${esc(dash(String(r.createTime || '').replace('T', ' ')))}</td>
+    <td>${esc(StudyFormat.dateTime(r.createTime))}</td>
   </tr>`;
     }).join('');
 }
@@ -418,12 +415,7 @@ function searchRecords() {
 }
 
 /* ===== 事件绑定 ===== */
-(function initHero() {
-    const d = new Date();
-    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    $('#heroDate').textContent = `自动预约 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
-    $('#heroWatermark').textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-})();
+StudyHero.init({title: '自动预约'});
 initWeeks();
 $('#btnRefresh').addEventListener('click', loadTasks);
 $('#fVenue').addEventListener('change', searchTasks);

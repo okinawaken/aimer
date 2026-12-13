@@ -134,12 +134,7 @@ $('#token').addEventListener('keydown', e => {
     }
 });
 
-(function initHero() {
-    const d = new Date();
-    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    $('#heroDate').textContent = `用户设置 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
-    $('#heroWatermark').textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-})();
+StudyHero.init({title: '用户设置'});
 
 async function initPage() {
     try {

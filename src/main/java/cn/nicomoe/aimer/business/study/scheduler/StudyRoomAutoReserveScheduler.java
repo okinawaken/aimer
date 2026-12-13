@@ -1,5 +1,6 @@
 package cn.nicomoe.aimer.business.study.scheduler;
 
+import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.business.study.enums.StudyRoomAutoReserveTriggerTypeEnum;
 import cn.nicomoe.aimer.business.study.model.bo.StudyRoomUserConfigBO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomAutoReserveTaskInfoDTO;
@@ -9,29 +10,36 @@ import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveTaskService;
 import cn.nicomoe.aimer.business.study.service.StudyRoomUserSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import xyz.erupt.job.handler.EruptJobHandler;
 
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * 自动预约调度器：每分钟扫描用户配置，放号时刻已过时列举该用户启用中的任务并发布执行事件。 执行异步进行，扫描不等结果；重启后当天未落记录仍会补跑。
+ * 自动预约任务：每分钟扫描用户配置，放号时刻已过时列举该用户启用中的任务并发布执行事件。 执行异步进行，扫描不等结果。
  */
 @Component
 @RequiredArgsConstructor
-public class StudyRoomAutoReserveScheduler {
+public class StudyRoomAutoReserveScheduler implements EruptJobHandler {
 
     private final StudyRoomAutoReserveTaskService taskService;
     private final StudyRoomUserSettingService settingService;
     private final ApplicationEventPublisher eventPublisher;
 
-    /**
-     * 扫描启用中的任务并发布执行事件。
-     */
-    @Scheduled(cron = "0 * * * * ?")
-    public void scan() {
+    @Override
+    public String name() {
+        return "自动预约扫描";
+    }
+
+    @Override
+    public String cron() {
+        return "0 * * * * ?";
+    }
+
+    @Override
+    public String exec(String code, String param) {
         List<StudyRoomUserConfigDTO> userConfigDTOList = settingService.listAllConfigs();
         LocalTime nowTime = LocalTime.now();
         for (StudyRoomUserConfigDTO userConfigDTO : userConfigDTOList) {
@@ -44,6 +52,7 @@ public class StudyRoomAutoReserveScheduler {
                 }
             }
         }
+        return StrUtil.EMPTY;
     }
 
     /**

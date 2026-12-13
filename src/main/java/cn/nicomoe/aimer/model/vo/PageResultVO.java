@@ -23,6 +23,10 @@ public class PageResultVO<T> implements Serializable {
 
     private List<T> rows;
 
+    public static <T> PageResultVO<T> build() {
+        return build(0L, List.of());
+    }
+
     public static <T> PageResultVO<T> build(Long total, List<T> list) {
         PageResultVO<T> pageResultVO = new PageResultVO<>();
         pageResultVO.setTotal(total);

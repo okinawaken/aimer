@@ -45,9 +45,10 @@ public final class StudyRoomApiConstants {
     public static final class Variable {
 
         /**
-         * 系统用户 ID。由调用方通过 {@code @Var} 传入，用于在无登录上下文（如定时任务线程） 中指定 token 归属用户；未传时取当前登录用户
+         * 系统用户 ID。由调用方通过 {@code @Var} 传入，用于在无登录上下文（如定时任务线程） 中指定 token 归属用户；未传时取当前登录用户。
+         * 不能命名为 {@code userId}：Forest 会把 {@code @Query("userId")} 参数也注册为同名变量，导致拦截器误把上游用户 ID 当成本地系统用户 ID。
          */
-        public static final String USER_ID = "userId";
+        public static final String SYS_USER_ID = "sysUserId";
     }
 
     /**

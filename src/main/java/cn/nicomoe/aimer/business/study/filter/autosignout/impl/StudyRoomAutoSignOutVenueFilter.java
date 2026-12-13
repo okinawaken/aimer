@@ -6,7 +6,7 @@ import cn.nicomoe.aimer.business.study.filter.autosignout.StudyRoomAutoSignOutFi
 import cn.nicomoe.aimer.business.study.model.context.StudyRoomAutoSignOutContext;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomIndexClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueClientRespDTO;
-import cn.nicomoe.aimer.business.study.service.StudyRoomVenueV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomVenueV2ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class StudyRoomAutoSignOutVenueFilter implements StudyRoomAutoSignOutFilter {
 
-    private final StudyRoomVenueV2Service venueV2Service;
+    private final StudyRoomVenueV2ClientService venueV2ClientService;
 
     @Override
     public int getOrder() {
@@ -28,7 +28,7 @@ public class StudyRoomAutoSignOutVenueFilter implements StudyRoomAutoSignOutFilt
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoSignOutContext context) {
         StudyRoomIndexClientRespDTO indexClientRespDTO = context.getIndexClientRespDTO();
-        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2Service.reserveVenueDetail(context.getUserId(), indexClientRespDTO.getUserSign().getVenueId());
+        StudyRoomVenueClientRespDTO venueClientRespDTO = venueV2ClientService.reserveVenueDetail(context.getUserId(), indexClientRespDTO.getUserSign().getVenueId());
         CheckUtils.throwIfNull(venueClientRespDTO, "门店信息返回为空");
         context.setVenueClientRespDTO(venueClientRespDTO);
         return FilterResultDTO.success(venueClientRespDTO);

@@ -16,22 +16,22 @@ public enum StudyRoomPackageTypeEnum implements BaseEnum<Integer> {
     /**
      * 小时
      */
-    HOUR(5, "小时"),
+    HOUR(5, "小时卡"),
 
     /**
      * 包天
      */
-    DAY(6, "包天"),
+    DAY(6, "天卡"),
 
     /**
      * 计次
      */
-    COUNT(4, "计次"),
+    COUNT(4, "次卡"),
 
     /**
      * 包月
      */
-    MONTH(7, "包月"),
+    MONTH(7, "月卡"),
 
     /**
      * 季卡
@@ -51,17 +51,17 @@ public enum StudyRoomPackageTypeEnum implements BaseEnum<Integer> {
     /**
      * 小时（旧版小程序编码，等同于 {@link #HOUR}）
      */
-    LEGACY_HOUR(1, "小时"),
+    LEGACY_HOUR(1, "小时卡"),
 
     /**
-     * 天（旧版小程序编码，等同于 {@link #DAY}）
+     * 包天（旧版小程序编码 2，上游展示为「天」，等同于 {@link #DAY}）
      */
-    LEGACY_DAY(2, "天"),
+    LEGACY_DAY(2, "天卡"),
 
     /**
-     * 月（旧版小程序编码，等同于 {@link #MONTH}）
+     * 包月（旧版小程序编码 3，上游展示为「月」，等同于 {@link #MONTH}）
      */
-    LEGACY_MONTH(3, "月");
+    LEGACY_MONTH(3, "月卡");
 
     private final Integer value;
 

@@ -3,13 +3,11 @@ package cn.nicomoe.aimer.business.study.controller;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.model.vo.PageResultVO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomPackageCatalogBatchReqDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomPackageCatalogFilterOptionsDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomPackageCatalogInfoDTO;
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomPackageCatalogStatsDTO;
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomPackageCatalogVenueDTO;
 import cn.nicomoe.aimer.business.study.model.query.StudyRoomPackageCatalogQuery;
+import cn.nicomoe.aimer.business.study.model.vo.StudyRoomPackageCatalogFilterOptionsVO;
 import cn.nicomoe.aimer.business.study.model.vo.StudyRoomPackageCatalogInfoVO;
-import cn.nicomoe.aimer.business.study.model.vo.StudyRoomPackageCatalogStatsVO;
-import cn.nicomoe.aimer.business.study.model.vo.StudyRoomPackageCatalogVenueVO;
 import cn.nicomoe.aimer.business.study.service.StudyRoomPackageCatalogService;
 import cn.nicomoe.aimer.util.MapstructUtils;
 import jakarta.validation.Valid;
@@ -27,10 +25,8 @@ import xyz.erupt.core.view.Page;
 import xyz.erupt.core.view.R;
 import xyz.erupt.upms.service.EruptUserService;
 
-import java.util.List;
-
 /**
- * 自习室套餐库 API：分页查询、详情、门店与座位区域筛选项、总览统计与按套餐 ID 区间批量生成。
+ * 自习室套餐库 API：分页查询、详情、筛选项与按套餐 ID 区间批量生成。
  */
 @Validated
 @RestController
@@ -38,8 +34,8 @@ import java.util.List;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/business/study/package-catalog")
 public class StudyRoomPackageCatalogController {
 
-    private final StudyRoomPackageCatalogService packageCatalogService;
     private final EruptUserService eruptUserService;
+    private final StudyRoomPackageCatalogService packageCatalogService;
 
     /**
      * 分页查询套餐记录。
@@ -61,17 +57,6 @@ public class StudyRoomPackageCatalogController {
         StudyRoomPackageCatalogInfoDTO catalogInfoDTO = packageCatalogService.get(packageId);
         StudyRoomPackageCatalogInfoVO catalogInfoVO = MapstructUtils.convert(catalogInfoDTO, StudyRoomPackageCatalogInfoVO.class);
         return R.ok(catalogInfoVO);
-    }
-
-    /**
-     * 查询套餐库总览统计：套餐总数与套餐类型筛选项（不含各类型数量）。
-     */
-    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
-    @GetMapping(value = "/stats")
-    public R<StudyRoomPackageCatalogStatsVO> stats() {
-        StudyRoomPackageCatalogStatsDTO statsDTO = packageCatalogService.stats();
-        StudyRoomPackageCatalogStatsVO statsVO = MapstructUtils.convert(statsDTO, StudyRoomPackageCatalogStatsVO.class);
-        return R.ok(statsVO);
     }
 
     /**
@@ -97,23 +82,13 @@ public class StudyRoomPackageCatalogController {
     }
 
     /**
-     * 查询套餐库门店与座位区域筛选项。
+     * 查询套餐筛选可选项：套餐类型、可用时长、门店与座位区域；筛选条件用于收窄可用时长，与分页查询保持一致。
      */
     @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
-    @GetMapping(value = "/venue-options")
-    public R<List<StudyRoomPackageCatalogVenueVO>> venueOptions() {
-        List<StudyRoomPackageCatalogVenueDTO> venueDTOList = packageCatalogService.listVenueOptions();
-        List<StudyRoomPackageCatalogVenueVO> venueVOList = MapstructUtils.convert(venueDTOList, StudyRoomPackageCatalogVenueVO.class);
-        return R.ok(venueVOList);
-    }
-
-    /**
-     * 查询套餐库可用时长筛选项（去重后的可用时长说明），筛选条件与分页查询保持一致。
-     */
-    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
-    @GetMapping(value = "/duration-options")
-    public R<List<String>> durationOptions(StudyRoomPackageCatalogQuery query) {
-        List<String> result = packageCatalogService.listDurationOptions(query);
-        return R.ok(result);
+    @GetMapping(value = "/filter-options")
+    public R<StudyRoomPackageCatalogFilterOptionsVO> filterOptions(StudyRoomPackageCatalogQuery query) {
+        StudyRoomPackageCatalogFilterOptionsDTO filterOptionsDTO = packageCatalogService.getFilterOptions(query);
+        StudyRoomPackageCatalogFilterOptionsVO filterOptionsVO = MapstructUtils.convert(filterOptionsDTO, StudyRoomPackageCatalogFilterOptionsVO.class);
+        return R.ok(filterOptionsVO);
     }
 }

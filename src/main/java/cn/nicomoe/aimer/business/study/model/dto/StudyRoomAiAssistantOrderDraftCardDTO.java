@@ -59,4 +59,9 @@ public class StudyRoomAiAssistantOrderDraftCardDTO {
      * 合计金额（元）
      */
     private BigDecimal totalPrice;
+
+    /**
+     * 创建草稿时的执行身份指纹（token 与 appid 的哈希），执行身份变化后草稿失效
+     */
+    private String fingerprint;
 }

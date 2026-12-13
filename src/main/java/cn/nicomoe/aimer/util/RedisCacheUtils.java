@@ -75,7 +75,7 @@ public final class RedisCacheUtils {
         /**
          * 按通配符模式扫描 key（基于 {@code SCAN} 游标，不会阻塞 Redis）。
          */
-        public static Collection<String> scan(String pattern) {
+        public static List<String> scan(String pattern) {
             KeysScanOptions options = KeysScanOptions.defaults();
             options.pattern(pattern);
             return CLIENT.getKeys().getKeysStream(options).toList();

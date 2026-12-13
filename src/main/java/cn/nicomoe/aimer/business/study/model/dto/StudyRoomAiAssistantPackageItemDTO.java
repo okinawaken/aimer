@@ -37,6 +37,11 @@ public class StudyRoomAiAssistantPackageItemDTO {
     private String consumeUseNumDesc;
 
     /**
+     * 可用总小时数，按可用时长说明换算；0 表示无法换算（如计次）
+     */
+    private Integer totalHours;
+
+    /**
      * 实际售价（元）
      */
     private BigDecimal price;
@@ -45,11 +50,6 @@ public class StudyRoomAiAssistantPackageItemDTO {
      * 原价（元）
      */
     private BigDecimal originalPrice;
-
-    /**
-     * 每小时价格（元/小时）
-     */
-    private BigDecimal priceHour;
 
     /**
      * 限购数量

@@ -32,8 +32,8 @@ import java.util.List;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/business/study/user-setting")
 public class StudyRoomUserSettingController {
 
-    private final StudyRoomUserSettingService settingService;
     private final EruptUserService eruptUserService;
+    private final StudyRoomUserSettingService settingService;
 
     /**
      * 小程序 appid 下拉选项，前端据此渲染固定列表。

@@ -1,16 +1,9 @@
 package cn.nicomoe.aimer.business.study.service;
 
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomAiAssistantIdentityCardDTO;
-
 /**
- * AI 套餐助手的身份与提示词。
+ * AI 套餐助手的会话识别与提示词。
  */
 public interface StudyRoomAiAssistantService {
-
-    /**
-     * 生成切换执行身份的确认卡（不执行切换）。
-     */
-    StudyRoomAiAssistantIdentityCardDTO prepareIdentitySwitch(Long userId, Long tokenRecordId);
 
     /**
      * 本轮对话使用的系统提示词。

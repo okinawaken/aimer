@@ -34,7 +34,8 @@ import java.math.BigDecimal;
 @Table(name = "study_room_package_catalog",
         uniqueConstraints = @UniqueConstraint(name = "uk_package_id", columnNames = "package_id"),
         indexes = {
-                @Index(name = "idx_package_type", columnList = "package_type")
+                @Index(name = "idx_package_type", columnList = "package_type"),
+                @Index(name = "idx_total_hours", columnList = "total_hours")
         })
 @Comment(value = "自习室套餐记录表")
 public class StudyRoomPackageCatalogDO extends MetaModel {
@@ -115,6 +116,14 @@ public class StudyRoomPackageCatalogDO extends MetaModel {
     @Column(name = "consume_use_num_desc", nullable = false, length = 64)
     @Comment(value = "可用时长说明")
     private String consumeUseNumDesc;
+
+    /**
+     * 可用总小时数，按可用时长说明换算（小时=1、天=24、月=720）；0 表示无法换算（如计次）
+     */
+    @ColumnDefault(value = "0")
+    @Column(name = "total_hours", nullable = false)
+    @Comment(value = "可用总小时数：小时=1、天=24、月=720；0 表示无法换算")
+    private Integer totalHours;
 
     /**
      * 限购数量，取自上游详情接口的 {@code maxPerBuyNum}

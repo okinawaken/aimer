@@ -1,7 +1,7 @@
-/* 套餐库页面逻辑：列表、门店与统计均从后端数据库读取，HTML / CSS / JS 分离 */
+/* 套餐库页面逻辑：列表与门店均从后端数据库读取，HTML / CSS / JS 分离 */
 const DEFAULT_PAGE_SIZE = 50;
 
-const fmt = new Intl.NumberFormat('zh-CN');
+const fmt = StudyFormat.int;
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const countedStats = new WeakSet();
 
@@ -34,14 +34,11 @@ function setCount(el, value) {
 let list = null;
 let batch = null;
 
-let stats = {total: 0};
-/* 套餐类型筛选项：[{id, name}]，取自小程序套餐筛选项接口 */
+/* 筛选项统一取自 package-catalog/filter-options：类型 [{label, value}]、门店、可用时长 [{hours, label}] */
 let TYPE_ITEMS = [];
 let VENUE_ITEMS = [];
-let rowsById = new Map();
-
-/* 可用时长筛选项：去重后的可用时长说明，取自后端接口 */
 let DURATION_ITEMS = [];
+let rowsById = new Map();
 
 let detailRow = null;
 let detailLive = null;
@@ -54,6 +51,13 @@ let detailRequestId = 0;
 let detailOrdering = false;
 let detailTrigger = null;
 
+
+/* 上游 packageTypeStr 只给单字（天 / 小时 / 次 / 月…），列表里补全成与筛选项一致的「天卡 / 小时卡」 */
+function packageTypeLabel(v) {
+    const s = String(v === null || v === undefined ? '' : v).trim();
+    if (!s) return '';
+    return /卡$/.test(s) ? s : s + '卡';
+}
 
 function fmtPrice(v) {
     const n = Number(v);
@@ -87,39 +91,30 @@ function priceCell(row) {
         + origText + '</span>';
 }
 
-/* ===== 统计 / 类型 / 门店 ===== */
+/* ===== 统计 / 筛选项 ===== */
 function renderTypeOptions() {
-    /* 同一展示名称合并为一个筛选项，值用逗号连接多个历史编码 */
-    const groups = StudyPackage.groupTypeOptions(TYPE_ITEMS);
-    /* 合并同名类型后的展示分组数 */
-    setCount($('#statTypes'), groups.length);
-    StudyPackage.setSelectOptions($('#fPackageType'), '全部类型', groups);
+    /* 同名类型已由后端合并为一个筛选项，值用逗号连接多个历史编码 */
+    setCount($('#statTypes'), TYPE_ITEMS.length);
+    StudyPackage.setSelectOptions($('#fPackageType'), '全部类型', TYPE_ITEMS);
 }
 
-async function loadStats() {
-    const data = await api('package-catalog/stats');
-    if (data) stats = data;
-    setCount($('#statTotal'), stats.total || 0);
-    renderFilterChips();
-}
-
-/* 套餐类型筛选项由前端从套餐筛选项接口读取 */
-async function loadTypeOptions() {
-    TYPE_ITEMS = await StudyPackage.fetchTypeOptions();
+/* 筛选项统一读取：类型、门店与可用时长一次返回；筛选条件用于收窄可用时长，不包含时长上限本身 */
+async function loadFilterOptions() {
+    const query = currentFilterQuery();
+    delete query.maxTotalHours;
+    const options = await StudyPackage.fetchFilterOptions(query);
+    TYPE_ITEMS = options.packageTypes;
+    VENUE_ITEMS = options.venues;
+    DURATION_ITEMS = options.durations;
     renderTypeOptions();
-    renderFilterChips();
-}
-
-async function loadVenueOptions() {
-    const venueList = await api('package-catalog/venue-options');
-    VENUE_ITEMS = StudyPackage.normalizeVenues(venueList);
+    renderVenueOptions();
+    renderDurationOptions();
     setCount($('#statVenues'), VENUE_ITEMS.length);
     const venuePlaceholder = '搜索门店（共 ' + fmt.format(VENUE_ITEMS.length) + ' 家）';
     const venueSelect = $('#fVenue');
     if (venueSelect) venueSelect.setAttribute('data-combo-placeholder', venuePlaceholder);
     const venueInput = $('#fVenueInput');
     if (venueInput) venueInput.placeholder = venuePlaceholder;
-    renderVenueOptions();
     renderListHint();
     renderVenueAreaOptions();
     renderFilterChips();
@@ -147,18 +142,15 @@ function currentFilterQuery() {
         type: '#fPackageType',
         onSale: '#fOnSale',
         duration: '#fDuration',
+        price: '#fMaxPrice',
         keyword: '#fPackageName'
     });
 }
 
-/* 可用时长筛选项由后端接口从套餐库去重读取；筛选条件与列表查询一致，但不包含时长本身 */
-async function loadDurationOptions() {
-    const query = currentFilterQuery();
-    delete query.consumeUseNumDesc;
-    DURATION_ITEMS = await StudyPackage.fetchDurationOptions(query);
+/* 可用时长筛选项：后端已按小时换算展示文案，hours 仍作为 maxTotalHours 筛选值 */
+function renderDurationOptions() {
     StudyPackage.setSelectOptions($('#fDuration'), '全部时长',
-        DURATION_ITEMS.map(value => ({value: value, label: value})));
-    renderFilterChips();
+        DURATION_ITEMS.map(item => ({value: item.hours, label: item.label})));
 }
 
 /* 座位区域筛选项：同名区域合并为一个选项，值用逗号连接多个门店下的区域 ID */
@@ -200,7 +192,6 @@ list = StudyList.create({
             {tdClass: 'col-price', label: '售价', sk: 'sk-price'},
             {tdClass: 'col-duration', label: '可用时长', sk: 'sk-duration'},
             {tdClass: 'col-limit', label: '限购数量', sk: 'sk-limit'},
-            {tdClass: 'col-price-hour', label: '每小时价格', sk: 'sk-price-hour'},
             {tdClass: 'col-type', label: '套餐类型', sk: 'sk-type'},
             {label: '上下架', sk: 'sk-tag'},
             {label: '在售', sk: 'sk-tag'},
@@ -209,7 +200,7 @@ list = StudyList.create({
         ]
     },
     empty: {
-        colspan: 11,
+        colspan: 10,
         title: '没有匹配的套餐',
         desc: '试试放宽筛选条件，或清除全部筛选。',
         icon: 'search'
@@ -226,8 +217,8 @@ list = StudyList.create({
     },
     filters: {
         baseline: '展示全部套餐',
-        beforeSearch: () => loadDurationOptions()
-            .catch(e => toast('可用时长加载失败：' + e.message, false)),
+        beforeSearch: () => loadFilterOptions()
+            .catch(e => toast('筛选项加载失败：' + e.message, false)),
         onChange: () => {
             renderListHint();
             renderVenueAreaOptions();
@@ -262,7 +253,13 @@ list = StudyList.create({
                 label: '在售',
                 text: () => StudyFilter.selectedOptionText($('#fOnSale'))
             },
-            {key: 'duration', selector: '#fDuration', label: '可用时长'},
+            {key: 'duration', selector: '#fDuration', label: '可用时长',
+                text: value => {
+                    const item = DURATION_ITEMS.find(option => String(option.hours) === String(value));
+                    return item ? item.label : value + ' 小时';
+                }},
+            {key: 'price', selector: '#fMaxPrice', label: '金额上限',
+                text: value => value + ' 元以内'},
             {key: 'name', selector: '#fPackageName', label: '名称'}
         ]
     }
@@ -280,8 +277,7 @@ function renderRows(rows) {
             + '<td class="col-price" data-label="售价"><span class="td-val">' + priceCell(row) + '</span></td>'
             + '<td class="col-duration" data-label="可用时长"><span class="td-val">' + StudyPackage.durationCell(row) + '</span></td>'
             + '<td class="col-limit" data-label="限购数量"><span class="td-val">' + StudyPackage.limitCell(row) + '</span></td>'
-            + '<td class="col-price-hour" data-label="每小时价格"><span class="td-val">' + StudyPackage.priceHourCell(row) + '</span></td>'
-            + '<td class="col-type" data-label="套餐类型"><span class="td-val">' + esc(dash(row.packageTypeStr)) + '</span></td>'
+            + '<td class="col-type" data-label="套餐类型"><span class="td-val">' + esc(dash(packageTypeLabel(row.packageTypeStr))) + '</span></td>'
             + '<td class="col-state" data-label="上下架"><span class="td-val">' + shelfBadge(row.shelfStatus) + '</span></td>'
             + '<td class="col-state" data-label="在售"><span class="td-val">' + onSaleBadge(row.onSale) + '</span></td>'
             + '<td class="count-cell col-count" data-label="门店数"><span class="td-val">'
@@ -298,10 +294,10 @@ function renderRows(rows) {
     tbody.classList.add('is-fresh');
 }
 
-/* 筛选条件变化后，先按同一组条件刷新可用时长筛选项，再查询列表 */
+/* 筛选条件变化后，先按同一组条件刷新筛选项，再查询列表 */
 function applyFilters() {
-    return loadDurationOptions()
-        .catch(e => toast('可用时长加载失败：' + e.message, false))
+    return loadFilterOptions()
+        .catch(e => toast('筛选项加载失败：' + e.message, false))
         .then(() => list.search());
 }
 
@@ -311,12 +307,11 @@ function reset() {
     $('#fPackageType').value = '';
     $('#fOnSale').value = '';
     $('#fDuration').value = '';
+    $('#fMaxPrice').value = '';
     $('#fPackageName').value = '';
     renderVenueAreaOptions();
     renderListHint();
-    loadStats().catch(e => toast('统计加载失败：' + e.message, false));
-    loadTypeOptions().catch(e => toast('类型加载失败：' + e.message, false));
-    loadDurationOptions().catch(e => toast('可用时长加载失败：' + e.message, false));
+    loadFilterOptions().catch(e => toast('筛选项加载失败：' + e.message, false));
     list.setPageSize(DEFAULT_PAGE_SIZE);
 }
 
@@ -333,6 +328,16 @@ function currentPackage() {
 
 function selectedVenue() {
     return detailVenues.find(v => v.id === detailVenueId) || null;
+}
+
+/* 详情默认门店：优先使用列表筛选栏已选门店，该门店不可用时回退到第一个可用门店 */
+function defaultDetailVenueId(venues) {
+    const filterVenueId = $('#fVenue').value;
+    if (filterVenueId) {
+        const matched = venues.find(v => String(v.id) === String(filterVenueId));
+        if (matched) return matched.id;
+    }
+    return venues.length ? venues[0].id : '';
 }
 
 /* 上游存在仅由分隔符组成的门店名，展示时回退为门店编号 */
@@ -361,11 +366,6 @@ function highlightMatch(text, needle) {
     return esc(value.slice(0, index))
         + '<mark>' + esc(value.slice(index, index + needle.length)) + '</mark>'
         + esc(value.slice(index + needle.length));
-}
-
-function detailItem(k, v) {
-    const text = (v === null || v === undefined || v === '') ? '—' : v;
-    return '<div class="item"><div class="k">' + esc(k) + '</div><div class="v">' + esc(text) + '</div></div>';
 }
 
 function readQty() {
@@ -416,19 +416,25 @@ function renderLiveInfo() {
         ['不可用节假日', live.failureHolidayDesc]
     ].filter(item => item[1]);
     const desc = live.packageDesc || live.packageTypeDesc || '';
-    if (!shortItems.length && !longItems.length && !desc) {
+    const descContent = StudyPackage.descContentHtml(live.descPageContent);
+    if (!shortItems.length && !longItems.length && !desc && !descContent) {
         box.hidden = true;
         box.innerHTML = '';
         return;
     }
     box.hidden = false;
     box.innerHTML = (shortItems.length
-            ? '<div class="kv detail-kv detail-live-kv">' + shortItems.map(item => detailItem(item[0], item[1])).join('') + '</div>'
+            ? '<div class="kv detail-kv detail-live-kv">' + shortItems.map(item => StudyFormat.detailItem(item[0], item[1])).join('') + '</div>'
             : '')
         + (longItems.length
             ? '<div class="detail-long-list">' + longItems.map(item => detailLongBlock(item[0], item[1])).join('') + '</div>'
             : '')
-        + (desc ? '<p class="detail-desc">' + esc(desc) + '</p>' : '');
+        + (desc ? '<p class="detail-desc">' + esc(desc) + '</p>' : '')
+        + (descContent
+            ? '<div class="detail-rich"><div class="rich-block">'
+            + '<div class="rich-block-title">详情内容</div>'
+            + '<div class="rich-content">' + descContent + '</div></div></div>'
+            : '');
 }
 
 function setDetailWarn(text, isErr) {
@@ -453,14 +459,6 @@ function renderDetailHeader() {
     $('#dOrig').textContent = (pkg.orig > 0 && pkg.orig !== pkg.price) ? '原价 ' + fmtPrice(pkg.orig) : '';
     $('#dType').textContent = pkg.type || '—';
     $('#dLimit').textContent = StudyPackage.limitText(detailRow);
-    const priceHour = Number(detailRow.priceHour);
-    if (Number.isFinite(priceHour) && priceHour > 0) {
-        $('#dPriceHour').textContent = '约 ' + StudyPackage.formatPriceHour(priceHour) + ' / 小时';
-        $('#dPriceHour').hidden = false;
-    } else {
-        $('#dPriceHour').textContent = '';
-        $('#dPriceHour').hidden = true;
-    }
     $('#dShelf').innerHTML = shelfBadge(detailRow.shelfStatus);
     $('#dOnSale').innerHTML = onSaleBadge(detailRow.onSale);
     $('#dVenueCount').textContent = fmt.format(detailVenues.length) + ' 家';
@@ -577,8 +575,6 @@ async function openDetail(packageId) {
     $('#dId').textContent = packageId;
     $('#dPrice').textContent = '—';
     $('#dOrig').textContent = '';
-    $('#dPriceHour').textContent = '';
-    $('#dPriceHour').hidden = true;
     $('#dType').textContent = '—';
     $('#dLimit').textContent = '—';
     $('#dShelf').textContent = '';
@@ -609,7 +605,7 @@ async function openDetail(packageId) {
         detailRow = record;
         detailDbVenues = StudyPackage.normalizeVenues(record.venueList);
         detailVenues = detailDbVenues;
-        detailVenueId = detailVenues.length ? detailVenues[0].id : '';
+        detailVenueId = defaultDetailVenueId(detailVenues);
         renderDetailState();
         setDetailWarn('正在获取实时门店与区域信息…', false);
 
@@ -619,9 +615,9 @@ async function openDetail(packageId) {
             if (live) {
                 detailLive = live;
                 detailVenues = StudyPackage.mergeDetail(record, live).venues;
-                /* 实时列表顺序与数据库列表不同：用户没手动选过就默认选实时列表第一项 */
+                /* 实时列表顺序与数据库列表不同：用户没手动选过就默认选筛选门店或实时列表第一项 */
                 if (!detailVenuePicked || !detailVenues.some(v => v.id === detailVenueId)) {
-                    detailVenueId = detailVenues.length ? detailVenues[0].id : '';
+                    detailVenueId = defaultDetailVenueId(detailVenues);
                 }
                 renderDetailState();
                 setDetailWarn(detailVenues.length ? '' : '该套餐暂无可下单门店。', !detailVenues.length);
@@ -660,11 +656,11 @@ function showOrderResult(order, venue, qty) {
     result.hidden = false;
     result.innerHTML = '<div class="order-ok-title">订单已创建</div>'
         + '<div class="kv detail-kv detail-order-kv">'
-        + detailItem('订单号', order.orderNumber || order.userOrderId || order.orderId || order.id)
-        + detailItem('套餐', order.packageName || pkg.name)
-        + detailItem('门店', venue ? venue.name : '—')
-        + detailItem('数量', qty)
-        + detailItem('应付金额', payPrice)
+        + StudyFormat.detailItem('订单号', order.orderNumber || order.userOrderId || order.orderId || order.id)
+        + StudyFormat.detailItem('套餐', order.packageName || pkg.name)
+        + StudyFormat.detailItem('门店', venue ? venue.name : '—')
+        + StudyFormat.detailItem('数量', qty)
+        + StudyFormat.detailItem('应付金额', payPrice)
         + '</div>'
         + '<p class="order-tip">订单已绑定当前账号。请打开微信「时不我待」小程序，在「我的订单」中完成支付。</p>';
     $('#dOrder').hidden = true;
@@ -726,11 +722,11 @@ function renderQuickOrderResult(order, pkgName, venueName, qty, totalPrice) {
     const payPrice = (order.payPrice !== null && order.payPrice !== undefined)
         ? fmtPrice(order.payPrice)
         : fmtPrice(totalPrice * qty);
-    $('#qoKv').innerHTML = detailItem('订单号', order.orderNumber || order.userOrderId || order.orderId || order.id)
-        + detailItem('套餐', order.packageName || pkgName)
-        + detailItem('门店', venueName)
-        + detailItem('数量', qty)
-        + detailItem('应付金额', payPrice);
+    $('#qoKv').innerHTML = StudyFormat.detailItem('订单号', order.orderNumber || order.userOrderId || order.orderId || order.id)
+        + StudyFormat.detailItem('套餐', order.packageName || pkgName)
+        + StudyFormat.detailItem('门店', venueName)
+        + StudyFormat.detailItem('数量', qty)
+        + StudyFormat.detailItem('应付金额', payPrice);
     $('#quickOrderMask').classList.add('show');
 }
 
@@ -781,13 +777,7 @@ async function quickOrder(packageId, btn) {
 
 /* ===== 批量生成 / 同步 ===== */
 function refreshAfterTask() {
-    loadStats().catch(() => {
-    });
-    loadTypeOptions().catch(() => {
-    });
-    loadVenueOptions().catch(() => {
-    });
-    loadDurationOptions().catch(() => {
+    loadFilterOptions().catch(() => {
     });
     list.load();
 }
@@ -817,9 +807,7 @@ $('#btnSearch').addEventListener('click', () => applyFilters());
 $('#btnReset').addEventListener('click', reset);
 
 $('#btnRefresh').addEventListener('click', () => {
-    loadStats().catch(e => toast('统计加载失败：' + e.message, false));
-    loadTypeOptions().catch(e => toast('类型加载失败：' + e.message, false));
-    loadDurationOptions().catch(e => toast('可用时长加载失败：' + e.message, false));
+    loadFilterOptions().catch(e => toast('筛选项加载失败：' + e.message, false));
     list.load();
 });
 
@@ -840,6 +828,10 @@ $('#fDuration').addEventListener('change', () => list.search());
 $('#fPackageType').addEventListener('change', applyFilters);
 $('#fOnSale').addEventListener('change', applyFilters);
 
+$('#fMaxPrice').addEventListener('change', applyFilters);
+$('#fMaxPrice').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('#fMaxPrice').blur();
+});
 $('#fPackageName').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') applyFilters();
 });
@@ -958,17 +950,11 @@ $('#btnOrder').addEventListener('click', submitOrder);
 StudyBatch.bind(batch);
 
 /* 页头日期水印 */
-(function initHero() {
-    const d = new Date();
-    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    $('#heroDate').textContent = '自习室 · 运营';
-    $('#heroDay').textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
-    $('#heroMonth').textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 · ' + wd;
-})();
+StudyHero.init();
 
 StudyTokenGuard.ensure(() => {
     list.load();
-    Promise.all([loadStats(), loadTypeOptions(), loadVenueOptions(), loadDurationOptions()]).catch((e) => {
+    loadFilterOptions().catch((e) => {
         toast('初始化数据加载失败：' + e.message, false);
     });
 });

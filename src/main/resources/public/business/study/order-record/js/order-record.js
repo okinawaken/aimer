@@ -255,27 +255,6 @@ function prettyJson(raw) {
     }
 }
 
-async function copyText(text, okMsg) {
-    if (!text) return;
-    try {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(text);
-        } else {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            ta.remove();
-        }
-        toast(okMsg);
-    } catch (e) {
-        toast('复制失败，请手动选择内容后复制', false);
-    }
-}
-
 function closeDetail() {
     $('#drawerMask').classList.remove('show');
     $('#drawer').classList.remove('show');
@@ -311,22 +290,27 @@ $('#btnDetailRefresh').addEventListener('click', loadDetail);
 $('#btnCloseDrawer').addEventListener('click', closeDetail);
 $('#drawerMask').addEventListener('click', closeDetail);
 $('#btnCopyRequest').addEventListener('click', () => {
-    if (currentDetail) copyText(prettyJson(currentDetail.requestJson), '请求 JSON 已复制');
+    if (currentDetail) {
+        StudyClipboard.copy(prettyJson(currentDetail.requestJson), {
+            ok: '请求 JSON 已复制',
+            fail: '复制失败，请手动选择内容后复制'
+        });
+    }
 });
 $('#btnCopyResponse').addEventListener('click', () => {
-    if (currentDetail) copyText(prettyJson(currentDetail.responseJson), '返回 JSON 已复制');
+    if (currentDetail) {
+        StudyClipboard.copy(prettyJson(currentDetail.responseJson), {
+            ok: '返回 JSON 已复制',
+            fail: '复制失败，请手动选择内容后复制'
+        });
+    }
 });
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#drawer').classList.contains('show')) closeDetail();
 });
 
 StudyTokenGuard.ensure(() => {
-    (function initHero() {
-        const d = new Date();
-        const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-        $('#heroDate').textContent = `下单记录 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
-        $('#heroWatermark').textContent = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    })();
+    StudyHero.init({title: '下单记录'});
     /* 先取套餐类型筛选项，保证列表里的类型名称与套餐中心一致 */
     loadTypeOptions()
         .catch(e => toast('套餐类型加载失败：' + e.message, false))

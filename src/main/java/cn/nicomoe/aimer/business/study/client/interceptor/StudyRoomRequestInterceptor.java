@@ -39,7 +39,7 @@ public class StudyRoomRequestInterceptor implements ForestInterceptor {
     }
 
     private StudyRoomUserConfigDTO resolveUserConfig(ForestRequest<?> request) {
-        Long userId = Convert.toLong(request.getVariableValue(StudyRoomApiConstants.Variable.USER_ID));
+        Long userId = Convert.toLong(request.getVariableValue(StudyRoomApiConstants.Variable.SYS_USER_ID));
         if (Objects.isNull(userId)) {
             userId = userService.getCurrentUid();
         }

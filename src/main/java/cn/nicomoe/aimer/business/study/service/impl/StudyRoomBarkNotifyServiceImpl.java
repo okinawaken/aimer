@@ -19,8 +19,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class StudyRoomBarkNotifyServiceImpl implements StudyRoomBarkNotifyService {
 
-    private static final String DEFAULT_GROUP = "自习室";
-
     private final BarkService barkService;
     private final StudyRoomUserSettingService settingService;
 
@@ -32,7 +30,7 @@ public class StudyRoomBarkNotifyServiceImpl implements StudyRoomBarkNotifyServic
             BarkPushReqDTO payload = new BarkPushReqDTO();
             payload.setTitle(title);
             payload.setBody(body);
-            payload.setGroup(DEFAULT_GROUP);
+            payload.setGroup("自习室");
             barkService.push(barkUrl, payload);
         }
     }

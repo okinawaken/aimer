@@ -3,15 +3,15 @@ package cn.nicomoe.aimer.business.study.service.impl;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.business.study.constant.StudyRoomCacheConstants;
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueBatchReqDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueCatalogBatchReqDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueCatalogInfoDTO;
+import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueCatalogMapDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueClientRespDTO;
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueInfoDTO;
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueMapDTO;
-import cn.nicomoe.aimer.business.study.model.entity.StudyRoomVenueDO;
-import cn.nicomoe.aimer.business.study.model.query.StudyRoomVenueQuery;
-import cn.nicomoe.aimer.business.study.repository.StudyRoomVenueRepository;
+import cn.nicomoe.aimer.business.study.model.entity.StudyRoomVenueCatalogDO;
+import cn.nicomoe.aimer.business.study.model.query.StudyRoomVenueCatalogQuery;
+import cn.nicomoe.aimer.business.study.repository.StudyRoomVenueCatalogRepository;
 import cn.nicomoe.aimer.business.study.service.StudyRoomVenueCatalogService;
-import cn.nicomoe.aimer.business.study.service.StudyRoomVenueV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomVenueV2ClientService;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.util.GsonUtils;
 import cn.nicomoe.aimer.util.MapstructUtils;
@@ -34,37 +34,37 @@ public class StudyRoomVenueCatalogServiceImpl implements StudyRoomVenueCatalogSe
 
     private final EruptDao eruptDao;
     private final TaskExecutor taskExecutor;
-    private final StudyRoomVenueRepository venueRepository;
-    private final StudyRoomVenueV2Service venueV2Service;
+    private final StudyRoomVenueCatalogRepository venueCatalogRepository;
+    private final StudyRoomVenueV2ClientService venueV2ClientService;
 
     @Override
-    public PageResultDTO<StudyRoomVenueInfoDTO> page(Page page, StudyRoomVenueQuery query) {
-        SimplePage<StudyRoomVenueDO> venuePage = eruptDao.lambdaQuery(StudyRoomVenueDO.class)
-                .eq(Objects.nonNull(query.getVenueId()), StudyRoomVenueDO::getVenueId, query.getVenueId())
-                .like(StrUtil.isNotEmpty(query.getVenueName()), StudyRoomVenueDO::getVenueName, query.getVenueName())
-                .like(StrUtil.isNotEmpty(query.getVenueAddress()), StudyRoomVenueDO::getVenueAddress, query.getVenueAddress())
-                .orderByDesc(StudyRoomVenueDO::getVenueId)
+    public PageResultDTO<StudyRoomVenueCatalogInfoDTO> page(Page page, StudyRoomVenueCatalogQuery query) {
+        SimplePage<StudyRoomVenueCatalogDO> venueCatalogPage = eruptDao.lambdaQuery(StudyRoomVenueCatalogDO.class)
+                .eq(Objects.nonNull(query.getVenueId()), StudyRoomVenueCatalogDO::getVenueId, query.getVenueId())
+                .like(StrUtil.isNotEmpty(query.getVenueName()), StudyRoomVenueCatalogDO::getVenueName, query.getVenueName())
+                .like(StrUtil.isNotEmpty(query.getVenueAddress()), StudyRoomVenueCatalogDO::getVenueAddress, query.getVenueAddress())
+                .orderByDesc(StudyRoomVenueCatalogDO::getVenueId)
                 .page(page.getPageSize(), (page.getPageIndex() - 1) * page.getPageSize());
-        List<StudyRoomVenueInfoDTO> rows = venuePage.getList().stream()
-                .map(venueDO -> MapstructUtils.convert(venueDO, StudyRoomVenueInfoDTO.class))
+        List<StudyRoomVenueCatalogInfoDTO> rows = venueCatalogPage.getList().stream()
+                .map(venueCatalogDO -> MapstructUtils.convert(venueCatalogDO, StudyRoomVenueCatalogInfoDTO.class))
                 .toList();
-        return PageResultDTO.build(venuePage.getTotal(), rows);
+        return PageResultDTO.build(venueCatalogPage.getTotal(), rows);
     }
 
     @Override
-    public List<StudyRoomVenueMapDTO> listAll() {
-        List<StudyRoomVenueDO> venueDOList = venueRepository.findAll();
-        return venueDOList.stream()
-                .map(venueDO -> MapstructUtils.convert(venueDO, StudyRoomVenueMapDTO.class))
+    public List<StudyRoomVenueCatalogMapDTO> listAll() {
+        List<StudyRoomVenueCatalogDO> venueCatalogDOList = venueCatalogRepository.findAll();
+        return venueCatalogDOList.stream()
+                .map(venueCatalogDO -> MapstructUtils.convert(venueCatalogDO, StudyRoomVenueCatalogMapDTO.class))
                 .toList();
     }
 
     @Override
-    public void batch(Long userId, StudyRoomVenueBatchReqDTO req) {
+    public void batch(Long userId, StudyRoomVenueCatalogBatchReqDTO req) {
         taskExecutor.execute(() -> {
             String lockKey = StudyRoomCacheConstants.Lock.VENUE_CATALOG_BATCH_GENERATE;
             if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
-                log.warn("门店批量生成任务正在执行中，本次触发已忽略，req={}", GsonUtils.toJson(req));
+                log.error("门店批量生成任务正在执行中，本次触发已忽略，userId={}，req={}", userId, GsonUtils.toJson(req));
                 return;
             }
             try {
@@ -84,16 +84,16 @@ public class StudyRoomVenueCatalogServiceImpl implements StudyRoomVenueCatalogSe
         taskExecutor.execute(() -> {
             String lockKey = StudyRoomCacheConstants.Lock.VENUE_CATALOG_BATCH_GENERATE;
             if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
-                log.warn("门店每日同步任务正在执行中，本次触发已忽略");
+                log.error("门店每日同步任务正在执行中，本次触发已忽略，userId={}", userId);
                 return;
             }
             try {
-                Long maxVenueId = Convert.toLong(eruptDao.lambdaQuery(StudyRoomVenueDO.class).max(StudyRoomVenueDO::getVenueId));
+                Long maxVenueId = Convert.toLong(eruptDao.lambdaQuery(StudyRoomVenueCatalogDO.class).max(StudyRoomVenueCatalogDO::getVenueId));
                 long currentVenueId = Objects.isNull(maxVenueId) ? 1L : maxVenueId + 1;
                 while (true) {
                     this.doExecute(userId, currentVenueId);
-                    StudyRoomVenueDO existVenueDO = venueRepository.findByVenueId(currentVenueId);
-                    if (Objects.isNull(existVenueDO)) {
+                    StudyRoomVenueCatalogDO existVenueCatalogDO = venueCatalogRepository.findByVenueId(currentVenueId);
+                    if (Objects.isNull(existVenueCatalogDO)) {
                         break;
                     }
                     currentVenueId++;
@@ -108,19 +108,19 @@ public class StudyRoomVenueCatalogServiceImpl implements StudyRoomVenueCatalogSe
 
     private void doExecute(Long userId, Long venueId) {
         try {
-            StudyRoomVenueClientRespDTO venueDTO = venueV2Service.reserveVenueDetail(userId, venueId);
-            StudyRoomVenueDO existVenueDO = venueRepository.findByVenueId(venueId);
+            StudyRoomVenueClientRespDTO venueDTO = venueV2ClientService.reserveVenueDetail(userId, venueId);
+            StudyRoomVenueCatalogDO existVenueCatalogDO = venueCatalogRepository.findByVenueId(venueId);
 
-            StudyRoomVenueDO venueDO = Objects.nonNull(existVenueDO) ? existVenueDO : new StudyRoomVenueDO();
-            venueDO.setVenueId(venueId);
-            venueDO.setVenueName(venueDTO.getVenueName());
-            venueDO.setVenueAddress(venueDTO.getVenueAddress());
-            venueDO.setVenueLat(venueDTO.getVenueLat());
-            venueDO.setVenueLng(venueDTO.getVenueLng());
-            venueRepository.save(venueDO);
-            log.info("门店记录生成成功，venueId={}", venueId);
+            StudyRoomVenueCatalogDO venueCatalogDO = Objects.nonNull(existVenueCatalogDO) ? existVenueCatalogDO : new StudyRoomVenueCatalogDO();
+            venueCatalogDO.setVenueId(venueId);
+            venueCatalogDO.setVenueName(venueDTO.getVenueName());
+            venueCatalogDO.setVenueAddress(venueDTO.getVenueAddress());
+            venueCatalogDO.setVenueLat(venueDTO.getVenueLat());
+            venueCatalogDO.setVenueLng(venueDTO.getVenueLng());
+            venueCatalogRepository.save(venueCatalogDO);
+            log.info("门店记录生成成功，userId={}，venueId={}", userId, venueId);
         } catch (Exception e) {
-            log.error("门店记录生成失败，venueId={}", venueId, e);
+            log.error("门店记录生成失败，userId={}，venueId={}", userId, venueId, e);
         }
     }
 }

@@ -9,7 +9,6 @@ spring:
       host: ${REDIS_HOST:192.168.124.200}
       port: ${REDIS_PORT:30001}
   jpa:
-    database: mysql
     generate-ddl: true
     show-sql: false
     properties:

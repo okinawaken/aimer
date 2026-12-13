@@ -11,7 +11,7 @@ import cn.nicomoe.aimer.business.study.model.entity.StudyRoomOrderConfirmRecordD
 import cn.nicomoe.aimer.business.study.model.query.StudyRoomOrderConfirmRecordQuery;
 import cn.nicomoe.aimer.business.study.repository.StudyRoomOrderConfirmRecordRepository;
 import cn.nicomoe.aimer.business.study.service.StudyRoomOrderConfirmRecordService;
-import cn.nicomoe.aimer.business.study.service.StudyRoomUserService;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomUserClientService;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
@@ -35,7 +35,7 @@ import java.util.Objects;
 public class StudyRoomOrderConfirmRecordServiceImpl implements StudyRoomOrderConfirmRecordService {
 
     private final EruptDao eruptDao;
-    private final StudyRoomUserService userService;
+    private final StudyRoomUserClientService userClientService;
     private final StudyRoomOrderConfirmRecordRepository orderConfirmRecordRepository;
 
     @Override
@@ -77,7 +77,7 @@ public class StudyRoomOrderConfirmRecordServiceImpl implements StudyRoomOrderCon
     }
 
     private void record(Long userId, StudyRoomBuyV2PackageConfirmClientReqDTO request, Object response, Integer status, String errorMessage) {
-        StudyRoomUserDetailClientRespDTO userDetailClientRespDTO = userService.userDetail();
+        StudyRoomUserDetailClientRespDTO userDetailClientRespDTO = userClientService.userDetail();
 
         StudyRoomOrderConfirmRecordDO recordDO = new StudyRoomOrderConfirmRecordDO();
         recordDO.setUserId(userId);

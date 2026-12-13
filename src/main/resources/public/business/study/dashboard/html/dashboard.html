@@ -14,9 +14,10 @@
     <meta property="og:description" content="自习室运营看板：当前在座、学习节奏、学习日历、常去门店、套餐、预约与签到记录。">
     <meta name="theme-color" content="#eff1ec">
     <title>运营看板 · 自习室</title>
-    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261213b">
-    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261213a">
-    <link rel="stylesheet" href="business/study/dashboard/css/dashboard.css?v=20261213a">
+    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261215b">
+    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261215a">
+    <link rel="stylesheet" href="business/study/shared/css/list.css?v=20261215a">
+    <link rel="stylesheet" href="business/study/dashboard/css/dashboard.css?v=20261215a">
     <link rel="stylesheet" href="business/study/shared/css/select.css?v=20261210b">
 </head>
 <body>
@@ -234,6 +235,7 @@
         <div class="pkg-grid" id="pkgGrid">
             <div class="loading">读取套餐…</div>
         </div>
+        <div class="dash-more" id="pkgMore" hidden></div>
     </section>
 
     <section class="card page-card dash-card">
@@ -247,6 +249,7 @@
         <div class="pkg-grid order-grid" id="orderGrid">
             <div class="loading">读取订单…</div>
         </div>
+        <div class="dash-more" id="orderMore" hidden></div>
     </section>
 
     <section class="card page-card dash-card">
@@ -255,13 +258,13 @@
             <span class="muted" id="reserveCount"></span>
             <span class="spacer"></span>
             <label class="hd-label" for="reserveStatus">状态</label>
-            <select id="reserveStatus" data-combo data-combo-width="168" aria-label="预约状态筛选">
+            <select id="reserveStatus" data-combo data-combo-width="196" aria-label="预约状态筛选">
                 <option value="">全部（不含已取消）</option>
             </select>
             <button class="btn" data-refresh="reserve" type="button">刷新</button>
         </div>
         <div class="bd table-wrap">
-            <table class="data-table dash-table" aria-label="我的预约记录">
+            <table class="data-table dash-table card-table" aria-label="我的预约记录">
                 <thead>
                 <tr>
                     <th>日期</th>
@@ -275,6 +278,7 @@
                 <tbody id="tbReserve"></tbody>
             </table>
         </div>
+        <div class="dash-more bar" id="reserveMore" hidden></div>
     </section>
 
     <section class="card page-card dash-card">
@@ -282,11 +286,10 @@
             <h2>签到记录</h2>
             <span class="muted" id="signCount"></span>
             <span class="spacer"></span>
-            <button class="btn ghost" id="btnToggleSigns" type="button" hidden>展开全部</button>
             <button class="btn" data-refresh="sign" type="button">刷新</button>
         </div>
         <div class="bd table-wrap">
-            <table class="data-table dash-table" aria-label="签到记录">
+            <table class="data-table dash-table card-table" aria-label="签到记录">
                 <thead>
                 <tr>
                     <th>日期</th>
@@ -301,17 +304,18 @@
                 <tbody id="tbSign"></tbody>
             </table>
         </div>
+        <div class="dash-more bar" id="signMore" hidden></div>
     </section>
 </main>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="business/study/shared/js/study-confirm.js"></script>
-<script src="business/study/shared/js/study-common.js?v=20261213a"></script>
+<script src="business/study/shared/js/study-confirm.js?v=20261213i"></script>
+<script src="business/study/shared/js/study-common.js?v=20261213i"></script>
 <script src="business/study/shared/js/study-select.js?v=20261212a"></script>
 <script src="business/study/shared/js/study-token-guard.js?v=20261210c"></script>
 <script src="business/study/shared/js/study-identity.js?v=20261209j"></script>
 <script src="business/study/shared/js/study-order.js?v=20261213a"></script>
-<script src="business/study/dashboard/js/dashboard.js?v=20261213a"></script>
+<script src="business/study/dashboard/js/dashboard.js?v=20261215b"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 /**
- * 高德地图 Web 端(JS API)常量：门店中心页面据此加载地图脚本。
+ * 高德地图 Web 端(JS API)常量：门店库页面据此加载地图脚本。
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class StudyRoomAmapConstants {

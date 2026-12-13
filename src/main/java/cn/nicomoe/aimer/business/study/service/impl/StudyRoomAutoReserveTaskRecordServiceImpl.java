@@ -77,8 +77,8 @@ public class StudyRoomAutoReserveTaskRecordServiceImpl implements StudyRoomAutoR
     }
 
     @Override
-    public List<StudyRoomAutoReserveTaskRecordInfoDTO> listByTaskIdAndTargetDate(Long taskId, LocalDate targetDate) {
-        List<StudyRoomAutoReserveTaskRecordDO> recordList = recordRepository.findByTaskIdAndTargetDate(taskId, targetDate);
+    public List<StudyRoomAutoReserveTaskRecordInfoDTO> listByTaskIdAndTargetDateAndStatus(Long taskId, LocalDate targetDate, Integer status) {
+        List<StudyRoomAutoReserveTaskRecordDO> recordList = recordRepository.findByTaskIdAndTargetDateAndStatus(taskId, targetDate, status);
         return recordList.stream().map(this::toInfoDTO).toList();
     }
 

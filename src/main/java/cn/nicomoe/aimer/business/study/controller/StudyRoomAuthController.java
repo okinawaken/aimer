@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import xyz.erupt.core.annotation.EruptRouter;
 import xyz.erupt.core.constant.EruptRestPath;
 
 /**
@@ -26,8 +27,9 @@ public class StudyRoomAuthController {
     private final StudyRoomAuthService authService;
 
     /**
-     * 绑定手机号。该接口无需登录，凭请求体中的微信登录 code 与手机号授权密文直接换取 token。
+     * 绑定手机号：返回当前账号在凭证管理页选中的小程序 Token。需要登录，避免未鉴权泄露 Token。
      */
+    @EruptRouter(verifyType = EruptRouter.VerifyType.LOGIN)
     @PostMapping(value = "/bind-mobile")
     public StudyRoomClientResult<StudyRoomBindMobileVO> bindMobile(@RequestBody StudyRoomBindMobileClientReqDTO form) {
         StudyRoomBindMobileClientRespDTO respDTO = authService.bindMobile(form);

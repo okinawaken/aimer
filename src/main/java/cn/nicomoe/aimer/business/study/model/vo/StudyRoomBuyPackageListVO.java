@@ -16,5 +16,5 @@ public class StudyRoomBuyPackageListVO {
     /**
      * 按区域分组的套餐
      */
-    private List<StudyRoomVenueAreaPackageVO> venueAreaList;
+    private List<StudyRoomVenueCatalogAreaPackageVO> venueAreaList;
 }

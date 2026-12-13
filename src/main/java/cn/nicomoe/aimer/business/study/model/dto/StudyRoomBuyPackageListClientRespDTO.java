@@ -15,5 +15,5 @@ public class StudyRoomBuyPackageListClientRespDTO {
     /**
      * 按区域分组的套餐
      */
-    private List<StudyRoomVenueAreaPackageClientRespDTO> venueAreaList;
+    private List<StudyRoomVenueCatalogAreaPackageClientRespDTO> venueAreaList;
 }

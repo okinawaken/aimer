@@ -34,7 +34,7 @@ public interface StudyRoomAutoReserveTaskRecordService {
     void saveRecord(StudyRoomAutoReserveTaskRecordInfoDTO taskRecordDTO);
 
     /**
-     * 查询任务在指定目标日期的全部执行记录。
+     * 查询任务在指定目标日期、指定状态的执行记录。
      */
-    List<StudyRoomAutoReserveTaskRecordInfoDTO> listByTaskIdAndTargetDate(Long taskId, LocalDate targetDate);
+    List<StudyRoomAutoReserveTaskRecordInfoDTO> listByTaskIdAndTargetDateAndStatus(Long taskId, LocalDate targetDate, Integer status);
 }

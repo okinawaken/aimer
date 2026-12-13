@@ -44,8 +44,8 @@ import java.util.List;
 @RequestMapping(value = EruptRestPath.ERUPT_API + "/business/study/token/record")
 public class StudyRoomTokenRecordController {
 
-    private final StudyRoomTokenRecordService tokenRecordService;
     private final EruptUserService eruptUserService;
+    private final StudyRoomTokenRecordService tokenRecordService;
 
     /**
      * 分页查询 Token 记录：按 ID 倒序，{@code pageIndex} 为页码（从 1 开始），支持跳转任意页。

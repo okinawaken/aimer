@@ -1,40 +1,3 @@
-.filter-chip {
-    height: 26px;
-}
-
-/* 第一行下拉框：门店更宽，其余等分 */
-.filter-row:first-child .filter-field {
-    flex: 1 1 0;
-    min-width: 110px;
-}
-
-.filter-row:first-child .filter-field:first-child {
-    flex-grow: 1.5;
-}
-
-.filter-row:first-child #fVenue,
-.filter-row:first-child #fDuration,
-.filter-row:first-child .select-combo,
-.filter-row:first-child .filter-select {
-    width: 100%;
-    max-width: none;
-}
-
-/* 第二行手动输入：套餐名称铺满剩余宽度，与右侧操作收在同一行 */
-.filter-field.field-name {
-    flex: 1 1 300px;
-    max-width: none;
-}
-
-.filter-row:last-child .filter-input {
-    width: 100%;
-}
-
-/* 按钮与同排输入框底边、高度对齐 */
-.filter-actions .btn {
-    height: 38px;
-}
-
 /* ==============================
    列表
    ============================== */
@@ -71,10 +34,6 @@
 
 .pkg-table .col-limit {
     width: 92px;
-}
-
-.pkg-table .col-price-hour {
-    width: 104px;
 }
 
 .pkg-table .col-type {
@@ -147,17 +106,6 @@
     text-decoration-color: var(--line-strong);
 }
 
-/* 每小时价格：与售价区分，弱化展示；单位由列头说明，避免逐行重复 */
-.price-hour-cell {
-    display: inline-block;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-2);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: .01em;
-}
-
 /* 可用时长：直接展示上游文案，较长时允许换行 */
 .duration-cell {
     display: inline-block;
@@ -200,10 +148,6 @@
 
 .sk-limit {
     width: 40px;
-}
-
-.sk-price-hour {
-    width: 90px;
 }
 
 .sk-type {
@@ -1142,42 +1086,6 @@
         padding: 16px 16px 44px;
     }
 
-    .filter-panel {
-        padding: 12px;
-    }
-
-    .filter-panel-head {
-        align-items: flex-start;
-        gap: 8px;
-    }
-
-    /* 手机端每个筛选项独占一行 */
-    .filter-row:first-child .filter-field,
-    .filter-row .filter-field {
-        flex: 1 1 100%;
-        min-width: 0;
-    }
-
-    #fVenue,
-    #fDuration,
-    #fVenueArea,
-    #fPackageType,
-    #fOnSale,
-    #fPackageName,
-    .filter-input,
-    .toolbar .filter-select {
-        width: 100%;
-        max-width: none;
-    }
-
-    .filter-actions {
-        width: 100%;
-    }
-
-    .filter-actions .btn {
-        flex: 1;
-    }
-
     .pkg-table .pkg-name {
         min-width: 0;
     }
@@ -1247,25 +1155,17 @@
 /* 手机端卡片布局：页面内固定列宽优先级高于共享卡片样式，需重置为 auto */
 @media (max-width: 720px) {
     .pkg-table .col-duration,
-    .pkg-table .col-limit,
-    .pkg-table .col-price-hour {
+    .pkg-table .col-limit {
         width: auto;
     }
 }
 
-/* 手机端：门店下拉箭头按钮达到 44px 触摸尺寸 */
+/* 手机端：下拉箭头按钮达到 44px 触摸尺寸 */
 @media (max-width: 560px) {
-    #fVenue .combo-toggle,
-    #fDuration .combo-toggle,
     .select-combo .combo-toggle {
         top: 0;
         bottom: 0;
         width: 44px;
-    }
-
-    .filter-chip {
-        height: 40px;
-        padding: 0 12px 0 14px;
     }
 }
 
@@ -1274,57 +1174,7 @@
    ============================== */
 
 @media (max-width: 760px) {
-    /* 头部一行放标题与总数，已选条件另起一行 */
-    .filter-panel-head {
-        align-items: center;
-        gap: 8px 10px;
-    }
-
-    .filter-panel-head .spacer {
-        display: none;
-    }
-
-    .filter-panel-head .filter-total {
-        margin-left: auto;
-    }
-
-    .filter-panel-head .active-filters {
-        order: 5;
-        flex: 1 1 100%;
-        margin-top: 2px;
-    }
-
-    .filter-panel .filter-field {
-        flex: 1 1 100%;
-        min-width: 0;
-    }
-
-    .filter-panel .filter-input,
-    .filter-panel .filter-select,
-    .filter-panel .combo-input {
-        width: 100%;
-        max-width: none;
-        height: 44px;
-    }
-
-    .filter-panel .combo-input {
-        padding-right: 44px;
-    }
-
-    .filter-panel .filter-actions {
-        width: 100%;
-    }
-
-    .filter-panel .filter-actions .btn {
-        flex: 1;
-        height: 44px;
-    }
-
     .page-card .hd .btn {
-        height: 44px;
-    }
-
-    .filter-chip {
         height: 44px;
     }
 
@@ -1348,7 +1198,7 @@
         grid-template-areas:
             "name name name name"
             "price price shelf onsale"
-            "duration hourly limit count"
+            "duration duration limit count"
             "type type id id"
             "ops ops ops ops";
         gap: 10px 12px;
@@ -1374,7 +1224,6 @@
     .pkg-table .col-price,
     .pkg-table .col-duration,
     .pkg-table .col-limit,
-    .pkg-table .col-price-hour,
     .pkg-table .col-type,
     .pkg-table .col-state,
     .pkg-table .col-count,
@@ -1401,10 +1250,6 @@
 
     .pkg-table .col-limit {
         grid-area: limit;
-    }
-
-    .pkg-table .col-price-hour {
-        grid-area: hourly;
     }
 
     .pkg-table .col-count {
@@ -1582,12 +1427,12 @@ body.pkg-page .pkg-hero .hero-actions .btn {
     height: 38px;
 }
 
-/* 浅色账本：四格一行，最后一个结果格用品牌浅色强调 */
+/* 浅色账本：三格一行，最后一个结果格用品牌浅色强调 */
 body.pkg-page .pkg-kpis {
     display: grid;
     width: 100%;
     max-width: none;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0 0 16px;
     border: 1px solid var(--line);
     border-radius: var(--r);
@@ -1616,10 +1461,6 @@ body.pkg-page .pkg-kpis .kpi:nth-child(2) {
 
 body.pkg-page .pkg-kpis .kpi:nth-child(3) {
     animation-delay: .10s;
-}
-
-body.pkg-page .pkg-kpis .kpi:nth-child(4) {
-    animation-delay: .13s;
 }
 
 body.pkg-page .pkg-kpis .k {
@@ -1660,65 +1501,6 @@ body.pkg-page .pkg-kpis .kpi-live .v {
 
 body.pkg-page .pkg-kpis .kpi-live .v .unit {
     color: var(--accent);
-}
-
-/* ---------- 筛选台 ---------- */
-body.pkg-page .filter-panel-head {
-    padding-bottom: 14px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--line);
-}
-
-body.pkg-page .filter-panel-title {
-    letter-spacing: .02em;
-}
-
-body.pkg-page .filter-total {
-    color: var(--ink-2);
-    font-weight: 600;
-}
-
-body.pkg-page .filter-baseline {
-    color: var(--muted-2);
-}
-
-body.pkg-page .filter-chip {
-    background: var(--surface-2);
-}
-
-body.pkg-page .filter-row:last-child {
-    margin-top: 2px;
-}
-
-@media (min-width: 1081px) {
-    body.pkg-page .filter-row {
-        display: grid;
-        gap: 12px;
-        align-items: end;
-    }
-
-    body.pkg-page .filter-row:first-child {
-        grid-template-columns: 1.35fr 1fr 1fr 1fr .9fr;
-    }
-
-    body.pkg-page .filter-row:last-child {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    body.pkg-page .filter-row:first-child .filter-field,
-    body.pkg-page .filter-row:last-child .filter-field {
-        flex: none;
-        min-width: 0;
-    }
-
-    body.pkg-page .filter-field.field-name {
-        max-width: none;
-    }
-
-    body.pkg-page .filter-row:last-child .filter-actions {
-        justify-self: end;
-        margin-left: 0;
-    }
 }
 
 /* ---------- 列表页眉与表格 ---------- */
@@ -1810,12 +1592,6 @@ body.pkg-page .price-now {
     font-size: 16px;
 }
 
-body.pkg-page .price-hour-cell {
-    color: var(--muted);
-    font-size: 12.5px;
-    font-weight: 500;
-}
-
 body.pkg-page .duration-cell {
     font-size: 12.5px;
 }
@@ -1851,14 +1627,6 @@ body.pkg-page .detail-head .detail-title {
 
 body.pkg-page .detail-price-value {
     font-size: 38px;
-}
-
-body.pkg-page .detail-price-hour {
-    display: block;
-    margin-top: 4px;
-    color: var(--muted);
-    font-size: 12px;
-    letter-spacing: .02em;
 }
 
 body.pkg-page .detail-facts {
@@ -1913,10 +1681,6 @@ body.pkg-page .order-total-value {
 }
 
 @media (max-width: 760px) {
-    body.pkg-page .filter-panel {
-        padding: 14px 14px 16px;
-    }
-
     body.pkg-page .pkg-masthead .page-hero {
         padding: 20px 18px;
     }
@@ -1976,6 +1740,11 @@ body.pkg-page .order-total-value {
         border-right: 0;
     }
 
+    /* 三格布局在窄屏折成两行，末格独占整行，避免留下空白格 */
+    body.pkg-page .pkg-kpis .kpi:last-child {
+        grid-column: 1 / -1;
+    }
+
     body.pkg-page .pkg-kpis .v {
         font-size: 22px;
     }
@@ -2030,7 +1799,6 @@ body.pkg-page .order-total-value {
         font-size: 20px;
     }
 
-    body.pkg-page .pkg-table .price-hour-cell,
     body.pkg-page .pkg-table .duration-cell {
         font-size: 13px;
     }
@@ -2060,8 +1828,7 @@ body.pkg-page .order-total-value {
     }
 
     body.pkg-page .pkg-table .col-price,
-    body.pkg-page .pkg-table .col-duration,
-    body.pkg-page .pkg-table .col-price-hour {
+    body.pkg-page .pkg-table .col-duration {
         width: 112px;
     }
 
@@ -2079,10 +1846,6 @@ body.pkg-page .order-total-value {
 }
 
 @media (min-width: 1081px) and (max-width: 1150px) {
-    body.pkg-page .pkg-table .col-price-hour {
-        display: none;
-    }
-
     body.pkg-page .pkg-table .op-actions .btn.ghost {
         display: none;
     }
@@ -2104,33 +1867,6 @@ body.pkg-page .order-total-value {
         width: 142px;
     }
 
-    body.pkg-page .filter-row:first-child {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        align-items: end;
-    }
-
-    body.pkg-page .filter-row:first-child .filter-field {
-        flex: none;
-        min-width: 0;
-    }
-
-    body.pkg-page .filter-row:last-child {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 12px;
-        align-items: end;
-    }
-
-    body.pkg-page .filter-row:last-child .filter-field {
-        flex: none;
-    }
-
-    body.pkg-page .filter-row:last-child .filter-actions {
-        margin-left: 0;
-        justify-self: end;
-    }
 }
 
 /* 768–900：分页信息与页码分两行，避免页码挤到第二行左侧 */
@@ -2144,11 +1880,6 @@ body.pkg-page .order-total-value {
     body.pkg-page .pager-tools {
         margin-left: auto;
     }
-}
-
-/* 套餐名称输入框占满第二行剩余宽度，按钮始终收在右侧 */
-body.pkg-page .filter-field.field-name {
-    max-width: none;
 }
 
 /* 防止 Erupt 后台注入的全局样式把账本按内容宽度收窄 */
@@ -2165,7 +1896,7 @@ body.pkg-page main#main > .pkg-masthead > .pkg-kpis {
     align-self: stretch;
 }
 
-/* 极窄屏：四列卡片里「每小时价格」等五字标签收紧字号与间距，避免标签折行错位。
+/* 极窄屏：四列卡片里多字标签收紧字号与间距，避免标签折行错位。
    放在文件末尾，确保覆盖前面移动端 20px 的价格字号 */
 @media (max-width: 360px) {
     body.pkg-page .pkg-table tbody {
@@ -2190,4 +1921,9 @@ body.pkg-page main#main > .pkg-masthead > .pkg-kpis {
     body.pkg-page .pkg-table .price-now {
         font-size: 19px;
     }
+}
+
+/* 套餐详情页内容：与左侧实时说明保持同一列宽 */
+body.pkg-page .detail-rich {
+    margin-top: 16px;
 }

@@ -27,34 +27,19 @@ public enum StudyRoomAiAssistantCardTypeEnum implements BaseEnum<Integer> {
     PACKAGE_DETAIL(2, "套餐详情"),
 
     /**
-     * 门店列表
-     */
-    VENUE_LIST(3, "门店列表"),
-
-    /**
-     * 身份候选列表
-     */
-    IDENTITY_CANDIDATES(4, "身份候选列表"),
-
-    /**
-     * 切换执行身份确认卡
-     */
-    IDENTITY_SWITCH(5, "切换执行身份确认卡"),
-
-    /**
      * 订单草稿
      */
-    ORDER_DRAFT(6, "订单草稿"),
+    ORDER_DRAFT(3, "订单草稿"),
 
     /**
      * 订单列表
      */
-    ORDER_LIST(7, "订单列表"),
+    ORDER_LIST(4, "订单列表"),
 
     /**
      * 已购套餐列表
      */
-    USER_PACKAGE_LIST(8, "已购套餐列表");
+    USER_PACKAGE_LIST(5, "已购套餐列表");
 
     private final Integer value;
 

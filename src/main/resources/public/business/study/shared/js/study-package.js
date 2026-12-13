@@ -1,33 +1,10 @@
 /* ==========================================================================
  * 自习室 · 套餐领域
- * 统一套餐展示与筛选的纯函数：每小时价格、可用时长、限购数量、购买数量与类型分组。
+ * 统一套餐展示与筛选的纯函数：可用时长、限购数量、购买数量与类型分组。
  * 依赖 study-common.js 提供的 esc。
  * ========================================================================== */
 (function () {
     'use strict';
-
-    /**
-     * 每小时价格：¥ 前缀，极小值补足 4 位小数；空值或非法值返回空串。
-     * @param {*} v
-     * @returns {String}
-     */
-    function formatPriceHour(v) {
-        if (v === null || v === undefined || v === '') return '';
-        const n = Number(v);
-        if (!Number.isFinite(n)) return '';
-        const digits = n > 0 && n < 0.01 ? 4 : 2;
-        return '¥' + n.toFixed(digits);
-    }
-
-    /**
-     * 每小时价格单元格。
-     * @param {Object} row
-     * @returns {String}
-     */
-    function priceHourCell(row) {
-        const text = formatPriceHour(row.priceHour);
-        return text ? '<span class="price-hour-cell">' + esc(text) + '</span>' : '<span class="muted">—</span>';
-    }
 
     /**
      * 可用时长单元格：直接展示上游文案。
@@ -123,16 +100,163 @@
     }
 
     /**
-     * 拉取去重后的可用时长选项。
-     * @param {Object} query 与列表查询一致的筛选条件（不含时长本身）
-     * @returns {Promise<Array<String>>}
+     * 套餐类型选项：后端按「名称 + 编码数组」列表返回，直接转成下拉选项并保持后端顺序。
+     * @param {Array<{packageTypeName:String, packageTypeValues:Array}>} packageTypes
+     * @returns {Array<{label:String, value:String}>}
      */
-    async function fetchDurationOptions(query) {
-        const list = await api('package-catalog/duration-options', {query: query});
-        return Array.from(new Set((list || [])
-            .filter(v => v !== null && v !== undefined)
-            .map(v => String(v).trim())
-            .filter(Boolean)));
+    function typeGroups(packageTypes) {
+        return (Array.isArray(packageTypes) ? packageTypes : [])
+            .filter(item => item && item.packageTypeName && Array.isArray(item.packageTypeValues) && item.packageTypeValues.length)
+            .map(item => ({label: item.packageTypeName, value: item.packageTypeValues.join(',')}));
+    }
+
+    /**
+     * 可用时长选项归一化：hours 为小时筛选值，label 为后端换算好的展示文案。
+     * @param {Array<{hours:*, label:String}>} list
+     * @returns {Array<{hours:Number, label:String}>}
+     */
+    function durationItems(list) {
+        const seen = new Set();
+        return (Array.isArray(list) ? list : [])
+            .map(item => {
+                const hours = Number(item && item.hours);
+                if (!Number.isFinite(hours) || hours <= 0 || seen.has(hours)) return null;
+                seen.add(hours);
+                return {hours: hours, label: item.label || (hours + ' 小时以内')};
+            })
+            .filter(Boolean);
+    }
+
+    /**
+     * 拉取套餐筛选可选项：套餐类型、可用时长与门店，前端与 AI 助手共用同一接口。
+     * @param {Object} query 与列表查询一致的筛选条件（不含时长上限本身）
+     * @returns {Promise<{packageTypes:Array<{label:String, value:String}>,
+     *                    durations:Array<{hours:Number, label:String}>, venues:Array}>}
+     */
+    async function fetchFilterOptions(query) {
+        const options = await api('package-catalog/filter-options', {query: query}) || {};
+        return {
+            packageTypes: typeGroups(options.packageTypes),
+            durations: durationItems(options.durations),
+            venues: normalizeVenues(options.venues)
+        };
+    }
+
+    /* 详情页富文本白名单：脚本、表单与嵌入对象整段丢弃，其余未知标签只保留内部内容 */
+    const DESC_DROP_TAGS = new Set(['script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed',
+        'applet', 'link', 'meta', 'base', 'form', 'input', 'textarea', 'select', 'option', 'button',
+        'canvas', 'audio', 'video', 'svg', 'noscript', 'template']);
+    const DESC_ALLOWED_TAGS = new Set(['p', 'div', 'span', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'strong', 'b', 'em', 'i', 'u', 's', 'del', 'ins', 'sub', 'sup', 'small', 'mark', 'ul', 'ol', 'li',
+        'blockquote', 'pre', 'code', 'a', 'img', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+        'figure', 'figcaption', 'section', 'article', 'header', 'footer', 'center', 'font', 'dl', 'dt', 'dd']);
+
+    /**
+     * 判断详情页内容中的链接或图片地址是否安全：仅放行 http(s)、mailto/tel、相对地址与 base64 图片。
+     * @param {String} value
+     * @param {Boolean} isImage
+     * @returns {Boolean}
+     */
+    function isSafeDescUrl(value, isImage) {
+        const url = String(value || '').trim();
+        if (!url) return false;
+        /* 先去掉空白与控制字符，避免 "java\nscript:" 之类的绕过 */
+        const normalized = url.replace(/[\s\u0000-\u001f\u007f]+/g, '');
+        if (/^data:/i.test(normalized)) {
+            return isImage && /^data:image\/(?:png|jpe?g|gif|webp|bmp);base64,/i.test(normalized);
+        }
+        if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) {
+            if (isImage) return /^https?:/i.test(normalized);
+            return /^(?:https?|mailto|tel):/i.test(normalized);
+        }
+        return true;
+    }
+
+    /**
+     * 清洗详情页富文本节点：按白名单移除危险标签与属性，链接补新窗口打开，图片补懒加载。
+     * @param {ParentNode} root
+     */
+    function sanitizeDescNode(root) {
+        Array.from(root.childNodes).forEach(node => {
+            if (node.nodeType === 3) return;
+            if (node.nodeType !== 1) {
+                node.remove();
+                return;
+            }
+            const tag = node.tagName.toLowerCase();
+            if (DESC_DROP_TAGS.has(tag)) {
+                node.remove();
+                return;
+            }
+            sanitizeDescNode(node);
+            if (!DESC_ALLOWED_TAGS.has(tag)) {
+                const parent = node.parentNode;
+                if (parent) {
+                    while (node.firstChild) parent.insertBefore(node.firstChild, node);
+                    node.remove();
+                }
+                return;
+            }
+            Array.from(node.attributes).forEach(attr => {
+                const name = attr.name.toLowerCase();
+                const allowed = (tag === 'a' && (name === 'href' || name === 'title'))
+                    || (tag === 'img' && ['src', 'alt', 'title', 'width', 'height'].includes(name))
+                    || ((tag === 'td' || tag === 'th') && (name === 'colspan' || name === 'rowspan'))
+                    || (tag === 'ol' && (name === 'start' || name === 'type'));
+                if (!allowed) node.removeAttribute(attr.name);
+            });
+            if (tag === 'a') {
+                const href = node.getAttribute('href');
+                if (!href || !isSafeDescUrl(href, false)) {
+                    node.removeAttribute('href');
+                } else {
+                    node.setAttribute('target', '_blank');
+                    node.setAttribute('rel', 'noopener noreferrer');
+                }
+            }
+            if (tag === 'img') {
+                const src = node.getAttribute('src');
+                if (!src || !isSafeDescUrl(src, true)) {
+                    node.remove();
+                    return;
+                }
+                node.setAttribute('loading', 'lazy');
+                node.setAttribute('decoding', 'async');
+            }
+        });
+    }
+
+    /**
+     * 套餐详情页内容：兼容富文本 HTML 与纯文本，富文本按白名单清洗后输出。
+     * @param {*} raw 上游 descPageContent
+     * @returns {String}
+     */
+    function descContentHtml(raw) {
+        let content = raw === null || raw === undefined ? '' : String(raw).trim();
+        if (!content) return '';
+        /* 上游可能把内容再包一层 JSON 字符串 */
+        if (content.charAt(0) === '"' || content.charAt(0) === '{' || content.charAt(0) === '[') {
+            try {
+                const parsed = JSON.parse(content);
+                if (typeof parsed === 'string') content = parsed.trim();
+            } catch (e) {
+            }
+        }
+        if (!content) return '';
+        const tpl = document.createElement('template');
+        tpl.innerHTML = content;
+        if (!tpl.content.querySelector('*')) {
+            return esc(content).replace(/\r?\n/g, '<br>');
+        }
+        sanitizeDescNode(tpl.content);
+        Array.from(tpl.content.querySelectorAll('table')).forEach(table => {
+            if (!table.parentNode) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'rich-table-wrap';
+            table.parentNode.insertBefore(wrap, table);
+            wrap.appendChild(table);
+        });
+        return tpl.innerHTML;
     }
 
     /**
@@ -157,6 +281,7 @@
             return head + note;
         }
         const venueCount = Array.isArray(detail.venueList) ? detail.venueList.length : 0;
+        const descContent = descContentHtml(detail.descPageContent);
         return head
             + '<div class="pkg-meta">'
             + '<div><span class="k">售价</span><span class="v">'
@@ -179,6 +304,10 @@
             + (detail.packageDesc
                 ? '<div class="pkg-order"><span class="k">套餐说明</span><span class="v">'
                 + esc(detail.packageDesc) + '</span></div>'
+                : '')
+            + (descContent
+                ? '<div class="pkg-desc"><span class="k">详情内容</span>'
+                + '<div class="rich-block"><div class="rich-content">' + descContent + '</div></div></div>'
                 : '');
     }
 
@@ -259,15 +388,15 @@
 
     /**
      * 读取套餐列表的标准筛选条件。
-     * @param {{venue?:*, area?:*, type?:*, onSale?:*, duration?:*, keyword?:*}} selectors
+     * @param {{venue?:*, area?:*, type?:*, onSale?:*, duration?:*, price?:*, keyword?:*}} selectors
      * @returns {{venueId:String, venueAreaId:String, packageType:String,
-     *            onSale:String, consumeUseNumDesc:String, packageName:String}}
+     *            onSale:String, maxTotalHours:String, maxPrice:String, packageName:String}}
      */
     function readFilters(selectors) {
         const s = selectors || {};
         const valueOf = target => {
             const el = typeof target === 'string' ? document.querySelector(target) : target;
-            return el ? String(el.value || '') : '';
+            return el ? String(el.value || '').trim() : '';
         };
         const keyword = typeof s.keyword === 'string' ? document.querySelector(s.keyword) : s.keyword;
         return {
@@ -275,7 +404,8 @@
             venueAreaId: valueOf(s.area),
             packageType: valueOf(s.type),
             onSale: valueOf(s.onSale),
-            consumeUseNumDesc: valueOf(s.duration),
+            maxTotalHours: valueOf(s.duration),
+            maxPrice: valueOf(s.price),
             packageName: keyword ? String(keyword.value || '').trim() : ''
         };
     }
@@ -350,8 +480,6 @@
     }
 
     window.StudyPackage = {
-        formatPriceHour: formatPriceHour,
-        priceHourCell: priceHourCell,
         durationCell: durationCell,
         limitValue: limitValue,
         limitText: limitText,
@@ -359,8 +487,9 @@
         clampQty: clampQty,
         groupTypeOptions: groupTypeOptions,
         fetchTypeOptions: fetchTypeOptions,
-        fetchDurationOptions: fetchDurationOptions,
+        fetchFilterOptions: fetchFilterOptions,
         cardHtml: cardHtml,
+        descContentHtml: descContentHtml,
         normalizeVenues: normalizeVenues,
         areaGroups: areaGroups,
         setSelectOptions: setSelectOptions,

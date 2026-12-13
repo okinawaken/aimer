@@ -408,10 +408,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.ow-filter-grid-6 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .ow-field {
     display: flex;
     flex-direction: column;
@@ -424,10 +420,6 @@
     color: var(--ink-2);
     font-size: 12px;
     font-weight: 600;
-}
-
-.ow-field-name {
-    grid-column: span 3;
 }
 
 .ow-input {
@@ -455,11 +447,6 @@
 
 .ow-input::placeholder {
     color: var(--muted-2);
-}
-
-/* 下拉框沿用 shared/css/select.css，只把高度对齐到向导输入框 */
-.ow-field .select-combo .combo-input {
-    height: 40px;
 }
 
 .ow-filter .hint {
@@ -1726,13 +1713,8 @@
 }
 
 @media (max-width: 1024px) {
-    .ow-filter-grid-4,
-    .ow-filter-grid-6 {
+    .ow-filter-grid-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .ow-field-name {
-        grid-column: span 1;
     }
 
     .ow-success {
@@ -1844,13 +1826,8 @@
         flex: 1 1 0;
     }
 
-    .ow-filter-grid-4,
-    .ow-filter-grid-6 {
+    .ow-filter-grid-4 {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .ow-field-name {
-        grid-column: span 1;
     }
 
     .ow-pkg-grid {

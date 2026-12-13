@@ -17,24 +17,24 @@
         ERROR: 0,
         PACKAGE_LIST: 1,
         PACKAGE_DETAIL: 2,
-        VENUE_LIST: 3,
-        IDENTITY_CANDIDATES: 4,
-        IDENTITY_SWITCH: 5,
-        ORDER_DRAFT: 6,
-        ORDER_LIST: 7,
-        USER_PACKAGE_LIST: 8
+        ORDER_DRAFT: 3,
+        ORDER_LIST: 4,
+        USER_PACKAGE_LIST: 5
     };
+
+    /* 列表超过这个条数就收进卡片内滚动区，避免把对话拉成一条长墙 */
+    const LIST_SCROLL_THRESHOLD = 6;
+    /* 单张卡片首批最多渲染的行数，更多行由「显示更多」按批追加，防止一次插入过多节点 */
+    const LIST_RENDER_LIMIT = 30;
+    /* 套餐超过这个条数就切换紧凑行 */
+    const PACKAGE_COMPACT_THRESHOLD = 8;
 
     const TOOL_LABELS = {
         studyRoomSearchPackages: '查询套餐',
         studyRoomPackageDetail: '读取套餐详情',
-        studyRoomListVenues: '读取门店',
-        studyRoomSearchIdentities: '搜索执行身份',
-        studyRoomCurrentIdentity: '读取当前身份',
-        studyRoomPrepareIdentitySwitch: '准备切换身份',
+        studyRoomListFilterOptions: '读取筛选项',
         studyRoomListOrders: '查询订单',
-        studyRoomListPackages: '查询已购套餐',
-        studyRoomPrepareOrderDraft: '生成订单草稿'
+        studyRoomListMyPackages: '查询已购套餐'
     };
 
     const state = {
@@ -46,15 +46,23 @@
         appidOptions: [],
         selectedIdentity: null,
         identityMaskOpen: false,
-        lastSentText: ''
+        lastSentText: '',
+        /* 套餐卡片索引、查询命中的门店与当前展开的下单设置面板，均只在本页有效 */
+        packageIndex: {},
+        packageVenueHint: {},
+        activeStep: null
     };
 
-    const AI_CHAT_BASE = new URL('erupt-api/ai/chat/', BASE);
+    const AI_CHAT_BASE = 'erupt-api/ai/chat/';
+    const REDUCED_MOTION = !!(window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     /* 身份搜索与详情读取可能并发，用序号丢弃过期结果 */
     let identityRenderSeq = 0;
     let identityDetailSeq = 0;
     let identityLastFocus = null;
+    /* 详情卡里每个门店区域面板的唯一 id */
+    let venueAreaSeq = 0;
 
     /* ==================== 通用小工具 ==================== */
 
@@ -72,12 +80,6 @@
         return (Math.round(number * 100) / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ' 元';
     }
 
-    function fmtHourPrice(value) {
-        const number = Number(value);
-        if (!Number.isFinite(number) || number <= 0) return '';
-        return '¥' + (Math.round(number * 10000) / 10000) + '/小时';
-    }
-
     /* 金额为空时展示破折号，避免被 Number('') 当成 0 */
     function fmtMoney(value) {
         if (value === null || value === undefined || value === '') return '—';
@@ -85,16 +87,6 @@
     }
 
     /* ==================== AI 文本：安全 Markdown ==================== */
-
-    function escapeHtmlText(value) {
-        return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        }[ch]));
-    }
 
     function inlineMarkdown(text) {
         return text
@@ -109,7 +101,7 @@
 
     /* 只覆盖模型常用的块级语法；先转义 HTML，再解析，避免把输出当代码执行 */
     function markdownToHtml(raw) {
-        let text = escapeHtmlText(String(raw || '').replace(/\r\n?/g, '\n').replace(/\u0000/g, ''));
+        let text = esc(String(raw || '').replace(/\r\n?/g, '\n').replace(/\u0000/g, ''));
         const codeBlocks = [];
         text = text.replace(/```[^\n]*\n([\s\S]*?)```/g, (match, code) => {
             const index = codeBlocks.push('<pre class="ai-code"><code>' + code.replace(/\n$/, '') + '</code></pre>') - 1;
@@ -291,7 +283,13 @@
         const content = extracted
             ? extracted.friendly + (extracted.rest ? '\n\n' + extracted.rest : '')
             : raw;
+        stopStreamRender(textEl);
         textEl.classList.add('is-markdown');
+        textEl.classList.remove('is-streaming');
+        textEl._stableEl = null;
+        textEl._tailEl = null;
+        textEl._caretEl = null;
+        textEl._shown = content.length;
         textEl.innerHTML = markdownToHtml(content);
         if (extracted) {
             const bubble = textEl.closest('.ai-bubble');
@@ -327,21 +325,36 @@
         return box.scrollHeight - box.scrollTop - box.clientHeight < 90;
     }
 
-    function updateJump() {
+    function updateJump(nearBottom) {
         const btn = $('#btnJumpLatest');
-        if (btn) btn.hidden = isNearBottom();
+        if (!btn) return;
+        const hidden = nearBottom === undefined ? isNearBottom() : nearBottom;
+        if (btn.hidden !== hidden) btn.hidden = hidden;
     }
 
     function scrollToBottom(force) {
         const box = $('#thread');
         if (!box) return;
-        if (force || isNearBottom()) box.scrollTop = box.scrollHeight;
-        updateJump();
+        const near = isNearBottom();
+        if (force || near) box.scrollTop = box.scrollHeight;
+        updateJump(near);
+    }
+
+    /* 卡片超过半屏时把卡片顶部对齐到视口，先看到表头和更多候选 */
+    function revealCards(cards) {
+        const panel = cards && cards.querySelector('.ai-pkg-panel');
+        const box = $('#thread');
+        if (panel && box && panel.offsetHeight > box.clientHeight * 0.5) {
+            panel.scrollIntoView({block: 'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth'});
+            return;
+        }
+        scrollToBottom(true);
     }
 
     function showEmpty(show) {
         const empty = $('#emptyState');
         if (empty) empty.hidden = !show;
+        if (show) document.body.classList.remove('is-conversing');
         updateQuickPrompts();
     }
 
@@ -418,36 +431,11 @@
 
     /* ==================== AI 对话接口 ==================== */
 
-    async function aiChatApi(path, options) {
-        const opts = options || {};
-        const url = new URL(path, AI_CHAT_BASE);
-        if (opts.query) {
-            for (const [key, value] of Object.entries(opts.query)) {
-                if (value !== '' && value !== null && value !== undefined) {
-                    url.searchParams.set(key, value);
-                }
-            }
-        }
-        const headers = {token: TOKEN};
-        const init = {method: opts.method || 'GET', headers};
-        if (opts.body !== undefined) {
-            headers['Content-Type'] = 'application/json';
-            init.body = JSON.stringify(opts.body);
-        }
-        const res = await fetch(url, init);
-        if (res.status === 401) {
-            try {
-                parent.location.reload();
-            } catch (e) {
-                location.reload();
-            }
-            throw new Error('登录已失效');
-        }
-        if (res.status === 403) throw new Error('无权限：请在后台为角色授予「AI Chat」菜单');
-        const json = await res.json().catch(() => null);
-        if (res.status >= 500) throw new Error((json && (json.message || json.error)) || ('服务异常 ' + res.status));
-        if (json && json.success === false) throw new Error(json.message || '操作失败');
-        return json ? json.data : null;
+    function aiChatApi(path, options) {
+        return api(path, Object.assign({
+            base: AI_CHAT_BASE,
+            forbidden: '无权限：请在后台为角色授予「AI Chat」菜单'
+        }, options));
     }
 
     function parseSseChunk(chunk) {
@@ -477,6 +465,7 @@
 
     function appendUserMessage(text) {
         showEmpty(false);
+        document.body.classList.add('is-conversing');
         const row = el('div', 'ai-row user');
         const content = el('div', 'ai-content');
         const bubble = el('div', 'ai-bubble');
@@ -490,6 +479,7 @@
 
     function appendAssistantMessage(text) {
         showEmpty(false);
+        document.body.classList.add('is-conversing');
         const row = el('div', 'ai-row assistant');
         row.appendChild(el('div', 'ai-avatar', 'AI'));
         const content = el('div', 'ai-content');
@@ -517,8 +507,15 @@
     }
 
     function startTyping(textEl) {
-        textEl.classList.remove('is-markdown');
+        stopStreamRender(textEl);
+        textEl.classList.remove('is-markdown', 'is-streaming');
         textEl._rawText = '';
+        textEl._shown = 0;
+        textEl._stableAt = 0;
+        textEl._stableEl = null;
+        textEl._tailEl = null;
+        textEl._caretEl = null;
+        textEl._announced = false;
         delete textEl.dataset.streamError;
         textEl.innerHTML = '<span class="ai-typing" aria-label="正在生成"><i></i><i></i><i></i></span>';
     }
@@ -528,29 +525,113 @@
         if (typing) typing.remove();
     }
 
+    function stopStreamRender(textEl) {
+        if (textEl._raf) {
+            cancelAnimationFrame(textEl._raf);
+            textEl._raf = 0;
+        }
+    }
+
+    /* 流式输出按帧吐字：token 先入缓冲，避免每个 token 都重建 DOM 造成抖动 */
+    function scheduleStreamFrame(textEl) {
+        if (textEl._raf) return;
+        const step = () => {
+            textEl._raf = 0;
+            const raw = String(textEl._rawText || '');
+            const shown = Math.min(Number(textEl._shown || 0), raw.length);
+            if (shown >= raw.length) {
+                textEl._shown = raw.length;
+                return;
+            }
+            const backlog = raw.length - shown;
+            const next = Math.min(raw.length, shown + (backlog > 24 ? Math.ceil(backlog / 8) : (backlog > 4 ? 2 : 1)));
+            textEl._shown = next;
+            renderStreamSlice(textEl);
+            scrollToBottom();
+            textEl._raf = requestAnimationFrame(step);
+        };
+        textEl._raf = requestAnimationFrame(step);
+    }
+
+    /* 流式阶段的轻量预览：列表先显示圆点、标题先去掉井号，避免等整段结束才像样 */
+    function streamPreview(text) {
+        return String(text || '')
+            .replace(/^([ \t]*)[-*+]\s+/gm, '$1• ')
+            .replace(/^([ \t]*)#{1,6}\s+/gm, '$1');
+    }
+
+    /* 已完成的段落按 Markdown 渲染，正在生成的一段跟着光标逐字展开 */
+    function renderStreamSlice(textEl) {
+        const raw = String(textEl._rawText || '');
+        const visible = raw.slice(0, Number(textEl._shown || 0));
+        if (!textEl._stableEl) {
+            textEl.classList.add('is-markdown', 'is-streaming');
+            textEl.innerHTML = '';
+            textEl._stableEl = el('div', 'ai-md-stable');
+            textEl._tailEl = el('span', 'ai-md-tail');
+            textEl._caretEl = el('span', 'ai-caret');
+            textEl._caretEl.setAttribute('aria-hidden', 'true');
+            textEl.appendChild(textEl._stableEl);
+            textEl.appendChild(textEl._tailEl);
+            textEl.appendChild(textEl._caretEl);
+        }
+        const blank = visible.lastIndexOf('\n\n');
+        const stableAt = blank >= 0 ? blank + 2 : 0;
+        if (stableAt > Number(textEl._stableAt || 0)) {
+            textEl._stableEl.innerHTML = markdownToHtml(visible.slice(0, stableAt));
+            textEl._stableAt = stableAt;
+        }
+        const tail = visible.slice(stableAt);
+        textEl._tailEl.innerHTML = tail
+            ? inlineMarkdown(esc(streamPreview(tail)))
+            : '';
+    }
+
+    function waitForStream(textEl, timeout) {
+        return new Promise(resolve => {
+            const started = Date.now();
+            const tick = () => {
+                if (!textEl._raf || Number(textEl._shown || 0) >= String(textEl._rawText || '').length) {
+                    resolve();
+                } else if (Date.now() - started > timeout) {
+                    resolve();
+                } else {
+                    setTimeout(tick, 50);
+                }
+            };
+            tick();
+        });
+    }
+
     function appendToken(textEl, text) {
         stopTyping(textEl);
         const raw = String(textEl._rawText || '') + String(text || '');
         textEl._rawText = raw;
-        textEl.appendChild(document.createTextNode(text));
         if (raw.trim().startsWith('{')) {
             const extracted = extractLeadingError(raw);
             if (extracted) {
+                stopStreamRender(textEl);
                 const content = extracted.friendly + (extracted.rest ? '\n\n' + extracted.rest : '');
                 textEl._rawText = content;
                 textEl.textContent = content;
+                textEl._stableEl = null;
+                textEl._tailEl = null;
+                textEl._caretEl = null;
                 textEl.dataset.streamError = '1';
                 const bubble = textEl.closest('.ai-bubble');
                 if (bubble) bubble.classList.add('is-error');
+                scrollToBottom();
+                return;
             }
         }
-        /* 流式输出也按 Markdown 预览，避免先看到一排 ** 和列表符号 */
-        const now = Date.now();
-        if (!textEl.dataset.streamError && now - Number(textEl.dataset.mdAt || 0) > 90) {
-            textEl.dataset.mdAt = String(now);
-            renderMarkdownInto(textEl, textEl._rawText);
+        /* 用户要求减少动态时直接整段出现，不做逐字动画 */
+        if (REDUCED_MOTION) {
+            textEl._shown = raw.length;
+            renderStreamSlice(textEl);
+            scrollToBottom();
+            return;
         }
-        scrollToBottom();
+        scheduleStreamFrame(textEl);
     }
 
     function appendRetryAction(assistant, text) {
@@ -571,6 +652,23 @@
     }
 
     /* ==================== 工具卡片 ==================== */
+
+    /* 查询参数里指定了门店时，卡片打开后默认选中它 */
+    function preferredVenueIdOf(rawArgs) {
+        if (!rawArgs) return null;
+        let args = rawArgs;
+        if (typeof args === 'string') {
+            try {
+                args = JSON.parse(args);
+            } catch (e) {
+                return null;
+            }
+        }
+        const query = args && (args.query || args);
+        const value = query ? query.venueId : null;
+        if (Array.isArray(value)) return value.length ? value[0] : null;
+        return value === null || value === undefined || value === '' ? null : value;
+    }
 
     function renderToolCalls(container, toolCalls, options) {
         let calls = toolCalls;
@@ -593,7 +691,8 @@
                 }
             }
             if (!payload || payload.cardType === undefined || payload.cardType === null) return;
-            renderPayload(container, payload, options || {});
+            const preferredVenueId = preferredVenueIdOf(call.args);
+            renderPayload(container, payload, Object.assign({}, options || {}, {preferredVenueId}));
         });
     }
 
@@ -605,12 +704,6 @@
             case CARD_TYPE.PACKAGE_DETAIL:
                 renderPackageDetail(container, payload);
                 break;
-            case CARD_TYPE.IDENTITY_CANDIDATES:
-                renderIdentityCandidates(container, payload);
-                break;
-            case CARD_TYPE.IDENTITY_SWITCH:
-                renderIdentitySwitch(container, payload);
-                break;
             case CARD_TYPE.ORDER_DRAFT:
                 renderOrderDraft(container, payload, options);
                 break;
@@ -619,9 +712,6 @@
                 break;
             case CARD_TYPE.USER_PACKAGE_LIST:
                 renderUserPackageList(container, payload);
-                break;
-            case CARD_TYPE.VENUE_LIST:
-                renderVenueList(container, payload);
                 break;
             case CARD_TYPE.ERROR:
                 renderError(container, payload, options);
@@ -643,61 +733,194 @@
         return el('span', 'tag ' + StudyOrder.statusClass(text), text);
     }
 
-    function factItem(label, value) {
-        const span = el('span');
-        span.appendChild(el('b', null, label));
-        span.appendChild(document.createTextNode(value));
-        return span;
+    /* 长列表卡：少量直接铺开，超过阈值收进卡片内滚动区；首批只渲染一部分，其余按需追加 */
+    function listCard(title, items, unit, renderRow, options) {
+        const opts = options || {};
+        const card = el('div', 'ai-tool-card ai-list-card');
+        card.appendChild(toolHead(title, items.length ? items.length + ' ' + unit : null));
+        if (!items.length) {
+            card.appendChild(el('div', 'ai-tool-meta', opts.emptyText || '暂无数据。'));
+            return card;
+        }
+
+        const list = el('ul', 'ai-list');
+        let shown = 0;
+        const appendRows = end => {
+            const stop = Math.min(items.length, end);
+            for (let index = shown; index < stop; index++) {
+                list.appendChild(renderRow(items[index], index));
+            }
+            shown = stop;
+        };
+        appendRows(LIST_RENDER_LIMIT);
+
+        if (items.length <= LIST_SCROLL_THRESHOLD) {
+            card.appendChild(list);
+            return card;
+        }
+
+        const scroll = el('div', 'ai-list-scroll');
+        scroll.tabIndex = 0;
+        scroll.setAttribute('role', 'region');
+        scroll.setAttribute('aria-label', title + '，共 ' + items.length + ' 条，可滚动查看');
+        scroll.appendChild(list);
+        card.appendChild(scroll);
+
+        const foot = el('div', 'ai-list-foot');
+        const footText = el('span');
+        const more = el('button', 'ai-fold-toggle', '显示更多');
+        more.type = 'button';
+        more.addEventListener('click', () => {
+            const firstNew = shown;
+            appendRows(shown + LIST_RENDER_LIMIT);
+            updateFoot();
+            const row = list.children[firstNew];
+            if (row) row.scrollIntoView({block: 'nearest'});
+        });
+        const updateFoot = () => {
+            if (shown < items.length) {
+                footText.textContent = '共 ' + items.length + ' 条，已显示 ' + shown + ' 条';
+                more.hidden = false;
+            } else {
+                footText.textContent = '共 ' + items.length + ' 条 · 卡片内滚动查看';
+                more.hidden = true;
+            }
+        };
+        foot.append(footText, more);
+        updateFoot();
+        card.appendChild(foot);
+        return card;
     }
 
-    function packageCard(item, index, minHour, showBestBadge) {
+    /* 详情卡：可用门店列表，点门店展开该门店可用区域 */
+    function venueAreaBlock(venues) {
+        const items = (Array.isArray(venues) ? venues : [])
+            .filter(venue => venue && (venue.venueName || (venue.venueId !== null && venue.venueId !== undefined)));
+        if (!items.length) return null;
+
+        const block = el('div', 'ai-venue-areas is-detail');
+        const head = el('div', 'ai-venue-areas-head');
+        const label = el('span', 'ai-venues-label');
+        label.appendChild(document.createTextNode('可用门店 '));
+        label.appendChild(el('b', null, String(items.length)));
+        label.appendChild(document.createTextNode(' 家'));
+        head.appendChild(label);
+        if (items.length > 6) head.appendChild(el('span', 'ai-venue-scroll-hint', '滚动查看'));
+        block.appendChild(head);
+
+        const rows = el('div', 'ai-venue-rows');
+        block.appendChild(rows);
+
+        items.forEach(venue => {
+            const areaList = Array.isArray(venue.venueAreaList) ? venue.venueAreaList : [];
+            const row = el('div', 'ai-venue-row');
+            const headButton = el('button', 'ai-venue-row-head');
+            headButton.type = 'button';
+            const name = el('span', 'ai-venue-row-name', venue.venueName || ('门店 ' + venue.venueId));
+            if (venue.venueAddress) name.title = venue.venueAddress;
+            headButton.append(name, el('span', 'ai-venue-row-meta',
+                areaList.length ? areaList.length + ' 个区域' : '暂无区域'));
+
+            if (areaList.length) {
+                const chevron = el('span', 'ai-venue-row-chevron', '›');
+                chevron.setAttribute('aria-hidden', 'true');
+                headButton.appendChild(chevron);
+                const body = el('div', 'ai-venue-row-body');
+                body.id = 'ai-venue-area-' + (++venueAreaSeq);
+                body.hidden = true;
+                const chips = el('div', 'ai-venue-area-chips');
+                areaList.forEach(area => {
+                    chips.appendChild(el('span', 'ai-venue-area-chip',
+                        area.areaName || ('区域 ' + area.areaId)));
+                });
+                body.appendChild(chips);
+                headButton.setAttribute('aria-expanded', 'false');
+                headButton.setAttribute('aria-controls', body.id);
+                headButton.addEventListener('click', () => {
+                    const willOpen = body.hidden;
+                    rows.querySelectorAll('.ai-venue-row').forEach(other => {
+                        const otherHead = other.querySelector('.ai-venue-row-head');
+                        const otherBody = other.querySelector('.ai-venue-row-body');
+                        if (otherHead) otherHead.setAttribute('aria-expanded', 'false');
+                        if (otherBody) otherBody.hidden = true;
+                        other.classList.remove('is-open');
+                    });
+                    if (willOpen) {
+                        body.hidden = false;
+                        headButton.setAttribute('aria-expanded', 'true');
+                        row.classList.add('is-open');
+                    }
+                });
+                row.append(headButton, body);
+            } else {
+                headButton.disabled = true;
+                headButton.classList.add('is-static');
+                row.appendChild(headButton);
+            }
+            rows.appendChild(row);
+        });
+        return block;
+    }
+
+    function packageCard(item, index) {
         const card = el('article', 'ai-pkg-card');
+        card.appendChild(el('span', 'ai-pkg-rank', String(index + 1).padStart(2, '0')));
+
         const main = el('div', 'ai-pkg-main');
         const title = el('div', 'ai-pkg-title');
-        title.appendChild(el('span', 'ai-pkg-rank', String(index + 1).padStart(2, '0')));
         title.appendChild(el('span', 'ai-pkg-name', item.packageName || ('套餐 ' + item.packageId)));
-        if (item.packageTypeStr) title.appendChild(el('span', 'tag', item.packageTypeStr));
-        if (showBestBadge && minHour !== null && Math.abs(Number(item.priceHour) - minHour) < 1e-9) {
-            title.appendChild(el('span', 'ai-pkg-badge', '时价最低'));
-        }
+        if (item.packageTypeStr) title.appendChild(el('span', 'ai-pkg-type', item.packageTypeStr));
         main.appendChild(title);
 
-        const facts = el('div', 'ai-pkg-facts');
-        if (item.consumeUseNumDesc) facts.appendChild(factItem('可用时长', item.consumeUseNumDesc));
-        if (item.maxPerBuyNum) facts.appendChild(factItem('限购', item.maxPerBuyNum + ' 份'));
-        if (item.consumeHours && !item.consumeUseNumDesc) {
-            facts.appendChild(factItem('约', item.consumeHours + ' 小时'));
-        }
-        if (facts.children.length) main.appendChild(facts);
-
-        const venues = (item.venues || []).map(venue => venue.venueName).filter(Boolean);
-        if (venues.length) {
-            const venueText = venues.slice(0, 3).join('、') + (venues.length > 3 ? ' 等 ' + venues.length + ' 家' : '');
-            main.appendChild(el('div', 'ai-pkg-venues', '可用门店：' + venueText));
-        }
-
-        const hourValue = Number(item.priceHour);
-        if (minHour !== null && Number.isFinite(hourValue) && hourValue > 0) {
-            const bar = el('div', 'ai-pkg-bar');
-            bar.setAttribute('aria-hidden', 'true');
-            const track = el('span', 'ai-pkg-bar-track');
-            const fill = el('span', 'ai-pkg-bar-fill');
-            fill.style.width = Math.max(10, Math.round(minHour / hourValue * 100)) + '%';
-            track.appendChild(fill);
-            bar.append(track, el('span', 'ai-pkg-bar-label', '时价'));
-            main.appendChild(bar);
+        const venueNames = (Array.isArray(item.venues) ? item.venues : [])
+            .map(venue => venue && venue.venueName)
+            .filter(Boolean);
+        const venueLabel = venueNames.length > 2
+            ? venueNames.slice(0, 2).join('、') + ' 等 ' + venueNames.length + ' 家'
+            : venueNames.join('、');
+        const facts = [];
+        if (item.consumeUseNumDesc) facts.push('可用 ' + item.consumeUseNumDesc);
+        if (item.maxPerBuyNum) facts.push('限购 ' + item.maxPerBuyNum + ' 份');
+        if (facts.length || venueLabel || item.packageTypeStr) {
+            const sub = el('div', 'ai-pkg-sub');
+            if (item.packageTypeStr) sub.appendChild(el('span', 'ai-pkg-sub-type', item.packageTypeStr));
+            if (item.packageTypeStr && facts.length) sub.appendChild(el('span', 'ai-pkg-sub-sep', ' · '));
+            if (facts.length) sub.appendChild(el('span', null, facts.join(' · ')));
+            if (venueLabel) sub.appendChild(el('span', 'ai-pkg-sub-venues', ' · ' + venueLabel));
+            if (venueNames.length) sub.title = '可用门店：' + venueNames.join('、');
+            main.appendChild(sub);
         }
         card.appendChild(main);
 
-        const side = el('div', 'ai-pkg-side');
-        const price = el('div', 'ai-pkg-price');
-        price.appendChild(el('span', 'now', fmtMoney(item.price)));
-        const hourText = fmtHourPrice(item.priceHour);
-        if (hourText) price.appendChild(el('span', 'hour', hourText));
-        if (item.originalPrice && Number(item.originalPrice) > Number(item.price)) {
-            price.appendChild(el('span', 'orig', '原价 ' + fmtMoney(item.originalPrice)));
+        const venuesCell = el('div', 'ai-pkg-venues', venueLabel || '—');
+        if (venueNames.length) {
+            venuesCell.title = '可用门店：' + venueNames.join('、');
+        } else {
+            venuesCell.classList.add('is-empty');
+            venuesCell.title = '暂无可选门店';
         }
-        side.appendChild(price);
+        card.appendChild(venuesCell);
+
+        const hours = Number(item.totalHours);
+        const priceValue = Number(item.price);
+        const perhour = el('div', 'ai-pkg-perhour');
+        perhour.appendChild(el('span', 'k', '每小时'));
+        if (Number.isFinite(hours) && hours > 0 && Number.isFinite(priceValue)) {
+            perhour.appendChild(el('span', 'v', fmtMoney(Math.round(priceValue / hours * 100) / 100) + '/时'));
+        } else {
+            perhour.appendChild(el('span', 'v is-empty', '—'));
+            perhour.title = '按次计费，无法折算每小时价格';
+        }
+        card.appendChild(perhour);
+
+        const price = el('div', 'ai-pkg-price');
+        price.appendChild(el('span', 'sr-only', '售价'));
+        price.appendChild(el('span', 'now', fmtMoney(item.price)));
+        const original = Number(item.originalPrice);
+        if (Number.isFinite(original) && Number.isFinite(priceValue) && original > priceValue) {
+            price.appendChild(el('span', 'save', '省 ' + fmtMoney(original - priceValue)));
+        }
+        card.appendChild(price);
 
         const actions = el('div', 'ai-pkg-actions');
         const pick = el('button', 'btn primary sm', '选这个');
@@ -705,14 +928,16 @@
         pick.dataset.action = 'pick-package';
         pick.dataset.packageId = item.packageId;
         pick.dataset.packageName = item.packageName || '';
+        pick.setAttribute('aria-expanded', 'false');
+        pick.setAttribute('aria-label', '选择' + (item.packageName || ('套餐 ' + item.packageId)));
         actions.appendChild(pick);
         const detail = el('button', 'btn sm', '详情');
         detail.type = 'button';
         detail.dataset.action = 'detail-package';
         detail.dataset.packageId = item.packageId;
+        detail.setAttribute('aria-label', '查看' + (item.packageName || ('套餐 ' + item.packageId)) + '详情');
         actions.appendChild(detail);
-        side.appendChild(actions);
-        card.appendChild(side);
+        card.appendChild(actions);
         return card;
     }
 
@@ -722,88 +947,106 @@
             renderError(container, {message: '没有找到符合条件的套餐，可以放宽预算或时长后再试。'}, options);
             return;
         }
-        const validHours = items
-            .map(item => Number(item.priceHour))
-            .filter(hour => Number.isFinite(hour) && hour > 0);
+        const preferredVenueId = options && options.preferredVenueId;
+        items.forEach(item => {
+            if (item && item.packageId !== null && item.packageId !== undefined) {
+                const key = String(item.packageId);
+                state.packageIndex[key] = item;
+                if (preferredVenueId === null || preferredVenueId === undefined || preferredVenueId === '') {
+                    delete state.packageVenueHint[key];
+                } else {
+                    state.packageVenueHint[key] = String(preferredVenueId);
+                }
+            }
+        });
         const validPrices = items
             .map(item => Number(item.price))
             .filter(price => Number.isFinite(price));
-        const minHour = validHours.length ? Math.min(...validHours) : null;
-        const maxHour = validHours.length ? Math.max(...validHours) : null;
+        const perHours = items
+            .map(item => {
+                const hours = Number(item.totalHours);
+                const price = Number(item.price);
+                return Number.isFinite(hours) && hours > 0 && Number.isFinite(price) ? price / hours : null;
+            })
+            .filter(value => value !== null);
+        const total = Number(payload.total) || items.length;
+        const compact = items.length > PACKAGE_COMPACT_THRESHOLD;
 
-        const card = el('div', 'ai-tool-card ai-pkg-panel');
+        const card = el('div', 'ai-tool-card ai-pkg-panel' + (compact ? ' is-compact' : ''));
+        card.dataset.preferredVenueId = preferredVenueId === null || preferredVenueId === undefined
+            ? '' : String(preferredVenueId);
         const head = el('div', 'ai-pkg-summary');
         const summary = el('div', 'ai-pkg-summary-main');
-        summary.appendChild(el('strong', null, (payload.total || items.length) + ' 个候选'));
+        summary.appendChild(el('strong', null, '共 ' + total + ' 个候选'));
         const metaParts = [];
-        if (validHours.length > 1 && maxHour - minHour > 1e-9) {
-            const minText = String(Math.round(minHour * 10000) / 10000);
-            const maxText = String(Math.round(maxHour * 10000) / 10000);
-            metaParts.push('时价 ¥' + minText + '–' + maxText + '/小时');
-        } else if (validHours.length) {
-            metaParts.push('时价 ' + fmtHourPrice(minHour));
+        if (validPrices.length) {
+            const lowest = Math.min(...validPrices);
+            const highest = Math.max(...validPrices);
+            metaParts.push(highest > lowest
+                ? '售价 ' + fmtMoney(lowest).replace(' 元', '') + '–' + fmtMoney(highest).replace(' 元', '') + ' 元'
+                : '售价 ' + fmtMoney(lowest));
         }
-        if (validPrices.length) metaParts.push('最低总价 ' + fmtMoney(Math.min(...validPrices)));
+        if (perHours.length) {
+            metaParts.push('折合最低 ' + fmtMoney(Math.round(Math.min(...perHours) * 100) / 100) + '/时');
+        }
+        if (items.length > 1) metaParts.push('按售价从低到高');
+        if (total > items.length) metaParts.push('已列出前 ' + items.length + ' 个');
         if (!metaParts.length) metaParts.push('点「选这个」继续');
         summary.appendChild(el('span', 'ai-pkg-summary-meta', metaParts.join(' · ')));
         head.appendChild(summary);
-
-        const hasHours = validHours.length > 0;
-        let sorted = false;
-        let recButton = null;
-        let hourButton = null;
-        if (hasHours && items.length > 1) {
-            const seg = el('div', 'ai-seg');
-            seg.setAttribute('role', 'group');
-            seg.setAttribute('aria-label', '排序方式');
-            recButton = el('button', null, '推荐');
-            recButton.type = 'button';
-            recButton.setAttribute('aria-pressed', 'true');
-            hourButton = el('button', null, '按时价');
-            hourButton.type = 'button';
-            hourButton.setAttribute('aria-pressed', 'false');
-            seg.append(recButton, hourButton);
-            head.appendChild(seg);
-        }
         card.appendChild(head);
 
+        const table = el('div', 'ai-pkg-table');
+        const columns = el('div', 'ai-pkg-head');
+        columns.setAttribute('aria-hidden', 'true');
+        columns.append(
+            el('span', 'ai-pkg-head-rank', ''),
+            el('span', null, '套餐'),
+            el('span', null, '门店'),
+            el('span', null, '每小时'),
+            el('span', null, '售价'),
+            el('span', null, '操作')
+        );
+        table.appendChild(columns);
         const list = el('div', 'ai-pkg-list');
-        card.appendChild(list);
+        table.appendChild(list);
+        items.forEach((item, index) => list.appendChild(packageCard(item, index)));
+        card.appendChild(table);
 
-        const render = () => {
-            const ordered = sorted ? items.slice().sort((a, b) => {
-                const aHour = Number(a.priceHour);
-                const bHour = Number(b.priceHour);
-                const aValue = Number.isFinite(aHour) && aHour > 0 ? aHour : Infinity;
-                const bValue = Number.isFinite(bHour) && bHour > 0 ? bHour : Infinity;
-                return aValue - bValue;
-            }) : items;
-            list.innerHTML = '';
-            ordered.forEach((item, index) =>
-                list.appendChild(packageCard(item, index, minHour, items.length > 1)));
-        };
-
-        if (recButton && hourButton) {
-            const setSort = value => {
-                sorted = value;
-                recButton.setAttribute('aria-pressed', sorted ? 'false' : 'true');
-                hourButton.setAttribute('aria-pressed', sorted ? 'true' : 'false');
-                render();
-            };
-            recButton.addEventListener('click', () => setSort(false));
-            hourButton.addEventListener('click', () => setSort(true));
+        if (compact) {
+            const footerText = total > items.length
+                ? '共 ' + total + ' 个候选 · 缩小条件可看更多'
+                : '共 ' + items.length + ' 个候选';
+            card.appendChild(el('div', 'ai-pkg-footer', footerText));
         }
-        render();
         container.appendChild(card);
     }
 
     function renderPackageDetail(container, payload) {
         const card = el('div', 'ai-tool-card');
+        card.dataset.packageId = payload.packageId === null || payload.packageId === undefined
+            ? '' : String(payload.packageId);
+        if (payload.packageId !== null && payload.packageId !== undefined) {
+            const key = String(payload.packageId);
+            const existing = state.packageIndex[key] || {};
+            state.packageIndex[key] = {
+                packageId: payload.packageId,
+                packageName: payload.packageName || existing.packageName,
+                price: payload.price !== null && payload.price !== undefined ? payload.price : existing.price,
+                maxPerBuyNum: payload.maxPerBuyNum !== null && payload.maxPerBuyNum !== undefined
+                    ? payload.maxPerBuyNum : existing.maxPerBuyNum,
+                venues: Array.isArray(payload.venues) && payload.venues.length
+                    ? payload.venues : (existing.venues || [])
+            };
+        }
         const head = el('div', 'ai-tool-head');
+        const titleMain = el('div', 'ai-card-title-main');
+        titleMain.appendChild(el('span', 'ai-card-kicker', '套餐详情'));
         const title = el('div', 'ai-pkg-title');
         title.appendChild(el('span', 'ai-pkg-name', payload.packageName || ('套餐 ' + payload.packageId)));
         if (payload.packageTypeStr) title.appendChild(el('span', 'tag', payload.packageTypeStr));
-        head.appendChild(title);
+        titleMain.appendChild(title);
+        head.appendChild(titleMain);
         card.appendChild(head);
 
         const grid = el('div', 'ai-detail-grid');
@@ -811,8 +1054,7 @@
             ['可用时长', payload.consumeUseNumDesc],
             ['有效期', payload.validTimeDesc],
             ['可用时段', payload.settleHourDesc],
-            ['限购', payload.maxPerBuyNum ? payload.maxPerBuyNum + ' 份' : null],
-            ['可用门店', payload.useAreasDesc]
+            ['限购', payload.maxPerBuyNum ? payload.maxPerBuyNum + ' 份' : null]
         ];
         rows.forEach(([label, value]) => {
             if (value === null || value === undefined || value === '') return;
@@ -823,12 +1065,26 @@
         });
         if (grid.children.length) card.appendChild(grid);
 
+        const venueAreas = venueAreaBlock(payload.venues);
+        if (venueAreas) card.appendChild(venueAreas);
+
+        const descContent = StudyPackage.descContentHtml(payload.descPageContent);
+        if (descContent) {
+            const descBlock = el('div', 'rich-block ai-desc-rich');
+            descBlock.appendChild(el('div', 'rich-block-title', '详情内容'));
+            const descBody = el('div', 'rich-content');
+            descBody.innerHTML = descContent;
+            descBlock.appendChild(descBody);
+            card.appendChild(descBlock);
+        }
+
+        const foot = el('div', 'ai-detail-foot');
         const price = el('div', 'ai-detail-price');
         price.appendChild(el('span', 'now', fmtMoney(payload.price)));
         if (payload.originalPrice && Number(payload.originalPrice) > Number(payload.price)) {
             price.appendChild(el('span', 'orig', '原价 ' + fmtMoney(payload.originalPrice)));
         }
-        card.appendChild(price);
+        foot.appendChild(price);
 
         const actions = el('div', 'ai-tool-actions');
         const pick = el('button', 'btn primary sm', '选这个');
@@ -836,56 +1092,12 @@
         pick.dataset.action = 'pick-package';
         pick.dataset.packageId = payload.packageId;
         pick.dataset.packageName = payload.packageName || '';
+        pick.setAttribute('aria-expanded', 'false');
         actions.appendChild(pick);
-        card.appendChild(actions);
+        foot.appendChild(actions);
+        card.appendChild(foot);
         container.appendChild(card);
-    }
-
-    function renderIdentityCandidates(container, payload) {
-        const items = Array.isArray(payload.items) ? payload.items : [];
-        const card = el('div', 'ai-tool-card');
-        card.appendChild(toolHead('匹配到的执行身份'));
-        if (!items.length) {
-            card.appendChild(el('div', 'ai-tool-meta', '没有找到匹配的身份，可以换姓名或手机号再试。'));
-            container.appendChild(card);
-            return;
-        }
-        const list = el('ul', 'ai-list');
-        items.forEach(item => {
-            const li = el('li');
-            const main = el('div', 'li-main');
-            main.appendChild(el('div', 'li-title', item.userName || item.nickname || ('凭证 ' + item.tokenRecordId)));
-            main.appendChild(el('span', 'li-sub', item.mobile || '手机号未知'));
-            li.appendChild(main);
-            const button = el('button', 'btn sm', '切换');
-            button.type = 'button';
-            button.dataset.action = 'open-identity';
-            button.dataset.tokenRecordId = item.tokenRecordId;
-            button.dataset.name = item.userName || item.nickname || '';
-            button.dataset.mobile = item.mobile || '';
-            li.appendChild(button);
-            list.appendChild(li);
-        });
-        card.appendChild(list);
-        container.appendChild(card);
-    }
-
-    function renderIdentitySwitch(container, payload) {
-        const card = el('div', 'ai-tool-card ai-identity-card');
-        card.appendChild(toolHead('切换执行身份'));
-        card.appendChild(el('div', 'ai-tool-meta',
-            (payload.userName || payload.nickname || '该身份') + '（' + (payload.mobile || '手机号未知') + '）'));
-        if (payload.appidName) card.appendChild(el('div', 'ai-tool-meta', '小程序：' + payload.appidName));
-
-        const actions = el('div', 'ai-tool-actions');
-        const button = el('button', 'btn sm', '切换为 TA');
-        button.type = 'button';
-        button.dataset.action = 'open-identity';
-        button.dataset.name = payload.userName || payload.nickname || '';
-        button.dataset.mobile = payload.mobile || '';
-        actions.appendChild(button);
-        card.appendChild(actions);
-        container.appendChild(card);
+        return card;
     }
 
     function kvItem(label, value) {
@@ -936,89 +1148,67 @@
         result.hidden = true;
         card.appendChild(result);
         container.appendChild(card);
+        return card;
     }
 
     function renderOrderList(container, payload) {
         const items = Array.isArray(payload.items) ? payload.items : [];
-        const card = el('div', 'ai-tool-card');
-        card.appendChild(toolHead('我的订单', items.length ? items.length + ' 笔' : null));
-        if (!items.length) {
-            card.appendChild(el('div', 'ai-tool-meta', '当前执行身份暂无订单。'));
-            container.appendChild(card);
-            return;
-        }
-        const list = el('ul', 'ai-list');
-        items.forEach(item => {
+        const card = listCard('我的订单', items, '笔', item => {
             const li = el('li');
             const main = el('div', 'li-main');
-            main.appendChild(el('div', 'li-title', item.packageName || '套餐'));
-            main.appendChild(el('span', 'li-sub', item.orderNumber || '—'));
+            const title = el('div', 'li-title', item.packageName || '套餐');
+            title.title = title.textContent;
+            main.appendChild(title);
+            const orderNumber = el('span', 'li-sub', item.orderNumber || '—');
+            orderNumber.title = orderNumber.textContent;
+            main.appendChild(orderNumber);
             li.appendChild(main);
             const right = el('div', 'li-right');
             right.appendChild(el('div', 'li-money', fmtMoney(item.payPrice)));
             const tag = statusTag(item.payStateStr);
             if (tag) right.appendChild(tag);
-            else if (item.createTimeStr) right.appendChild(el('span', 'li-sub', item.createTimeStr));
+            if (item.createTimeStr) right.appendChild(el('span', 'li-sub', item.createTimeStr));
             li.appendChild(right);
-            list.appendChild(li);
-        });
-        card.appendChild(list);
+            return li;
+        }, {emptyText: '当前执行身份暂无订单。'});
         container.appendChild(card);
     }
 
     function renderUserPackageList(container, payload) {
         const items = Array.isArray(payload.items) ? payload.items : [];
-        const card = el('div', 'ai-tool-card');
-        card.appendChild(toolHead('我的已购套餐', items.length ? items.length + ' 个' : null));
-        if (!items.length) {
-            card.appendChild(el('div', 'ai-tool-meta', '当前执行身份暂无已购套餐。'));
-            container.appendChild(card);
-            return;
-        }
-        const list = el('ul', 'ai-list');
-        items.forEach(item => {
+        const card = listCard('我的已购套餐', items, '个', item => {
             const li = el('li');
             const main = el('div', 'li-main');
-            main.appendChild(el('div', 'li-title', item.packageName || '套餐'));
+            const title = el('div', 'li-title', item.packageName || '套餐');
+            title.title = title.textContent;
+            main.appendChild(title);
             const rest = [];
             if (item.restNum !== null && item.restNum !== undefined) rest.push('剩余 ' + item.restNum + ' 次');
             if (item.restTimeStr) rest.push('剩余 ' + item.restTimeStr);
             if (item.useExpiryDate) rest.push('有效期至 ' + item.useExpiryDate);
-            main.appendChild(el('span', 'li-sub', rest.join(' · ') || '—'));
+            const sub = el('span', 'li-sub', rest.join(' · ') || '—');
+            sub.title = sub.textContent;
+            main.appendChild(sub);
             li.appendChild(main);
             const right = el('div', 'li-right');
             const tag = statusTag(item.showStatusDesc);
             if (tag) right.appendChild(tag);
             li.appendChild(right);
-            list.appendChild(li);
-        });
-        card.appendChild(list);
-        container.appendChild(card);
-    }
-
-    function renderVenueList(container, payload) {
-        const items = Array.isArray(payload.items) ? payload.items : [];
-        const card = el('div', 'ai-tool-card');
-        card.appendChild(toolHead('门店', items.length ? items.length + ' 家' : null));
-        if (!items.length) {
-            card.appendChild(el('div', 'ai-tool-meta', '暂无门店数据。'));
-            container.appendChild(card);
-            return;
-        }
-        const list = el('ul', 'ai-list');
-        items.forEach(item => {
-            const li = el('li');
-            const main = el('div', 'li-main');
-            main.appendChild(el('div', 'li-title', item.venueName || ('门店 ' + item.venueId)));
-            li.appendChild(main);
-            list.appendChild(li);
-        });
-        card.appendChild(list);
+            return li;
+        }, {emptyText: '当前执行身份暂无已购套餐。'});
         container.appendChild(card);
     }
 
     function renderError(container, payload, options) {
-        const card = el('div', 'ai-tool-card ai-error-card', payload.message || '工具执行失败');
+        const card = el('div', 'ai-tool-card ai-error-card');
+        const head = el('div', 'ai-tool-head');
+        const title = el('div', 'ai-card-title-main');
+        title.appendChild(el('span', 'ai-card-kicker', '工具结果'));
+        title.appendChild(el('strong', null, '这次没有完成'));
+        head.appendChild(title);
+        head.appendChild(el('span', 'tag err', '未完成'));
+        card.appendChild(head);
+        card.appendChild(el('div', 'ai-error-message', payload.message || '工具执行失败'));
         if (options && options.retryText) {
             const actions = el('div', 'ai-tool-actions');
             const button = el('button', 'btn sm', '重试');
@@ -1184,10 +1374,447 @@
             markDraftConfirmed(card, result);
             toast('订单已创建，请到小程序支付');
         } catch (e) {
-            markDraftExpired(card);
-            toast(e.message || '下单失败，请重新生成草稿', false);
+            const message = e.message || '下单失败，请重新生成草稿';
+            /* 只有草稿真正过期或身份变化才禁用卡片；处理中/网络错误允许用户重试 */
+            if (/过期|身份已变化|已失效/.test(message)) {
+                markDraftExpired(card);
+            }
+            toast(message, false);
         } finally {
             if (!card.classList.contains('is-confirmed') && !card.classList.contains('is-history')) restore();
+        }
+    }
+
+    /* ==================== 卡片内下单设置 ==================== */
+    /* 选套餐后的门店、数量、草稿全部本地完成，不再让每次点击都等一轮模型回答 */
+
+    function packageItemOf(packageId) {
+        return state.packageIndex[String(packageId)] || null;
+    }
+
+    function closeActiveStep(restoreFocus) {
+        const active = state.activeStep;
+        if (!active) return;
+        state.activeStep = null;
+        if (active.host) active.host.classList.remove('is-stepping');
+        if (active.trigger) {
+            active.trigger.setAttribute('aria-expanded', 'false');
+            active.trigger.removeAttribute('aria-controls');
+        }
+        if (active.panel && active.panel.parentNode) active.panel.remove();
+        if (restoreFocus && active.trigger && active.trigger.isConnected) {
+            try {
+                active.trigger.focus({preventScroll: true});
+            } catch (e) {
+                active.trigger.focus();
+            }
+        }
+    }
+
+    function stepMaxOf(item) {
+        const max = Number(item && item.maxPerBuyNum);
+        return Number.isFinite(max) && max > 0 ? Math.floor(max) : 99;
+    }
+
+    function stepQtyOf(panel, item) {
+        const input = panel.querySelector('.ai-qty-input');
+        const raw = input ? Number(input.value) : 1;
+        const value = Number.isFinite(raw) ? Math.floor(raw) : 1;
+        return Math.min(stepMaxOf(item), Math.max(1, value));
+    }
+
+    function stepVenueOf(panel) {
+        const checked = panel.querySelector('input[name="ai-step-venue"]:checked');
+        return checked ? checked.value : '';
+    }
+
+    function stepSetError(panel, message) {
+        const box = panel.querySelector('.ai-step-error');
+        if (!box) return;
+        box.hidden = !message;
+        box.textContent = message || '';
+    }
+
+    function stepUpdateTotal(panel, item) {
+        const value = panel.querySelector('.ai-step-total strong');
+        if (!value) return;
+        const price = Number(item && item.price);
+        const qty = stepQtyOf(panel, item);
+        value.textContent = Number.isFinite(price) ? fmtMoney(price * qty) : '以下单为准';
+    }
+
+    function stepUpdateSubmit(panel, item) {
+        const button = panel.querySelector('[data-action="create-draft"]');
+        if (!button) return;
+        const venues = Array.isArray(item.venues) ? item.venues : [];
+        const needVenue = venues.length > 1 && !stepVenueOf(panel);
+        button.disabled = venues.length === 0 || needVenue;
+        const hint = panel.querySelector('.ai-step-submit-hint');
+        if (hint) {
+            hint.textContent = venues.length === 0
+                ? '暂无可选门店'
+                : (needVenue ? '先选择门店' : '草稿生成后仍需确认');
+        }
+    }
+
+    function stepSetQty(panel, item, next) {
+        const input = panel.querySelector('.ai-qty-input');
+        const value = Math.min(stepMaxOf(item), Math.max(1, Number(next) || 1));
+        if (input) input.value = String(value);
+        stepUpdateTotal(panel, item);
+    }
+
+    function stepRenderVenues(panel, item, selected) {
+        const box = panel.querySelector('.ai-venue-options');
+        if (!box) return;
+        const venues = (Array.isArray(item.venues) ? item.venues : [])
+            .filter(venue => venue && venue.venueId !== null && venue.venueId !== undefined);
+        box.innerHTML = '';
+        if (!venues.length) {
+            box.appendChild(el('p', 'ai-step-empty', '该套餐暂无可选门店，请换一个套餐或联系运营。'));
+            stepUpdateSubmit(panel, item);
+            return;
+        }
+        const preferred = selected === null || selected === undefined || selected === ''
+            ? (panel._preferredVenueId || '') : String(selected);
+        venues.forEach(venue => {
+            const label = el('label', 'ai-venue-option');
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'ai-step-venue';
+            radio.value = String(venue.venueId);
+            radio.checked = preferred ? String(venue.venueId) === preferred : venues.length === 1;
+            label.classList.toggle('is-selected', radio.checked);
+            const body = el('span', 'ai-venue-body');
+            body.appendChild(el('span', 'ai-venue-name', venue.venueName || ('门店 ' + venue.venueId)));
+            if (venue.venueAddress) body.appendChild(el('span', 'ai-venue-addr', venue.venueAddress));
+            label.append(radio, body);
+            radio.addEventListener('change', () => {
+                box.querySelectorAll('.ai-venue-option').forEach(option => {
+                    const input = option.querySelector('input');
+                    option.classList.toggle('is-selected', !!(input && input.checked));
+                });
+                stepSetError(panel, '');
+                stepUpdateSubmit(panel, item);
+            });
+            box.appendChild(label);
+        });
+        const count = panel.querySelector('.ai-step-venue-count');
+        if (count) {
+            count.textContent = venues.length > 6
+                ? venues.length + ' 家 · 滚动选择'
+                : venues.length + ' 家';
+        }
+        stepUpdateSubmit(panel, item);
+    }
+
+    /* 详情补全后只改地址，不重建单选项，避免把焦点从用户手里拿走 */
+    function stepSyncVenues(panel, item, selected) {
+        const current = Array.from(panel.querySelectorAll('.ai-venue-option input'))
+            .map(input => input.value);
+        const venues = (Array.isArray(item.venues) ? item.venues : [])
+            .filter(venue => venue && venue.venueId !== null && venue.venueId !== undefined);
+        const next = venues.map(venue => String(venue.venueId));
+        const same = current.length === next.length && current.every((id, index) => id === next[index]);
+        if (!same) {
+            stepRenderVenues(panel, item, selected);
+            return;
+        }
+        panel.querySelectorAll('.ai-venue-option').forEach(option => {
+            const input = option.querySelector('input');
+            const body = option.querySelector('.ai-venue-body');
+            if (!body) return;
+            const venue = venues.find(candidate => String(candidate.venueId) === (input ? input.value : ''));
+            let address = body.querySelector('.ai-venue-addr');
+            if (venue && venue.venueAddress) {
+                if (!address) {
+                    address = el('span', 'ai-venue-addr');
+                    body.appendChild(address);
+                }
+                address.textContent = venue.venueAddress;
+            } else if (address) {
+                address.remove();
+            }
+        });
+        stepUpdateSubmit(panel, item);
+    }
+
+    /* 门店多时把选中的那家滚到可视区，避免用户以为没选中 */
+    function stepRevealVenue(panel) {
+        const checked = panel.querySelector('input[name="ai-step-venue"]:checked');
+        if (!checked) return;
+        const option = checked.closest('.ai-venue-option');
+        if (option) option.scrollIntoView({block: 'nearest', behavior: 'auto'});
+    }
+
+    function stepBuildPanel(item, preferredVenueId) {
+        const panel = el('div', 'ai-step-panel');
+        panel._preferredVenueId = preferredVenueId === null || preferredVenueId === undefined
+            ? '' : String(preferredVenueId);
+        panel.setAttribute('role', 'group');
+        panel.setAttribute('aria-label', '下单设置');
+
+        const head = el('div', 'ai-step-head');
+        const title = el('div', 'ai-step-title');
+        title.appendChild(el('span', 'ai-step-no', '02'));
+        title.appendChild(el('strong', null, '选择门店与数量'));
+        head.appendChild(title);
+        const close = el('button', 'ai-step-close', '收起');
+        close.type = 'button';
+        close.setAttribute('aria-label', '收起下单设置');
+        close.addEventListener('click', () => closeActiveStep(true));
+        head.appendChild(close);
+        panel.appendChild(head);
+
+        const venueBlock = el('div', 'ai-step-block');
+        const venueLabel = el('div', 'ai-step-label');
+        venueLabel.appendChild(document.createTextNode('门店'));
+        venueLabel.appendChild(el('span', 'ai-step-venue-count', '—'));
+        venueBlock.appendChild(venueLabel);
+        const options = el('div', 'ai-venue-options');
+        options.setAttribute('role', 'radiogroup');
+        options.setAttribute('aria-label', '选择门店');
+        venueBlock.appendChild(options);
+        panel.appendChild(venueBlock);
+
+        const qtyBlock = el('div', 'ai-step-block');
+        const qtyLabel = el('div', 'ai-step-label');
+        qtyLabel.appendChild(document.createTextNode('数量'));
+        const limit = Number(item.maxPerBuyNum);
+        qtyLabel.appendChild(el('span', 'ai-step-qty-limit',
+            Number.isFinite(limit) && limit > 0 ? '限购 ' + limit + ' 份' : ''));
+        qtyBlock.appendChild(qtyLabel);
+        const qty = el('div', 'ai-qty');
+        const minus = el('button', 'ai-qty-btn', '−');
+        minus.type = 'button';
+        minus.setAttribute('aria-label', '减少一份');
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'ai-qty-input';
+        input.min = '1';
+        input.max = String(stepMaxOf(item));
+        input.step = '1';
+        input.value = '1';
+        input.setAttribute('inputmode', 'numeric');
+        input.setAttribute('aria-label', '购买数量');
+        const plus = el('button', 'ai-qty-btn', '+');
+        plus.type = 'button';
+        plus.setAttribute('aria-label', '增加一份');
+        minus.addEventListener('click', () => stepSetQty(panel, item, stepQtyOf(panel, item) - 1));
+        plus.addEventListener('click', () => stepSetQty(panel, item, stepQtyOf(panel, item) + 1));
+        input.addEventListener('input', () => {
+            const raw = Number(input.value);
+            if (Number.isFinite(raw) && raw > stepMaxOf(item)) input.value = String(stepMaxOf(item));
+            stepUpdateTotal(panel, item);
+        });
+        input.addEventListener('blur', () => stepSetQty(panel, item, stepQtyOf(panel, item)));
+        qty.append(minus, input, plus);
+        qtyBlock.appendChild(qty);
+        panel.appendChild(qtyBlock);
+
+        const total = el('div', 'ai-step-total');
+        total.appendChild(el('span', null, '预计合计'));
+        total.appendChild(el('strong', null, '—'));
+        panel.appendChild(total);
+
+        const actions = el('div', 'ai-step-actions');
+        const submit = el('button', 'btn primary', '生成订单草稿');
+        submit.type = 'button';
+        submit.dataset.action = 'create-draft';
+        submit.addEventListener('click', () => stepSubmitDraft(panel, item));
+        actions.append(submit, el('span', 'ai-step-submit-hint', '草稿生成后仍需确认'));
+        panel.appendChild(actions);
+
+        const error = el('div', 'ai-step-error');
+        error.hidden = true;
+        error.setAttribute('role', 'alert');
+        panel.appendChild(error);
+
+        stepRenderVenues(panel, item, panel._preferredVenueId);
+        stepUpdateTotal(panel, item);
+        return panel;
+    }
+
+    function openPackageStep(button) {
+        const packageId = button.dataset.packageId;
+        const item = packageItemOf(packageId);
+        if (!item) {
+            const name = button.dataset.packageName || '';
+            sendMessage('我选套餐 ' + packageId + (name ? '（' + name + '）' : '') + '，请继续下一步');
+            return;
+        }
+        closeActiveStep(false);
+        const host = button.closest('.ai-pkg-card') || button.closest('.ai-tool-card');
+        if (!host) return;
+        const listPanel = host.closest('.ai-pkg-panel');
+        const preferredVenueId = listPanel
+            ? (listPanel.dataset.preferredVenueId || '')
+            : (state.packageVenueHint[String(packageId)] || '');
+        const panel = stepBuildPanel(item, preferredVenueId);
+        panel.id = 'ai-step-' + packageId;
+        host.appendChild(panel);
+        host.classList.add('is-stepping');
+        button.setAttribute('aria-expanded', 'true');
+        button.setAttribute('aria-controls', panel.id);
+        state.activeStep = {packageId: String(packageId), panel, trigger: button, host};
+        if (!REDUCED_MOTION) panel.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        setTimeout(() => {
+            if (!panel.isConnected) return;
+            const radios = panel.querySelectorAll('input[name="ai-step-venue"]');
+            const checked = panel.querySelector('input[name="ai-step-venue"]:checked');
+            const target = radios.length > 1
+                ? (checked || radios[0])
+                : panel.querySelector('.ai-qty-input');
+            if (target) {
+                try {
+                    target.focus({preventScroll: true});
+                } catch (e) {
+                    target.focus();
+                }
+            }
+            stepRevealVenue(panel);
+        }, 30);
+        /* 列表项没有门店或缺少地址时补一次详情；失败不阻断下单 */
+        const knownVenues = Array.isArray(item.venues) ? item.venues : [];
+        if (!knownVenues.length || !knownVenues.every(venue => venue && venue.venueAddress)) {
+            api('package/v2/detail/' + encodeURIComponent(packageId)).then(detail => {
+                if (!detail || !panel.isConnected) return;
+                item.venues = (Array.isArray(detail.venueList) ? detail.venueList : []).map(venue => ({
+                    venueId: venue.id,
+                    venueName: venue.venueName,
+                    venueAddress: venue.venueAddress,
+                    venueAreaList: (Array.isArray(venue.venueAreaList) ? venue.venueAreaList : []).map(area => ({
+                        areaId: area.id,
+                        areaName: area.areaName
+                    }))
+                }));
+                if (detail.packageAccountPriceYuan !== null && detail.packageAccountPriceYuan !== undefined) {
+                    item.price = detail.packageAccountPriceYuan;
+                }
+                if (detail.maxPerBuyNum !== null && detail.maxPerBuyNum !== undefined) {
+                    item.maxPerBuyNum = detail.maxPerBuyNum;
+                }
+                if (state.activeStep && state.activeStep.panel === panel) {
+                    const input = panel.querySelector('.ai-qty-input');
+                    if (input) input.max = String(stepMaxOf(item));
+                    const limit = panel.querySelector('.ai-step-qty-limit');
+                    if (limit) {
+                        const max = Number(item.maxPerBuyNum);
+                        limit.textContent = Number.isFinite(max) && max > 0 ? '限购 ' + max + ' 份' : '';
+                    }
+                    stepSyncVenues(panel, item, stepVenueOf(panel) || panel._preferredVenueId || '');
+                    stepSetQty(panel, item, stepQtyOf(panel, item));
+                    stepRevealVenue(panel);
+                }
+            }).catch(() => {
+                /* 地址补全失败时保留列表里的门店名，继续允许生成草稿 */
+            });
+        }
+    }
+
+    async function stepSubmitDraft(panel, item) {
+        const venueId = stepVenueOf(panel);
+        if (!venueId) {
+            stepSetError(panel, '请先选择门店');
+            return;
+        }
+        const purchaseNum = stepQtyOf(panel, item);
+        const button = panel.querySelector('[data-action="create-draft"]');
+        const restore = setBusy(button, '生成中…');
+        stepSetError(panel, '');
+        try {
+            const payload = await api('ai-assistant/order/draft', {
+                method: 'POST',
+                body: {
+                    packageId: item.packageId,
+                    venueId: Number(venueId),
+                    purchaseNum
+                }
+            });
+            if (!payload || !payload.draftId) throw new Error('草稿生成失败，请重试');
+            const cards = panel.closest('.ai-cards');
+            closeActiveStep(false);
+            if (!cards) {
+                toast('草稿已生成，但卡片未能显示，请刷新后重试', false);
+                return;
+            }
+            const draftCard = renderOrderDraft(cards, payload, {});
+            /* 新草稿成为唯一可确认的卡片，旧草稿只留记录 */
+            $$('.draft-card').forEach(card => {
+                if (card === draftCard || card.classList.contains('is-confirmed')) return;
+                card.classList.add('is-history');
+                const oldButton = card.querySelector('[data-action="confirm-draft"]');
+                if (oldButton) {
+                    settleButton(oldButton);
+                    oldButton.disabled = true;
+                    oldButton.textContent = '历史草稿';
+                }
+                setDraftTag(card, '历史草稿', 'pause');
+                const hint = card.querySelector('.draft-hint');
+                if (hint) hint.hidden = true;
+            });
+            if (draftCard) {
+                draftCard.scrollIntoView({block: 'nearest', behavior: REDUCED_MOTION ? 'auto' : 'smooth'});
+                const confirm = draftCard.querySelector('[data-action="confirm-draft"]');
+                if (confirm) {
+                    try {
+                        confirm.focus({preventScroll: true});
+                    } catch (e) {
+                        confirm.focus();
+                    }
+                }
+            }
+            setComposerStatus('订单草稿已生成，请在卡片中确认下单');
+            toast('已生成订单草稿');
+        } catch (e) {
+            stepSetError(panel, e.message || '生成草稿失败，请重试');
+            toast(e.message || '生成草稿失败', false);
+        } finally {
+            restore();
+        }
+    }
+
+    async function loadPackageDetail(button) {
+        const packageId = button.dataset.packageId;
+        const cards = button.closest('.ai-cards');
+        if (!packageId || !cards) return;
+        const existing = cards.querySelector('.ai-tool-card[data-package-id="' + packageId + '"]');
+        if (existing) {
+            existing.scrollIntoView({block: 'nearest', behavior: REDUCED_MOTION ? 'auto' : 'smooth'});
+            return;
+        }
+        const restore = setBusy(button, '读取中…');
+        try {
+            const detail = await api('package/v2/detail/' + encodeURIComponent(packageId));
+            if (!detail || detail.id === null || detail.id === undefined) throw new Error('套餐详情为空');
+            const card = renderPackageDetail(cards, {
+                cardType: CARD_TYPE.PACKAGE_DETAIL,
+                packageId: detail.id,
+                packageName: detail.packageName,
+                packageType: detail.packageType,
+                packageTypeStr: detail.packageTypeStr,
+                consumeUseNumDesc: detail.consumeUseNumDesc,
+                validTimeDesc: detail.validTimeDesc,
+                settleHourDesc: detail.settleHourDesc,
+                price: detail.packageAccountPriceYuan,
+                originalPrice: detail.originalPriceYuan,
+                maxPerBuyNum: detail.maxPerBuyNum,
+                descPageContent: detail.descPageContent,
+                venues: (Array.isArray(detail.venueList) ? detail.venueList : []).map(venue => ({
+                    venueId: venue.id,
+                    venueName: venue.venueName,
+                    venueAddress: venue.venueAddress,
+                    venueAreaList: (Array.isArray(venue.venueAreaList) ? venue.venueAreaList : []).map(area => ({
+                        areaId: area.id,
+                        areaName: area.areaName
+                    }))
+                }))
+            });
+            if (card) card.scrollIntoView({block: 'nearest', behavior: REDUCED_MOTION ? 'auto' : 'smooth'});
+        } catch (e) {
+            toast(e.message || '读取套餐详情失败', false);
+        } finally {
+            restore();
         }
     }
 
@@ -1205,6 +1832,7 @@
             toast('对话尚未就绪，请稍后重试', false);
             return;
         }
+        closeActiveStep(false);
 
         const draftCountBefore = $$('.draft-card').length;
         state.lastSentText = text;
@@ -1226,6 +1854,7 @@
         url.searchParams.set('autoToolCall', 'true');
 
         state.abortController = new AbortController();
+        let streamAborted = false;
         try {
             const res = await fetch(url, {headers: {token: TOKEN}, signal: state.abortController.signal});
             if (res.status === 401) {
@@ -1260,8 +1889,12 @@
                     if (body.event === 'TOKEN') {
                         if (body.data) {
                             appendToken(assistant.textEl, body.data);
-                            setStatus('生成中', 'warn');
-                            setComposerStatus('正在生成回答');
+                            /* 状态只在第一个 token 时更新，避免每个 token 都改 DOM 触发重排 */
+                            if (!assistant.textEl._announced) {
+                                assistant.textEl._announced = true;
+                                setStatus('生成中', 'warn');
+                                setComposerStatus('正在生成回答');
+                            }
                         }
                     } else if (body.event === 'CALL') {
                         const label = toolLabel(body.data);
@@ -1276,7 +1909,9 @@
             }
         } catch (e) {
             stopTyping(assistant.textEl);
+            stopStreamRender(assistant.textEl);
             if (e && e.name === 'AbortError') {
+                streamAborted = true;
                 if (!assistant.textEl.textContent.trim()) {
                     assistant.textEl.textContent = '已停止生成';
                 }
@@ -1288,6 +1923,9 @@
                 const composed = (partial.trim() ? partial + '\n\n' : '') + '请求失败：' + message;
                 assistant.textEl._rawText = composed;
                 assistant.textEl.textContent = composed;
+                assistant.textEl._stableEl = null;
+                assistant.textEl._tailEl = null;
+                assistant.textEl._caretEl = null;
                 assistant.bubble.classList.add('is-error');
                 setStatus('出错了', 'err');
                 setComposerStatus('发送失败，请重试');
@@ -1298,6 +1936,12 @@
             stopTyping(assistant.textEl);
             state.abortController = null;
             assistant.toolStatus.hidden = true;
+            /* 让逐字动画把剩余缓冲吐完，再整体切到 Markdown，避免最后一下跳字 */
+            if (!streamAborted && !assistant.textEl.dataset.streamError) {
+                await waitForStream(assistant.textEl, 1200);
+            }
+            stopStreamRender(assistant.textEl);
+            assistant.textEl.classList.remove('is-streaming');
             setBusyState(false);
             const status = $('#chatStatus').textContent;
             if (status !== '已停止' && status !== '出错了') {
@@ -1353,6 +1997,7 @@
                 if ($$('.draft-card').length > (minDraftCount || 0)) {
                     await activateLatestDraft();
                 }
+                revealCards(assistant.cards);
             }
             updateQuickPrompts();
         } catch (e) {
@@ -1436,6 +2081,9 @@
 
     async function loadHistory() {
         if (!state.chatId) return;
+        state.activeStep = null;
+        state.packageIndex = {};
+        state.packageVenueHint = {};
         const messages = await aiChatApi('messages', {
             query: {chatId: state.chatId, size: 50, index: 1}
         });
@@ -1482,6 +2130,9 @@
                 + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
             state.chatId = await aiChatApi('create-chat', {method: 'POST', query: {title}});
             $('#messages').innerHTML = '';
+            state.activeStep = null;
+            state.packageIndex = {};
+            state.packageVenueHint = {};
             $('#input').value = '';
             autoGrow();
             updateCharCount();
@@ -1566,7 +2217,7 @@
         }
     }
 
-    async function openIdentityModal(preselect) {
+    async function openIdentityModal() {
         if (state.streaming) {
             toast('请等待当前回答结束', false);
             return;
@@ -1583,18 +2234,8 @@
         $('#identityResults').innerHTML = '';
         $('#identityResultCount').textContent = '';
         $('#identityMask').classList.add('show');
-        if (preselect && preselect.tokenRecordId) {
-            await renderPreselectedIdentity(preselect);
-            setTimeout(() => {
-                const selected = $('#identityResults .identity-result.selected');
-                (selected || $('#btnIdentityClose')).focus();
-            }, 30);
-        } else {
-            const keyword = preselect && preselect.mobile ? preselect.mobile : '';
-            $('#identityKeyword').value = keyword;
-            await searchIdentities(keyword);
-            setTimeout(() => $('#identityKeyword').focus(), 30);
-        }
+        await searchIdentities('');
+        setTimeout(() => $('#identityKeyword').focus(), 30);
     }
 
     function closeIdentityModal() {
@@ -1623,21 +2264,8 @@
     }
 
     function trapIdentityFocus(event) {
-        if (event.key !== 'Tab') return;
         const modal = $('#identityMask .identity-modal');
-        if (!modal) return;
-        const focusables = $$('button:not(:disabled), input:not(:disabled), select:not(:disabled), [href]', modal)
-            .filter(item => item.offsetParent !== null);
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
+        if (modal) StudyA11y.trapFocus(modal, event);
     }
 
     function fillAppidSelect(selectedAppid) {
@@ -1709,35 +2337,6 @@
             box.appendChild(el('div', 'identity-empty err', e.message || '搜索失败'));
             $('#identityResultCount').textContent = '';
         }
-    }
-
-    /* 从身份卡片进入弹窗时，卡片只带手机号，补一次详情换成完整信息 */
-    async function renderPreselectedIdentity(preselect) {
-        const seq = ++identityRenderSeq;
-        const box = $('#identityResults');
-        box.innerHTML = '';
-        box.appendChild(el('div', 'loading', '正在读取身份…'));
-        let record = {
-            tokenRecordId: preselect.tokenRecordId,
-            userName: preselect.userName,
-            nickname: preselect.nickname,
-            mobile: preselect.mobile
-        };
-        try {
-            const data = await api('token/record/' + encodeURIComponent(preselect.tokenRecordId));
-            if (seq !== identityRenderSeq) return;
-            record = {
-                tokenRecordId: preselect.tokenRecordId,
-                userName: data.userName || preselect.userName,
-                nickname: data.nickname || preselect.nickname,
-                mobile: data.mobile || preselect.mobile
-            };
-        } catch (e) {
-            if (seq !== identityRenderSeq) return;
-            /* 读取失败时退回卡片里的手机号，仍可查看详情 */
-        }
-        renderIdentityResults([record]);
-        selectIdentity(record, {openPane: true});
     }
 
     function renderIdentityResults(items) {
@@ -2015,6 +2614,7 @@
             closeIdentityModal();
             restore();
             await loadIdentity();
+            closeActiveStep(false);
             deactivateDrafts('执行身份已切换，请重新生成订单草稿');
             const assistant = appendAssistantMessage('已切换执行身份为「' + name + '」。之后的查询与下单都会使用这个身份。');
             assistant.toolStatus.hidden = true;
@@ -2041,20 +2641,12 @@
         if (!button) return;
         const action = button.dataset.action;
         if (action === 'pick-package') {
-            const name = button.dataset.packageName || '';
-            sendMessage('我选套餐 ' + button.dataset.packageId + (name ? '（' + name + '）' : '') + '，请继续下一步');
+            openPackageStep(button);
         } else if (action === 'detail-package') {
-            sendMessage('查看套餐 ' + button.dataset.packageId + ' 的详情');
+            loadPackageDetail(button);
         } else if (action === 'confirm-draft') {
             const card = button.closest('.draft-card');
             if (card) confirmDraft(card);
-        } else if (action === 'open-identity') {
-            openIdentityModal({
-                tokenRecordId: button.dataset.tokenRecordId || null,
-                userName: button.dataset.name,
-                mobile: button.dataset.mobile,
-                appid: state.identity && state.identity.appid
-            });
         }
     }
 
@@ -2075,7 +2667,7 @@
         });
         $('#btnStop').addEventListener('click', stopGeneration);
         $('#btnNewChat').addEventListener('click', newChat);
-        $('#btnIdentity').addEventListener('click', () => openIdentityModal(null));
+        $('#btnIdentity').addEventListener('click', () => openIdentityModal());
         $('#messages').addEventListener('click', handleMessagesClick);
         bindSuggestions($('#emptyState'));
         bindSuggestions($('#quickPrompts'));

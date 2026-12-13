@@ -9,7 +9,7 @@ import cn.nicomoe.aimer.business.study.filter.autosign.StudyRoomAutoSignFilter;
 import cn.nicomoe.aimer.business.study.model.context.StudyRoomAutoSignContext;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserReserveClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserReserveListClientRespDTO;
-import cn.nicomoe.aimer.business.study.service.StudyRoomReserveV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomReserveV2ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,7 +25,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StudyRoomAutoSignPendingReserveFilter implements StudyRoomAutoSignFilter {
 
-    private final StudyRoomReserveV2Service reserveV2Service;
+    private final StudyRoomReserveV2ClientService reserveV2ClientService;
 
     @Override
     public int getOrder() {
@@ -43,7 +43,7 @@ public class StudyRoomAutoSignPendingReserveFilter implements StudyRoomAutoSignF
     }
 
     private StudyRoomUserReserveClientRespDTO findPendingReserve(Long userId) {
-        StudyRoomUserReserveListClientRespDTO userReserveListClientRespDTO = reserveV2Service.userReserveList(userId);
+        StudyRoomUserReserveListClientRespDTO userReserveListClientRespDTO = reserveV2ClientService.userReserveList(userId);
         CheckUtils.throwIfNull(userReserveListClientRespDTO, "我的预约返回为空");
         return CollUtil.emptyIfNull(userReserveListClientRespDTO.getList()).stream()
                 .filter(reserve -> Objects.equals(reserve.getReserveStatusDesc(), StudyRoomUserReserveStatusEnum.PENDING_SIGN.getValue()))

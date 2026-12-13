@@ -21,18 +21,18 @@ public interface StudyRoomPackageV2Client extends StudyRoomBaseClient {
      * 套餐列表（v2，按门店/区域/类型筛选）
      */
     @Post(url = "/mp/buy/v2/package/list")
-    StudyRoomClientResult<StudyRoomBuyV2PackageListClientRespDTO> buyV2PackageList(@JSONBody StudyRoomBuyV2PackageListClientReqDTO form, @Var(value = StudyRoomApiConstants.Variable.USER_ID) Long userId);
+    StudyRoomClientResult<StudyRoomBuyV2PackageListClientRespDTO> buyV2PackageList(@JSONBody StudyRoomBuyV2PackageListClientReqDTO form, @Var(value = StudyRoomApiConstants.Variable.SYS_USER_ID) Long userId);
 
     /**
      * 套餐详情（v2）
      */
     @Get(url = "/mp/buy/v2/package/detail/${packageId}")
-    StudyRoomClientResult<StudyRoomBuyV2PackageDetailClientRespDTO> buyV2PackageDetail(@Var(value = "packageId") Long packageId, @Var(value = StudyRoomApiConstants.Variable.USER_ID) Long userId);
+    StudyRoomClientResult<StudyRoomBuyV2PackageDetailClientRespDTO> buyV2PackageDetail(@Var(value = "packageId") Long packageId, @Var(value = StudyRoomApiConstants.Variable.SYS_USER_ID) Long userId);
 
     /**
      * 确认下单（v2）
      */
     @Post(url = "/mp/buy/v2/package/confirm")
-    StudyRoomClientResult<StudyRoomBuyOrderClientRespDTO> buyV2PackageConfirm(@JSONBody StudyRoomBuyV2PackageConfirmClientReqDTO form, @Var(value = StudyRoomApiConstants.Variable.USER_ID) Long userId);
+    StudyRoomClientResult<StudyRoomBuyOrderClientRespDTO> buyV2PackageConfirm(@JSONBody StudyRoomBuyV2PackageConfirmClientReqDTO form, @Var(value = StudyRoomApiConstants.Variable.SYS_USER_ID) Long userId);
 
 }

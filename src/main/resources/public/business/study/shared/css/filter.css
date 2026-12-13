@@ -1,0 +1,230 @@
+/* ==========================================================================
+   自习室 · 筛选台
+   套餐中心与下单向导共用同一套结构与类名，两处筛选项必须保持一致：
+   .study-filter > .study-filter-head + .study-filter-fields。
+   字段顺序固定为：门店、座位区域、套餐类型、可用时长、在售、套餐名称、金额上限。
+   ========================================================================== */
+
+.study-filter {
+    position: relative;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface-2);
+}
+
+/* 左缘细线随筛选状态点亮，与列表页的筛选态保持一致 */
+.study-filter::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 2px;
+    border-radius: 0 2px 2px 0;
+    background: var(--line-strong);
+    transition: background .2s var(--ease);
+}
+
+.study-filter.is-filtered::before {
+    background: var(--accent);
+}
+
+.study-filter-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.study-filter-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+
+.study-filter-title .i {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+}
+
+.study-filter-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.study-filter-note,
+.study-filter .filter-baseline {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.study-filter-total {
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 已选标签浮在浅底上时用白底，避免与筛选台底色融在一起 */
+.study-filter .filter-chip {
+    height: 24px;
+    background: var(--surface);
+}
+
+.study-filter-fields {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr .9fr;
+    gap: 13px 16px;
+    align-items: end;
+}
+
+.study-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.study-field-label {
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+/* 控件统一高度，标签在上，按钮与同一行输入框底边对齐 */
+.study-filter .filter-input,
+.study-filter .combo-input {
+    width: 100%;
+    height: 40px;
+}
+
+/* 数字筛选只保留键入，不显示增减箭头 */
+.study-filter .filter-input[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.study-filter .filter-input[type=number]::-webkit-outer-spin-button,
+.study-filter .filter-input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* 第二行：名称占三列，金额一列，操作一列（与第一行五列对齐） */
+.study-field--name {
+    grid-column: span 3;
+}
+
+.study-filter-actions {
+    grid-column: span 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.study-filter-actions .btn {
+    height: 40px;
+}
+
+/* ==============================
+   中等宽度：两行字段铺满四列
+   第一行四个下拉；第二行在售 + 名称（两列）+ 金额；操作单独一行靠右。
+   ============================== */
+@media (max-width: 1080px) {
+    .study-filter-fields {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .study-field--name {
+        grid-column: span 2;
+    }
+
+    .study-filter-actions {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ==============================
+   手机：字段单列，操作通栏
+   ============================== */
+@media (max-width: 760px) {
+    .study-filter {
+        padding: 14px;
+    }
+
+    .study-filter-head {
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .study-filter-head .spacer {
+        display: none;
+    }
+
+    .study-filter-meta {
+        order: 5;
+        flex: 1 1 100%;
+    }
+
+    .study-filter-total {
+        margin-left: auto;
+    }
+
+    .study-filter .filter-chip {
+        height: 44px;
+        padding: 0 12px 0 14px;
+    }
+
+    .study-filter-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .study-field--name,
+    .study-filter-actions {
+        grid-column: 1 / -1;
+    }
+
+    .study-filter .filter-input,
+    .study-filter .combo-input {
+        height: 44px;
+    }
+
+    .study-filter .combo-input {
+        padding-right: 44px;
+    }
+
+    .study-filter .combo-toggle {
+        top: 0;
+        bottom: 0;
+        width: 44px;
+    }
+
+    .study-filter-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .study-filter-actions .btn {
+        width: 100%;
+        height: 44px;
+    }
+}

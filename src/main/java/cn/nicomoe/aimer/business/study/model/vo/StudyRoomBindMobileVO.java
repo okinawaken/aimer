@@ -27,7 +27,7 @@ public class StudyRoomBindMobileVO {
     private String trueName;
 
     /**
-     * 手机号绑定状态：1 已绑定，0 未绑定
+     * 手机号
      */
-    private Integer bindMobile;
+    private String mobile;
 }

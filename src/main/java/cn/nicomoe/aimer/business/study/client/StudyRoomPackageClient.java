@@ -29,7 +29,7 @@ public interface StudyRoomPackageClient extends StudyRoomBaseClient {
     /**
      * 套餐列表（旧版，按区域分组）
      */
-    @Get(url = "/mp/buy/package/list", timeout = 15000, readTimeout = 15000)
+    @Get(url = "/mp/buy/package/list")
     StudyRoomClientResult<StudyRoomBuyPackageListClientRespDTO> buyPackageList();
 
     /**

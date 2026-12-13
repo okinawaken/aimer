@@ -37,7 +37,7 @@ public final class StudyRoomTplConstants {
     /**
      * 门店库（门店中心）
      */
-    public static final String VENUE_CENTER = "study/venue-center";
+    public static final String VENUE_CATALOG = "study/venue-catalog";
 
     /**
      * 下单向导

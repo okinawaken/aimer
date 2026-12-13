@@ -2,6 +2,7 @@ package cn.nicomoe.aimer.business.study.filter.autoreserve.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.nicomoe.aimer.business.study.enums.StudyRoomAutoReserveFilterOrderEnum;
+import cn.nicomoe.aimer.business.study.enums.StudyRoomAutoReserveTaskRecordStatusEnum;
 import cn.nicomoe.aimer.business.study.filter.FilterResultDTO;
 import cn.nicomoe.aimer.business.study.filter.autoreserve.StudyRoomAutoReserveFilter;
 import cn.nicomoe.aimer.business.study.model.context.StudyRoomAutoReserveContext;
@@ -9,7 +10,7 @@ import cn.nicomoe.aimer.business.study.model.dto.StudyRoomAutoReserveTaskInfoDTO
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomAutoReserveTaskRecordInfoDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomReserveDateClientRespDTO;
 import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveTaskRecordService;
-import cn.nicomoe.aimer.business.study.service.StudyRoomReserveV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomReserveV2ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserv
 
     private static final Pattern DATE_PREFIX_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}");
 
-    private final StudyRoomReserveV2Service reserveV2Service;
+    private final StudyRoomReserveV2ClientService reserveV2ClientService;
 
     private final StudyRoomAutoReserveTaskRecordService recordService;
 
@@ -41,7 +42,7 @@ public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserv
     @Override
     public FilterResultDTO<?> doFilter(StudyRoomAutoReserveContext context) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = context.getTaskInfoDTO();
-        StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO = reserveV2Service.reserveDateList(taskInfoDTO.getUserId(), taskInfoDTO.getVenueId());
+        StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO = reserveV2ClientService.reserveDateList(taskInfoDTO.getUserId(), taskInfoDTO.getVenueId());
         CheckUtils.throwIfNull(reserveDateClientRespDTO, "预约日期返回为空");
 
         LocalDate targetDate = this.resolveMaxReserveDate(reserveDateClientRespDTO);
@@ -49,7 +50,7 @@ public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserv
         if (Objects.isNull(targetDate)) {
             return FilterResultDTO.fail("可预约日期列表中无有效日期");
         }
-        List<StudyRoomAutoReserveTaskRecordInfoDTO> taskRecordInfoRespList = recordService.listByTaskIdAndTargetDate(taskInfoDTO.getId(), targetDate);
+        List<StudyRoomAutoReserveTaskRecordInfoDTO> taskRecordInfoRespList = recordService.listByTaskIdAndTargetDateAndStatus(taskInfoDTO.getId(), targetDate, StudyRoomAutoReserveTaskRecordStatusEnum.SUCCESS.getValue());
         if (CollUtil.isNotEmpty(taskRecordInfoRespList)) {
             return FilterResultDTO.fail("今日已执行");
         }
@@ -62,7 +63,7 @@ public class StudyRoomAutoReserveTargetDateFilter implements StudyRoomAutoReserv
 
     private LocalDate resolveMaxReserveDate(StudyRoomReserveDateClientRespDTO reserveDateClientRespDTO) {
         LocalDate maxDate = null;
-        for (String reserveDate : reserveDateClientRespDTO.getReserveDateList()) {
+        for (String reserveDate : CollUtil.emptyIfNull(reserveDateClientRespDTO.getReserveDateList())) {
             Matcher matcher = DATE_PREFIX_PATTERN.matcher(reserveDate);
             if (!matcher.find()) {
                 continue;

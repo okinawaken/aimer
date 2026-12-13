@@ -15,10 +15,11 @@
     <meta property="og:description" content="">
     <meta name="theme-color" content="#eff1ec">
     <title>下单向导 · 自习室</title>
-    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261213b">
-    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261213a">
+    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261215b">
+    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261215a">
     <link rel="stylesheet" href="business/study/shared/css/select.css?v=20261210b">
-    <link rel="stylesheet" href="business/study/order-wizard/css/order-wizard.css?v=20261209j">
+    <link rel="stylesheet" href="business/study/order-wizard/css/order-wizard.css?v=20261214c">
+    <link rel="stylesheet" href="business/study/shared/css/filter.css?v=20261214a">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -140,63 +141,72 @@
                 </div>
             </div>
             <div class="bd">
-                <form class="ow-filter" id="owPkgForm" role="search" novalidate>
-                    <div class="ow-filter-head">
-                        <span class="ow-filter-title">
+                <!-- 筛选台与套餐中心共用 shared/css/filter.css，改动时两处同步 -->
+                <form class="study-filter" id="owPkgForm" role="search" aria-label="套餐筛选" novalidate>
+                    <div class="study-filter-head">
+                        <span class="study-filter-title">
                             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"/>
                             </svg>
                             筛选套餐
                         </span>
-                        <span class="ow-filter-note" id="owPkgFilterNote">默认显示全部套餐</span>
                         <span class="spacer"></span>
-                        <div class="ow-filter-actions">
-                            <button class="btn primary" type="submit">查询</button>
-                            <button class="btn ghost" id="btnPkgReset" type="button">重置</button>
+                        <div class="study-filter-meta">
+                            <span class="study-filter-note" id="owPkgFilterNote">默认显示全部套餐</span>
                         </div>
                     </div>
-                    <div class="ow-filter-grid ow-filter-grid-6">
-                        <div class="ow-field">
-                            <label class="ow-field-label" for="fVenue">门店</label>
+                    <div class="study-filter-fields">
+                        <div class="study-field">
+                            <label class="study-field-label" for="fVenue">门店</label>
                             <select id="fVenue" data-combo data-combo-searchable
                                     data-combo-placeholder="搜索门店" data-combo-empty-text="没有匹配的门店"
                                     data-combo-maxlength="64" aria-label="按门店筛选">
                                 <option value="">全部门店</option>
                             </select>
                         </div>
-                        <div class="ow-field">
-                            <label class="ow-field-label" for="fVenueArea">座位区域</label>
+                        <div class="study-field">
+                            <label class="study-field-label" for="fVenueArea">座位区域</label>
                             <select id="fVenueArea" data-combo aria-label="按座位区域筛选">
                                 <option value="">全部区域</option>
                             </select>
                         </div>
-                        <div class="ow-field">
-                            <label class="ow-field-label" for="fPackageType">套餐类型</label>
+                        <div class="study-field">
+                            <label class="study-field-label" for="fPackageType">套餐类型</label>
                             <select id="fPackageType" data-combo aria-label="按套餐类型筛选">
                                 <option value="">全部类型</option>
                             </select>
                         </div>
-                        <div class="ow-field">
-                            <label class="ow-field-label" for="fDuration">可用时长</label>
+                        <div class="study-field">
+                            <label class="study-field-label" for="fDuration">可用时长</label>
                             <select id="fDuration" data-combo data-combo-searchable
-                                    data-combo-placeholder="搜索可用时长" data-combo-empty-text="没有匹配的可用时长"
-                                    data-combo-maxlength="64" aria-label="按可用时长筛选">
+                                    data-combo-placeholder="搜索小时数" data-combo-empty-text="没有匹配的时长"
+                                    data-combo-maxlength="64" aria-label="按可用时长上限筛选">
                                 <option value="">全部时长</option>
                             </select>
                         </div>
-                        <div class="ow-field">
-                            <label class="ow-field-label" for="fOnSale">在售</label>
+                        <div class="study-field">
+                            <label class="study-field-label" for="fOnSale">在售</label>
                             <select id="fOnSale" data-combo aria-label="按在售状态筛选">
                                 <option value="" selected>全部</option>
                                 <option value="0">在售</option>
                                 <option value="1">不在售</option>
                             </select>
                         </div>
-                        <label class="ow-field ow-field-name" for="owPkgKeyword">
-                            <span>套餐名称</span>
-                            <input type="text" id="owPkgKeyword" class="ow-input" maxlength="64"
+                        <div class="study-field study-field--name">
+                            <label class="study-field-label" for="owPkgKeyword">套餐名称</label>
+                            <input type="text" id="owPkgKeyword" class="filter-input" maxlength="64"
                                    placeholder="按套餐名称搜索" autocomplete="off">
-                        </label>
+                        </div>
+                        <div class="study-field">
+                            <label class="study-field-label" for="owPkgMaxPrice">金额上限</label>
+                            <input type="number" id="owPkgMaxPrice" class="filter-input" placeholder="不限（元）"
+                                   aria-label="按套餐金额上限筛选（元）" min="0" step="0.01"
+                                   inputmode="decimal" autocomplete="off">
+                        </div>
+                        <div class="study-filter-actions">
+                            <button class="btn primary" type="submit">查询</button>
+                            <button class="btn ghost" id="btnPkgReset" type="button">重置</button>
+                        </div>
                     </div>
                 </form>
 
@@ -292,13 +302,13 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="business/study/shared/js/study-confirm.js?v=20261209j"></script>
-<script src="business/study/shared/js/study-common.js?v=20261213a"></script>
+<script src="business/study/shared/js/study-confirm.js?v=20261213i"></script>
+<script src="business/study/shared/js/study-common.js?v=20261213i"></script>
 <script src="business/study/shared/js/study-select.js?v=20261212a"></script>
 <script src="business/study/shared/js/study-identity.js?v=20261209j"></script>
-<script src="business/study/shared/js/study-package.js?v=20261213a"></script>
+<script src="business/study/shared/js/study-package.js?v=20261215a"></script>
 <script src="business/study/shared/js/study-order.js?v=20261213a"></script>
 <script src="business/study/shared/js/study-token-guard.js?v=20261210c"></script>
-<script src="business/study/order-wizard/js/order-wizard.js?v=20261213a"></script>
+<script src="business/study/order-wizard/js/order-wizard.js?v=20261215a"></script>
 </body>
 </html>

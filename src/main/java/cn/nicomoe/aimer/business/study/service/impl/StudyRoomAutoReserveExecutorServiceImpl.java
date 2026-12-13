@@ -16,7 +16,7 @@ import cn.nicomoe.aimer.business.study.model.event.StudyRoomBarkNotifyEvent;
 import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveExecutorService;
 import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveTaskRecordService;
 import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveTaskService;
-import cn.nicomoe.aimer.business.study.service.StudyRoomReserveV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomReserveV2ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
 import cn.nicomoe.aimer.util.RedisLockUtils;
@@ -33,7 +33,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoReserveExecutorService {
 
-    private final StudyRoomReserveV2Service reserveV2Service;
+    private final StudyRoomReserveV2ClientService reserveV2ClientService;
     private final StudyRoomAutoReserveTaskService taskService;
     private final StudyRoomAutoReserveTaskRecordService recordService;
     private final StudyRoomAutoReserveFilterChain filterChain;
@@ -43,7 +43,7 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
     public void execute(Long taskId, Integer triggerType) {
         StudyRoomAutoReserveTaskInfoDTO taskInfoDTO = taskService.getById(taskId);
 
-        String lockKey = StudyRoomCacheConstants.Lock.AUTO_RESERVE_EXECUTE + taskId;
+        String lockKey = StudyRoomCacheConstants.Lock.autoReserveExecute(taskId);
         if (!RedisLockUtils.Locks.tryLockWithWatchdog(lockKey)) {
             log.error("自动预约任务正在执行中，加锁失败，忽略，taskId={}，triggerType={}", taskId, triggerType);
             return;
@@ -72,7 +72,7 @@ public class StudyRoomAutoReserveExecutorServiceImpl implements StudyRoomAutoRes
             reqDTO.setCurrentLng(venueRespDTO.getVenueLng());
             reqDTO.setCurrentLat(venueRespDTO.getVenueLat());
             reqDTO.setReserveAnotherFlag(0);
-            StudyRoomReserveConfirmClientRespDTO reserveConfirmClientRespDTO = reserveV2Service.reserveV2SeatConfirm(taskInfoDTO.getUserId(), reqDTO);
+            StudyRoomReserveConfirmClientRespDTO reserveConfirmClientRespDTO = reserveV2ClientService.reserveV2SeatConfirm(taskInfoDTO.getUserId(), reqDTO);
             CheckUtils.throwIfNull(reserveConfirmClientRespDTO, "提交预约返回结果为空");
             context.setReserveConfirmClientRespDTO(reserveConfirmClientRespDTO);
 

@@ -10,7 +10,7 @@ import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserSettingReqDTO;
 import cn.nicomoe.aimer.business.study.model.entity.StudyRoomUserSettingDO;
 import cn.nicomoe.aimer.business.study.repository.StudyRoomUserSettingRepository;
 import cn.nicomoe.aimer.business.study.service.StudyRoomUserSettingService;
-import cn.nicomoe.aimer.business.study.service.StudyRoomUserV3Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomUserV3ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
 import cn.nicomoe.aimer.util.MapstructUtils;
@@ -27,7 +27,7 @@ import java.util.Objects;
 public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingService {
 
     private final StudyRoomUserSettingRepository settingRepository;
-    private final StudyRoomUserV3Service userV3Service;
+    private final StudyRoomUserV3ClientService userV3ClientService;
 
     @Override
     public StudyRoomUserConfigDTO get(Long userId) {
@@ -64,7 +64,7 @@ public class StudyRoomUserSettingServiceImpl implements StudyRoomUserSettingServ
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(Long userId, StudyRoomUserSettingReqDTO req) {
-        StudyRoomUserDetailClientRespDTO userDetail = userV3Service.userDetail(req.getToken());
+        StudyRoomUserDetailClientRespDTO userDetail = userV3ClientService.userDetail(req.getToken());
         CheckUtils.throwIfNull(userDetail, "小程序 token 无效或已过期");
 
         StudyRoomUserConfigBO configBO = MapstructUtils.convert(req.getConfig(), StudyRoomUserConfigBO.class);

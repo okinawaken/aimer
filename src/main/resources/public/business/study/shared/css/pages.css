@@ -439,7 +439,8 @@
 }
 
 /* ---------- 表格：窄屏改为逐行信息卡 ---------- */
-@media (max-width: 720px) {
+/* 860 以下列多的表格（看板预约/签到、自动预约任务）直接切卡片，避免在 768/820 竖屏被挤成窄列 */
+@media (max-width: 860px) {
     .table-wrap > table.data-table:not(.card-table),
     .card .bd > table.data-table:not(.card-table) {
         display: block;

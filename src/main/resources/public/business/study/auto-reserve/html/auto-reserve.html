@@ -15,9 +15,9 @@
           content="自习室自动预约：按门店、时段与星期创建抢座任务，支持暂停、立即执行与查看执行记录。">
     <meta name="theme-color" content="#f3f2ec">
     <title>自动预约</title>
-    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261213b">
-    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261213a">
-    <link rel="stylesheet" href="business/study/auto-reserve/css/auto-reserve.css?v=20261209j">
+    <link rel="stylesheet" href="business/study/shared/css/study.css?v=20261215b">
+    <link rel="stylesheet" href="business/study/shared/css/pages.css?v=20261215a">
+    <link rel="stylesheet" href="business/study/auto-reserve/css/auto-reserve.css?v=20261213a">
     <link rel="stylesheet" href="business/study/shared/css/select.css?v=20261210b">
 </head>
 <body>
@@ -129,8 +129,10 @@
         <div class="body">
             <input type="hidden" id="taskId">
             <div class="field">
-                <label>门店 <span class="req">*</span></label>
-                <select id="venueId" class="w-full" data-combo>
+                <label for="venueId">门店 <span class="req">*</span></label>
+                <select id="venueId" class="w-full" data-combo data-combo-searchable
+                        data-combo-placeholder="搜索门店" data-combo-empty-text="没有匹配的门店"
+                        data-combo-maxlength="64" aria-label="门店" aria-required="true">
                     <option value="">请选择门店</option>
                 </select>
             </div>
@@ -237,11 +239,11 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="business/study/shared/js/study-confirm.js"></script>
-<script src="business/study/shared/js/study-common.js?v=20261213a"></script>
+<script src="business/study/shared/js/study-confirm.js?v=20261213i"></script>
+<script src="business/study/shared/js/study-common.js?v=20261213i"></script>
 <script src="business/study/shared/js/study-select.js?v=20261212a"></script>
 <script src="business/study/shared/js/study-token-guard.js?v=20261210c"></script>
 <script src="business/study/shared/js/study-pager.js?v=20261212b"></script>
-<script src="business/study/auto-reserve/js/auto-reserve.js?v=20261213a"></script>
+<script src="business/study/auto-reserve/js/auto-reserve.js?v=20261213i"></script>
 </body>
 </html>

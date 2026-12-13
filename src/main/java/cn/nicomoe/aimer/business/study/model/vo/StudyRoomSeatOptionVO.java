@@ -5,21 +5,11 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 /**
- * 门店区域 / 座位下拉选项。
+ * 门店座位下拉项。
  */
 @Data
 @AutoMapper(target = StudyRoomSeatOptionDTO.class)
 public class StudyRoomSeatOptionVO {
-
-    /**
-     * 区域 ID
-     */
-    private Long areaId;
-
-    /**
-     * 区域名称
-     */
-    private String areaName;
 
     /**
      * 座位 ID，保存时作为 seatId

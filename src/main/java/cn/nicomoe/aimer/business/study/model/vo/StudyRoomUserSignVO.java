@@ -84,7 +84,7 @@ public class StudyRoomUserSignVO {
     /**
      * 区域与座位号（仅历史记录列表返回）
      */
-    private StudyRoomVenueAreaSeatVO venueAreaSeat;
+    private StudyRoomVenueCatalogAreaSeatVO venueAreaSeat;
 
     /**
      * 学习时长文案（仅历史记录列表返回）

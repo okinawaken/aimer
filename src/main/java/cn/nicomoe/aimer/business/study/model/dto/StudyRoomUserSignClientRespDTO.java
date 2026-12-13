@@ -83,7 +83,7 @@ public class StudyRoomUserSignClientRespDTO {
     /**
      * 区域与座位号（仅历史记录列表返回）
      */
-    private StudyRoomVenueAreaSeatClientRespDTO venueAreaSeat;
+    private StudyRoomVenueCatalogAreaSeatClientRespDTO venueAreaSeat;
 
     /**
      * 学习时长文案（仅历史记录列表返回）

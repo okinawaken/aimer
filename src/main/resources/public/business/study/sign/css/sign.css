@@ -61,7 +61,24 @@
 }
 
 .light-row .row-actions .btn {
-    height: 30px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-2);
+}
+
+.light-row .row-actions .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+@media (max-width: 560px) {
+    .light-row .row-actions .btn {
+        height: 44px;
+        padding: 0 18px;
+    }
 }
 
 /* 在座卡片里的座位号再大一点，作为这一屏的主角 */

@@ -9,9 +9,9 @@ import java.util.List;
 public interface StudyRoomAutoReserveTaskRecordRepository extends JpaRepository<StudyRoomAutoReserveTaskRecordDO, Long> {
 
     /**
-     * 查询任务在指定目标日期的执行记录。 返回：记录列表
+     * 查询任务在指定目标日期、指定状态的执行记录。 返回：记录列表
      */
-    List<StudyRoomAutoReserveTaskRecordDO> findByTaskIdAndTargetDate(Long taskId, LocalDate targetDate);
+    List<StudyRoomAutoReserveTaskRecordDO> findByTaskIdAndTargetDateAndStatus(Long taskId, LocalDate targetDate, Integer status);
 
     /**
      * 按记录 ID 与用户 ID 查询执行记录，不存在时返回 {@code null}。

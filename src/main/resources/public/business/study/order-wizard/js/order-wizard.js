@@ -65,9 +65,7 @@
 
     function init() {
         loadState();
-        const now = new Date();
-        $('#owWatermark').textContent = String(now.getMonth() + 1).padStart(2, '0') + '.'
-            + String(now.getDate()).padStart(2, '0');
+        StudyHero.init({watermarkSelector: '#owWatermark'});
         renderIdentity();
         renderStepUser('#owStep2User');
         renderStepUser('#owStep3User');
@@ -129,6 +127,8 @@
             scheduleDurationLoad();
             updatePkgFilterNote();
         });
+        on('#owPkgMaxPrice', 'input', updatePkgFilterNote);
+        on('#owPkgMaxPrice', 'change', scheduleDurationLoad);
         on('#btnClearPkgFilters', 'click', resetPackageSearch);
         on('#owPkgChips', 'click', onPkgChipClick);
 
@@ -250,7 +250,8 @@
             venueAreaId: '',
             packageType: '',
             onSale: '',
-            consumeUseNumDesc: '',
+            maxTotalHours: '',
+            maxPrice: '',
             packageName: ''
         };
     }
@@ -261,26 +262,9 @@
         return Number.isFinite(n) ? n : null;
     }
 
-    function firstNum(...values) {
-        for (const value of values) {
-            const n = num(value);
-            if (n !== null) return n;
-        }
-        return null;
-    }
-
     function limitLabel(row) {
         const value = StudyPackage.limitValue(row);
         return value === null ? '不限购' : '限购 ' + value + ' 份';
-    }
-
-    function fmtMoney(v) {
-        const n = num(v);
-        return n === null ? '—' : '¥' + n.toFixed(2);
-    }
-
-    function fmtPriceHour(v) {
-        return StudyPackage.formatPriceHour(v) || '—';
     }
 
     function maskMobile(v) {
@@ -305,12 +289,6 @@
 
     function clampQty(v) {
         return StudyPackage.clampQty(v, MAX_QTY);
-    }
-
-    function detailItem(k, v) {
-        const text = (v === null || v === undefined || v === '') ? '—' : v;
-        return '<div class="item"><div class="k">' + esc(k) + '</div>'
-            + '<div class="v">' + esc(text) + '</div></div>';
     }
 
     function announce(msg) {
@@ -766,13 +744,13 @@
             + (hasToken ? 'Token 已生成' : 'Token 缺失') + '</span>'
             + '</div>'
             + '<div class="info-grid">'
-            + detailItem('用户 ID', record.userId)
-            + detailItem('用户名', record.userName)
-            + detailItem('昵称', record.nickname)
-            + detailItem('手机号', record.mobile)
-            + detailItem('Token', hasToken ? maskToken(record.token) : '未生成')
-            + detailItem('创建时间', StudyFormat.dateTime(record.createTime))
-            + detailItem('更新时间', StudyFormat.dateTime(record.updateTime))
+            + StudyFormat.detailItem('用户 ID', record.userId)
+            + StudyFormat.detailItem('用户名', record.userName)
+            + StudyFormat.detailItem('昵称', record.nickname)
+            + StudyFormat.detailItem('手机号', record.mobile)
+            + StudyFormat.detailItem('Token', hasToken ? maskToken(record.token) : '未生成')
+            + StudyFormat.detailItem('创建时间', StudyFormat.dateTime(record.createTime))
+            + StudyFormat.detailItem('更新时间', StudyFormat.dateTime(record.updateTime))
             + '</div>'
             + '<div class="section-title section-gap">名下数据</div>'
             + '<div class="ow-detail-stats">'
@@ -839,27 +817,32 @@
             type: '#fPackageType',
             onSale: '#fOnSale',
             duration: '#fDuration',
+            price: '#owPkgMaxPrice',
             keyword: '#owPkgKeyword'
         });
     }
 
     function hasPkgFilter(f) {
         if (!f) return false;
-        return !!(f.venueId || f.venueAreaId || f.packageType || f.consumeUseNumDesc || f.packageName || f.onSale !== '');
+        return !!(f.venueId || f.venueAreaId || f.packageType || f.maxTotalHours || f.maxPrice
+            || f.packageName || f.onSale !== '');
     }
 
     function updatePkgFilterNote() {
         const el = $('#owPkgFilterNote');
         if (!el) return;
         const f = readPkgFilters();
-        const count = [f.venueId, f.venueAreaId, f.packageType, f.consumeUseNumDesc, f.packageName,
+        const count = [f.venueId, f.venueAreaId, f.packageType, f.maxTotalHours, f.maxPrice, f.packageName,
             f.onSale !== '' ? '1' : ''].filter(Boolean).length;
         el.textContent = count ? '已设置 ' + count + ' 个筛选条件' : '默认显示全部套餐';
+        const form = $('#owPkgForm');
+        if (form) form.classList.toggle('is-filtered', hasPkgFilter(f));
     }
 
     function ensureStep2Data() {
         /* 筛选项与套餐列表并行加载，先让列表出现，下拉项随后补齐 */
-        loadPackageFilterOptions();
+        loadPackageFilterOptions().catch(() => {
+        });
         if (!state.busy.searchPkg && !state.packageTotal) {
             loadPackages(state.packagePage || 1);
         }
@@ -869,20 +852,14 @@
         if (pkgOptionsLoaded || pkgOptionsLoading) return;
         pkgOptionsLoading = true;
         try {
-            const results = await Promise.allSettled([
-                api('package-catalog/venue-options'),
-                StudyPackage.fetchTypeOptions()
-            ]);
-            if (results[0].status === 'fulfilled') {
-                venueOptions = StudyPackage.normalizeVenues(results[0].value);
-                renderVenueOptions();
-            }
-            if (results[1].status === 'fulfilled') {
-                typeOptions = StudyPackage.groupTypeOptions(results[1].value);
-                renderTypeOptions();
-            }
+            const options = await StudyPackage.fetchFilterOptions({});
+            venueOptions = options.venues;
+            typeOptions = options.packageTypes;
+            durationOptions = options.durations;
+            renderVenueOptions();
+            renderTypeOptions();
+            renderDurationOptions();
             pkgOptionsLoaded = true;
-            await loadDurationOptions();
         } finally {
             pkgOptionsLoading = false;
         }
@@ -913,40 +890,43 @@
         }, 320);
     }
 
-    /* 可用时长筛选项与列表筛选条件保持一致，但不包含时长本身 */
+    function renderDurationOptions() {
+        StudyPackage.setSelectOptions($('#fDuration'), '全部时长',
+            durationOptions.map(item => ({value: item.hours, label: item.label})));
+    }
+
+    /* 筛选项与列表筛选条件保持一致，但不包含时长上限本身；与套餐中心共用统一接口 */
     async function loadDurationOptions() {
-        const sel = $('#fDuration');
-        if (!sel) return;
+        if (!$('#fDuration')) return;
         const seq = ++durationSeq;
         const f = readPkgFilters();
-        let durationList = [];
         try {
-            durationList = await StudyPackage.fetchDurationOptions({
+            const options = await StudyPackage.fetchFilterOptions({
                 venueId: f.venueId,
                 venueAreaId: f.venueAreaId,
                 packageType: f.packageType,
                 onSale: f.onSale,
+                maxPrice: f.maxPrice,
                 packageName: f.packageName
             });
+            if (seq !== durationSeq) return;
+            durationOptions = options.durations;
         } catch (e) {
-            durationList = [];
+            if (seq !== durationSeq) return;
+            durationOptions = [];
         }
-        if (seq !== durationSeq) return;
-        durationOptions = durationList;
-        StudyPackage.setSelectOptions(sel, '全部时长',
-            durationOptions.map(d => ({value: d, label: d})));
+        renderDurationOptions();
         updatePkgFilterNote();
     }
 
     function resetPkgFilterInputs() {
-        ['#fVenue', '#fVenueArea', '#fPackageType', '#fDuration'].forEach(sel => {
-            const el = $(sel);
-            if (el) el.value = '';
-        });
+        ['#fVenue', '#fVenueArea', '#fPackageType', '#fDuration', '#owPkgKeyword', '#owPkgMaxPrice']
+            .forEach(sel => {
+                const el = $(sel);
+                if (el) el.value = '';
+            });
         const onSale = $('#fOnSale');
         if (onSale) onSale.value = '';
-        const keyword = $('#owPkgKeyword');
-        if (keyword) keyword.value = '';
         renderVenueAreaOptions();
     }
 
@@ -987,7 +967,8 @@
                     venueAreaId: f.venueAreaId,
                     packageType: f.packageType,
                     onSale: f.onSale,
-                    consumeUseNumDesc: f.consumeUseNumDesc,
+                    maxTotalHours: f.maxTotalHours,
+                    maxPrice: f.maxPrice,
                     packageName: f.packageName
                 }
             });
@@ -1034,9 +1015,13 @@
         if (f.venueId) chips.push({key: 'venue', label: '门店 · ' + (optionText('#fVenue') || '已选门店')});
         if (f.venueAreaId) chips.push({key: 'area', label: '区域 · ' + (optionText('#fVenueArea') || '已选区域')});
         if (f.packageType) chips.push({key: 'type', label: '类型 · ' + (optionText('#fPackageType') || '已选类型')});
-        if (f.consumeUseNumDesc) chips.push({key: 'duration', label: '时长 · ' + f.consumeUseNumDesc});
+        if (f.maxTotalHours) {
+            const durationItem = durationOptions.find(option => String(option.hours) === String(f.maxTotalHours));
+            chips.push({key: 'duration', label: '时长 · ' + (durationItem ? durationItem.label : f.maxTotalHours + ' 小时')});
+        }
         if (f.onSale === '0') chips.push({key: 'onSale', label: '在售'});
         else if (f.onSale === '1') chips.push({key: 'onSale', label: '不在售'});
+        if (f.maxPrice) chips.push({key: 'price', label: '金额上限 · ' + f.maxPrice + ' 元以内'});
         if (f.packageName) chips.push({key: 'name', label: '名称 · ' + f.packageName});
         return chips;
     }
@@ -1073,6 +1058,9 @@
         } else if (key === 'onSale') {
             const onSale = $('#fOnSale');
             if (onSale) onSale.value = '';
+        } else if (key === 'price') {
+            const price = $('#owPkgMaxPrice');
+            if (price) price.value = '';
         } else if (key === 'name') {
             const keyword = $('#owPkgKeyword');
             if (keyword) keyword.value = '';
@@ -1134,16 +1122,14 @@
                     : '<span class="tag pause">不在售</span>')
                 + '</span>'
                 + '<span class="ow-pkg-price">'
-                + '<strong>' + fmtMoney(price) + '</strong>'
-                + (showOriginal ? '<s>' + fmtMoney(original) + '</s>' : '')
+                + '<strong>' + StudyFormat.money(price) + '</strong>'
+                + (showOriginal ? '<s>' + StudyFormat.money(original) + '</s>' : '')
                 + '</span>'
                 + '<span class="ow-pkg-meta">'
                 + '<span>' + esc(dash(row.packageTypeStr)) + '</span>'
                 + '<span>可用 ' + esc(dash(row.consumeUseNumDesc)) + '</span>'
                 + '<span>' + esc(limitLabel(row)) + '</span>'
                 + '<span>覆盖 ' + (venueCount === null ? '—' : venueCount) + ' 家门店</span>'
-                + (num(row.priceHour) !== null
-                    ? '<span>约 ' + esc(fmtPriceHour(row.priceHour)) + '/小时</span>' : '')
                 + '</span>'
                 + (disabled
                     ? '<span class="ow-pkg-note">暂无可下单门店</span>'
@@ -1291,7 +1277,6 @@
         const duration = detail.consumeUseNumDesc;
         const price = detail.price;
         const original = detail.originalPrice;
-        const priceHour = firstNum(merged.priceHour);
         const venues = detail.venues;
         const onSale = num(merged.onSale) === 0;
         const showOriginal = original !== null && price !== null && original > price;
@@ -1301,7 +1286,6 @@
             ['套餐类型', type],
             ['可用时长', duration],
             ['限购数量', limitValue === null ? '不限购' : limitValue + ' 份'],
-            ['每小时价格', priceHour !== null ? fmtPriceHour(priceHour) + ' / 小时' : '—'],
             ['可用门店', venues.length ? venues.length + ' 家' : '—']
         ];
         const longItems = [
@@ -1312,21 +1296,26 @@
             ['不可用节假日', live && live.failureHolidayDesc],
             ['套餐说明', live && live.packageDesc]
         ].filter(item => item[1]);
+        const descContent = StudyPackage.descContentHtml(live && live.descPageContent);
 
         $('#owPkgDrawerBody').innerHTML = '<div class="ow-drawer-hero">'
             + '<div class="ow-drawer-hero-main">'
             + '<div class="ow-drawer-name">' + esc(dash(name)) + '</div>'
             + '<div class="ow-drawer-sub">' + esc(dash(type)) + ' · 可用 ' + esc(dash(duration)) + '</div>'
             + '</div>'
-            + '<div class="ow-drawer-price"><strong>' + fmtMoney(price) + '</strong>'
-            + (showOriginal ? '<s>' + fmtMoney(original) + '</s>' : '') + '</div>'
+            + '<div class="ow-drawer-price"><strong>' + StudyFormat.money(price) + '</strong>'
+            + (showOriginal ? '<s>' + StudyFormat.money(original) + '</s>' : '') + '</div>'
             + '<span class="tag ' + (onSale ? 'ok' : 'pause') + '">' + (onSale ? '在售' : '不在售') + '</span>'
             + '</div>'
-            + '<div class="info-grid">' + shortItems.map(item => detailItem(item[0], item[1])).join('') + '</div>'
+            + '<div class="info-grid">' + shortItems.map(item => StudyFormat.detailItem(item[0], item[1])).join('') + '</div>'
             + (longItems.length
                 ? '<div class="section-title section-gap">套餐说明</div>'
                 + longItems.map(item => '<div class="ow-detail-long"><span class="k">' + esc(item[0])
                     + '</span><span class="v">' + esc(item[1]) + '</span></div>').join('')
+                : '')
+            + (descContent
+                ? '<div class="section-title section-gap">详情内容</div>'
+                + '<div class="rich-block"><div class="rich-content">' + descContent + '</div></div>'
                 : '')
             + '<div class="section-title section-gap">可用门店<span class="count">' + venues.length + '</span></div>'
             + (venues.length
@@ -1419,7 +1408,7 @@
             + '<div class="ow-config-title">' + esc(dash(pkg.packageName)) + '</div>'
             + '<div class="ow-config-meta"><span>可用 ' + esc(dash(pkg.consumeUseNumDesc)) + '</span>'
             + '<span>限购 ' + esc(StudyPackage.limitText(pkg, '不限购')) + '</span>'
-            + '<span>单价 ' + fmtMoney(price) + '</span>'
+            + '<span>单价 ' + StudyFormat.money(price) + '</span>'
             + (pkg.packageTypeStr ? '<span>' + esc(pkg.packageTypeStr) + '</span>' : '') + '</div>'
             + '</div>'
             + (notice === 'live-failed'
@@ -1439,7 +1428,7 @@
             + '</div>'
             + '<div class="ow-total">'
             + '<span class="ow-total-label">合计</span>'
-            + '<strong class="ow-total-value">' + fmtMoney(total) + '</strong>'
+            + '<strong class="ow-total-value">' + StudyFormat.money(total) + '</strong>'
             + '</div>'
             + '<p class="ow-total-note">以下单结果为准；创建后需在微信小程序完成支付。</p>'
             + '<button class="btn primary" id="btnSubmitOrder" type="button"' + (canOrder ? '' : ' disabled') + '>提交订单</button>'
@@ -1489,7 +1478,7 @@
             + '套餐：' + pkg.packageName + '\n'
             + '门店：' + venue.name + '\n'
             + '数量：' + state.qty + '\n'
-            + '应付：' + fmtMoney(total) + '\n\n'
+            + '应付：' + StudyFormat.money(total) + '\n\n'
             + '订单创建后需在微信小程序「时不我待」中完成支付。';
         if (typeof window.studyConfirm === 'function') {
             const ok = await window.studyConfirm(message, {title: '确认下单', okText: '确认下单'});
@@ -1566,7 +1555,7 @@
             + '<div class="ow-success-no"><span class="k">订单号</span><span class="v">' + esc(dash(orderNo)) + '</span></div>'
             + '<div class="ow-success-facts">'
             + '<div><span class="k">套餐</span><span class="v">' + esc(dash(packageName)) + '</span></div>'
-            + '<div><span class="k">应付金额</span><span class="v ow-money">' + fmtMoney(order.payPrice) + '</span></div>'
+            + '<div><span class="k">应付金额</span><span class="v ow-money">' + StudyFormat.money(order.payPrice) + '</span></div>'
             + '<div><span class="k">订单状态</span><span class="v">'
             + '<span class="tag ' + StudyOrder.statusClass(status) + '">' + esc(status) + '</span></span></div>'
             + '</div>'
@@ -1706,12 +1695,12 @@
                 + '</div>'
                 + statusTag
                 + (isNew ? '<span class="tag ok">刚创建</span>' : '')
-                + '<span class="ow-order-amount">' + fmtMoney(headline) + '</span>'
+                + '<span class="ow-order-amount">' + StudyFormat.money(headline) + '</span>'
                 + '</div>'
                 + '<div class="ow-order-facts">'
-                + '<div><span class="k">实付金额</span><span class="v">' + fmtMoney(order.payRealMoney) + '</span></div>'
-                + '<div><span class="k">应付金额</span><span class="v">' + fmtMoney(order.payPrice) + '</span></div>'
-                + '<div><span class="k">优惠金额</span><span class="v">' + fmtMoney(order.discountPrice) + '</span></div>'
+                + '<div><span class="k">实付金额</span><span class="v">' + StudyFormat.money(order.payRealMoney) + '</span></div>'
+                + '<div><span class="k">应付金额</span><span class="v">' + StudyFormat.money(order.payPrice) + '</span></div>'
+                + '<div><span class="k">优惠金额</span><span class="v">' + StudyFormat.money(order.discountPrice) + '</span></div>'
                 + '<div><span class="k">套餐规格</span><span class="v">' + esc(dash(order.buyTimeStr)) + '</span></div>'
                 + '<div><span class="k">支付方式</span><span class="v">' + esc(dash(order.payTypeStr)) + '</span></div>'
                 + '<div><span class="k">支付时间</span><span class="v">' + esc(dash(order.payTimeStr)) + '</span></div>'

@@ -1,5 +1,11 @@
 /* 自动预约页面局部样式 */
 
+/* 门店下拉可输入搜索：恢复文本光标，和普通输入框一致 */
+.select-combo .combo-input[aria-autocomplete="list"] {
+    cursor: text;
+    caret-color: auto;
+}
+
 /* 勾选列与操作列固定宽度，避免行内容把表格撑开 */
 .data-table .col-check {
     width: 38px;

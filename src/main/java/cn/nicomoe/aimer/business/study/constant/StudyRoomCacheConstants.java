@@ -16,19 +16,19 @@ public final class StudyRoomCacheConstants {
     public static final class Lock {
 
         /**
-         * 自动预约执行锁前缀，完整 key：前缀 + taskId
+         * 自动预约执行锁前缀
          */
-        public static final String AUTO_RESERVE_EXECUTE = "study:auto_reserve:execute:lock:";
+        private static final String AUTO_RESERVE_EXECUTE_PREFIX = "study:auto_reserve:execute:lock:";
 
         /**
-         * 自动签到执行锁前缀，完整 key：前缀 + userId
+         * 自动签到执行锁前缀
          */
-        public static final String AUTO_SIGN_EXECUTE = "study:auto_sign:execute:lock:";
+        private static final String AUTO_SIGN_EXECUTE_PREFIX = "study:auto_sign:execute:lock:";
 
         /**
-         * 自动签退执行锁前缀，完整 key：前缀 + userId
+         * 自动签退执行锁前缀
          */
-        public static final String AUTO_SIGN_OUT_EXECUTE = "study:auto_sign_out:execute:lock:";
+        private static final String AUTO_SIGN_OUT_EXECUTE_PREFIX = "study:auto_sign_out:execute:lock:";
 
         /**
          * Token 记录生成任务锁
@@ -36,9 +36,9 @@ public final class StudyRoomCacheConstants {
         public static final String TOKEN_RECORD_BATCH_GENERATE = "study:token_record:batch_generate:lock";
 
         /**
-         * AI 套餐助手确认下单锁前缀，完整 key：前缀 + userId + draftId
+         * AI 套餐助手确认下单锁前缀
          */
-        public static final String AI_ASSISTANT_ORDER_CONFIRM = "study:ai-assistant:order:confirm:lock:";
+        private static final String AI_ASSISTANT_ORDER_CONFIRM_PREFIX = "study:ai-assistant:order:confirm:lock:";
 
         /**
          * 套餐记录生成任务锁
@@ -49,6 +49,22 @@ public final class StudyRoomCacheConstants {
          * 门店记录生成任务锁
          */
         public static final String VENUE_CATALOG_BATCH_GENERATE = "study:venue_catalog:batch_generate:lock";
+
+        public static String autoReserveExecute(Long taskId) {
+            return AUTO_RESERVE_EXECUTE_PREFIX + taskId;
+        }
+
+        public static String autoSignExecute(Long userId) {
+            return AUTO_SIGN_EXECUTE_PREFIX + userId;
+        }
+
+        public static String autoSignOutExecute(Long userId) {
+            return AUTO_SIGN_OUT_EXECUTE_PREFIX + userId;
+        }
+
+        public static String aiAssistantOrderConfirm(Long userId, String draftId) {
+            return AI_ASSISTANT_ORDER_CONFIRM_PREFIX + userId + ":" + draftId;
+        }
 
     }
 
@@ -64,14 +80,22 @@ public final class StudyRoomCacheConstants {
         public static final String BIND_MOBILE_SELECTED_TOKEN = "study:bind_mobile:selected_token";
 
         /**
-         * AI 套餐助手订单草稿前缀，完整 key：前缀 + userId + draftId，避免跨账号读取
+         * AI 套餐助手订单草稿前缀
          */
-        public static final String AI_ASSISTANT_ORDER_DRAFT = "study:ai-assistant:order:draft:";
+        private static final String AI_ASSISTANT_ORDER_DRAFT_PREFIX = "study:ai-assistant:order:draft:";
 
         /**
-         * AI 套餐助手确认结果前缀，完整 key：前缀 + userId + draftId，确认成功后保留一段时间供重复点击返回
+         * AI 套餐助手确认结果前缀
          */
-        public static final String AI_ASSISTANT_ORDER_RESULT = "study:ai-assistant:order:result:";
+        private static final String AI_ASSISTANT_ORDER_RESULT_PREFIX = "study:ai-assistant:order:result:";
+
+        public static String aiAssistantOrderDraft(Long userId, String draftId) {
+            return AI_ASSISTANT_ORDER_DRAFT_PREFIX + userId + ":" + draftId;
+        }
+
+        public static String aiAssistantOrderResult(Long userId, String draftId) {
+            return AI_ASSISTANT_ORDER_RESULT_PREFIX + userId + ":" + draftId;
+        }
 
     }
 

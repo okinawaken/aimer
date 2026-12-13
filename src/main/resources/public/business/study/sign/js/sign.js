@@ -6,11 +6,6 @@ function duration(h, m) {
     return `${h || 0}小时${m || 0}分`;
 }
 
-function hhmm(s) {
-    const m = String(s == null ? '' : s).match(/(\d{1,2}:\d{2})/);
-    return m ? m[1] : (s || '');
-}
-
 function clockText(min) {
     const h = Math.floor(min / 60) % 24;
     const m = min % 60;
@@ -33,12 +28,6 @@ function seatProgress(s) {
         start: clockText(start),
         end: clockText(end)
     };
-}
-
-function todayText() {
-    const d = new Date();
-    const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${wd}`;
 }
 
 let state = {
@@ -229,9 +218,7 @@ async function loadIndex() {
         const list = d.userSignInfoList && d.userSignInfoList.length ? d.userSignInfoList : (d.userSign ? [d.userSign] : []);
         const firstSeat = list.length ? list[0] : null;
         const firstSeatInfo = (firstSeat && firstSeat.seatInfo) || {};
-        const now = new Date();
-        $('#heroDate').textContent = `签到签退 · ${todayText()}`;
-        $('#heroWatermark').textContent = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+        StudyHero.init({title: '签到签退'});
         const heroBits = [state.venueName, firstSeatInfo.areaName, firstSeatInfo.seatNumber].filter(Boolean);
         $('#heroSub').textContent = hasSeat
             ? (heroBits.length ? `正在 ${heroBits.join(' · ')} 自习` : '正在自习中')
@@ -257,7 +244,7 @@ async function loadIndex() {
             return `<div class="seat-block">
                 <div class="seat-cap">座位</div>
                 <div class="seat-line">${si.areaName ? `<span class="area">${esc(si.areaName)}</span>` : ''}<span class="no">${esc(dash(si.seatNumber))}</span></div>
-                <div class="session-meta">签到 ${esc(hhmm(si.signInTimeStr || s.signInTimeStr))} · 已学 ${duration(si.studyHours, si.studyMinutes)}${extra.length ? ` · ${extra.join(' · ')}` : ''}</div>
+                <div class="session-meta">签到 ${esc(StudyFormat.hhmm(si.signInTimeStr || s.signInTimeStr))} · 已学 ${duration(si.studyHours, si.studyMinutes)}${extra.length ? ` · ${extra.join(' · ')}` : ''}</div>
                 ${progress}
             </div>`;
         }).join('') : '<div class="empty-state"><div class="t">当前未在座</div><div class="d">确认预约后点击「签到」入座；如需选座，请到门店扫码。</div></div>';

@@ -9,7 +9,7 @@ import cn.nicomoe.aimer.business.study.model.dto.StudyRoomIndexClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserPackageClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomUserReserveClientRespDTO;
 import cn.nicomoe.aimer.business.study.model.dto.StudyRoomVenueClientRespDTO;
-import cn.nicomoe.aimer.business.study.service.StudyRoomSignV2Service;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomSignV2ClientService;
 import cn.nicomoe.aimer.util.CheckUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -23,7 +23,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class StudyRoomAutoSignPackageFilter implements StudyRoomAutoSignFilter {
 
-    private final StudyRoomSignV2Service signV2Service;
+    private final StudyRoomSignV2ClientService signV2ClientService;
 
     @Override
     public int getOrder() {
@@ -39,7 +39,7 @@ public class StudyRoomAutoSignPackageFilter implements StudyRoomAutoSignFilter {
         form.setCurrentLng(venueClientRespDTO.getVenueLng());
         form.setCurrentLat(venueClientRespDTO.getVenueLat());
         form.setVenueId(reserveClientRespDTO.getVenueId());
-        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2Service.studyIndex(context.getUserId(), form);
+        StudyRoomIndexClientRespDTO indexClientRespDTO = signV2ClientService.studyIndex(context.getUserId(), form);
         CheckUtils.throwIfNull(indexClientRespDTO, "签到首页返回为空");
 
         StudyRoomUserPackageClientRespDTO userPackageClientRespDTO = indexClientRespDTO.getSignInUserPackage();

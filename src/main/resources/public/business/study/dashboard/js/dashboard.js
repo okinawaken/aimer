@@ -44,11 +44,6 @@ function parseDT(s) {
     return null;
 }
 
-function timeText(s) {
-    const m = String(s == null ? '' : s).match(/(\d{1,2}:\d{2})/);
-    return m ? m[1] : (s ? String(s) : '');
-}
-
 function parseStudyMinuteStr(s) {
     const str = String(s == null ? '' : s);
     const h = str.match(/(\d+)\s*小时/);
@@ -97,13 +92,39 @@ const state = {
     packages: [],
     orders: [],
     venueId: null,
-    range: 14,
-    signsExpanded: false
+    seatVenueName: '',
+    venueOptions: [],
+    range: 14
 };
 
-const SIGN_PAGE = 12;
 /* /sign/list 只返回最近一批记录，/sign/list/more 用于继续补齐历史，最多补 20 页避免无限请求 */
 const SIGN_MORE_MAX_PAGES = 20;
+
+/* 看板概览只展示最近一批，避免历史订单与记录把页面拉得很长；可逐块展开查看全部 */
+const DASH_PAGE = 8;
+const expanded = {packages: false, orders: false, reserves: false, signs: false};
+
+/* 上游有效期形如「2027年01月25日」，概览卡里转成紧凑的 2027-01-25，避免被省略号截断 */
+function fmtCompactDate(v) {
+    if (!v) return '';
+    const m = String(v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : String(v);
+}
+
+function renderMore(boxId, key, total, unit, targetId) {
+    const box = $('#' + boxId);
+    if (!box) return;
+    if (total <= DASH_PAGE) {
+        box.hidden = true;
+        box.innerHTML = '';
+        return;
+    }
+    const open = !!expanded[key];
+    const shown = open ? total : Math.min(DASH_PAGE, total);
+    box.hidden = false;
+    box.innerHTML = `<span class="muted">${open ? `已显示全部 ${total} ${unit}` : `显示最近 ${shown} ${unit}，共 ${total} ${unit}`}</span>
+        <button class="btn sm" type="button" data-expand="${key}" aria-expanded="${open}" aria-controls="${targetId}">${open ? '收起' : '展开全部'}</button>`;
+}
 
 function signRecordKey(r) {
     if (!r) return '';
@@ -315,8 +336,7 @@ function renderHero() {
     const name = u.nickName || u.userName || '自习同学';
 
     $('#heroGreeting').textContent = state.user ? `${greet}，${name}` : '运营看板';
-    $('#heroDate').textContent = `运营看板 · ${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${WD[now.getDay()]}`;
-    $('#heroWatermark').textContent = `${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+    StudyHero.init({title: '运营看板'});
 
     if (state.user) {
         $('#heroStudy').textContent = u.studyTotalTimeStr || '—';
@@ -328,7 +348,7 @@ function renderHero() {
         let sub;
         if (inSeat) {
             const si = (s && s.seatInfo) || {};
-            const venueName = (s && s.venue && s.venue.venueName) || '';
+            const venueName = (s && s.venue && s.venue.venueName) || state.seatVenueName || '';
             const bits = [venueName, si.areaName, si.seatNumber].filter(Boolean);
             sub = bits.length ? `正在 ${bits.join(' · ')} 自习` : '正在自习中';
         } else if (state.seatError) {
@@ -433,7 +453,7 @@ function packageSummaryText() {
 function reserveShort(r) {
     const d = parseDateKey(r.reserveDateStr);
     const date = d ? `${d.getMonth() + 1}月${d.getDate()}日` : (r.reserveDateStr || '');
-    const time = timeText(r.reserveTimeStr);
+    const time = StudyFormat.hhmm(r.reserveTimeStr);
     return `${date}${time ? ' ' + time : ''}`.trim();
 }
 
@@ -448,7 +468,7 @@ function renderSession() {
         if (fee && Number(fee.userSignId) > 0) {
             box.innerHTML = `<div class="empty-state">
                 <div class="t">正在自习</div>
-                <div class="d">签到 ID ${esc(fee.userSignId)}，实时座位信息暂不可用。</div>
+                <div class="d">${state.seatVenueName ? `当前门店：${esc(state.seatVenueName)}。` : ''}签到 ID ${esc(fee.userSignId)}，实时座位信息暂不可用。</div>
                 <a class="btn" href="#/tpl/study/sign" data-tpl="study/sign">查看签到详情</a>
             </div>`;
         } else {
@@ -478,7 +498,7 @@ function renderSession() {
     if (!entries.length) {
         box.innerHTML = `<div class="empty-state">
             <div class="t">正在自习</div>
-            <div class="d">已检测到在座记录，座位与时长详情暂不可用。</div>
+            <div class="d">${state.seatVenueName ? `当前门店：${esc(state.seatVenueName)}。` : ''}已检测到在座记录，座位与时长详情暂不可用。</div>
             <a class="btn" href="#/tpl/study/sign" data-tpl="study/sign">查看签到详情</a>
         </div>`;
         return;
@@ -488,7 +508,7 @@ function renderSession() {
     const si = e.seatInfo || {};
     const seatNo = si.seatNumber || '—';
     const area = si.areaName || '';
-    const venueName = (e.venue && e.venue.venueName) || '';
+    const venueName = (e.venue && e.venue.venueName) || state.seatVenueName || '';
     const start = parseDT(si.signInTimeStr || e.signInTimeStr);
     const expect = parseDT(e.signOutExpectTimeStr);
     const elapsed = start ? Math.max(0, Math.round((Date.now() - start.getTime()) / 60000)) : null;
@@ -499,13 +519,13 @@ function renderSession() {
     }
     const overdue = !!(expect && expect.getTime() < Date.now());
     const facts = [
-        ['预计签退', timeText(e.signOutExpectTimeStr) || '—'],
+        ['预计签退', StudyFormat.hhmm(e.signOutExpectTimeStr) || '—'],
         ['结算套餐', e.packageName || '—'],
         ['剩余时长', e.restTimeStr || '—']
     ];
     const extra = entries.slice(1).map(x => {
         const xi = x.seatInfo || {};
-        return `<div class="row"><span><span class="seat-no">${esc(xi.seatNumber || '—')}</span> ${esc(xi.areaName || '')}</span><span>${esc(timeText(x.signOutExpectTimeStr) || '—')}</span></div>`;
+        return `<div class="row"><span><span class="seat-no">${esc(xi.seatNumber || '—')}</span> ${esc(xi.areaName || '')}</span><span>${esc(StudyFormat.hhmm(x.signOutExpectTimeStr) || '—')}</span></div>`;
     }).join('');
 
     box.innerHTML = `
@@ -517,7 +537,8 @@ function renderSession() {
                     <span class="no">${esc(seatNo)}</span>
                 </div>
                 <div class="session-meta">
-                    ${esc(venueName || '—')}${(si.signInTimeStr || e.signInTimeStr) ? ` · 签到 ${esc(timeText(si.signInTimeStr || e.signInTimeStr))}` : ''}
+                    <span class="session-venue"><span class="k">当前门店</span>${esc(venueName || '—')}</span>
+                    ${(si.signInTimeStr || e.signInTimeStr) ? `<span class="session-signin">签到 ${esc(StudyFormat.hhmm(si.signInTimeStr || e.signInTimeStr))}</span>` : ''}
                 </div>
             </div>
             <div class="session-elapsed">
@@ -685,6 +706,15 @@ function renderHeat(st) {
     const cols = [];
     for (let i = 0; i < cells.length; i += 7) cols.push(cells.slice(i, i + 7));
     const weeks = cols.length;
+    const monthKey = dateKey(end).slice(0, 7);
+    let monthDays = 0;
+    let monthMinutes = 0;
+    st.byDay.forEach((mins, k) => {
+        if (k.startsWith(monthKey) && mins > 0) {
+            monthDays += 1;
+            monthMinutes += mins;
+        }
+    });
     const html = cols.map(col => `<div class="heat-col">${col.map(c => {
         const lv = heatLevel(c.v);
         const label = `${c.k} ${c.v ? fmtMinutes(c.v) : '未学习'}`;
@@ -694,6 +724,10 @@ function renderHeat(st) {
     $('#heatWrap').innerHTML = `
         <div class="heat-scroll">
             <div class="heat" role="img" aria-label="近 ${weeks} 周学习日历">${html}</div>
+        </div>
+        <div class="heat-stats">
+            <div><span class="k">本月学习</span><span class="v">${monthDays} 天</span></div>
+            <div><span class="k">本月累计</span><span class="v">${fmtMinutes(monthMinutes)}</span></div>
         </div>
         <div class="heat-foot">
             <span class="muted">近 ${weeks} 周 · 共学习 ${st.byDay.size} 天</span>
@@ -848,23 +882,28 @@ function renderPackages() {
     renderPackageSummary();
     if (!list.length) {
         $('#pkgGrid').innerHTML = '<div class="pkg-empty">暂无已购套餐</div>';
+        renderMore('pkgMore', 'packages', 0, '个', 'pkgGrid');
         return;
     }
-    $('#pkgGrid').innerHTML = list.map(p => {
+    const shown = expanded.packages ? list : list.slice(0, DASH_PAGE);
+    $('#pkgGrid').innerHTML = shown.map(p => {
         const status = p.showStatusDesc;
         const tag = status ? `<span class="tag ${StudyOrder.statusClass(status)}">${esc(status)}</span>` : '';
+        const name = dash(p.packageName);
+        const expiry = fmtCompactDate(p.useExpiryDate);
         return `<article class="pkg-mini">
             <div class="pkg-mini-top">
-                <div class="pkg-mini-name">${esc(dash(p.packageName))}</div>
+                <div class="pkg-mini-name" title="${esc(name)}">${esc(name)}</div>
                 ${tag}
             </div>
             <div class="pkg-mini-meta">
                 <div><span class="k">剩余次数</span><span class="v">${esc(dash(p.restNum))}</span></div>
                 <div><span class="k">剩余时长</span><span class="v">${esc(dash(p.restTimeStr))}</span></div>
-                <div><span class="k">有效期至</span><span class="v">${esc(dash(p.useExpiryDate))}</span></div>
+                <div class="pkg-mini-expiry"><span class="k">有效期至</span><span class="v">${esc(dash(expiry))}</span></div>
             </div>
         </article>`;
     }).join('');
+    renderMore('pkgMore', 'packages', list.length, '个', 'pkgGrid');
 }
 
 /* 套餐卡片头上方的汇总：剩余总时长与临期数量 */
@@ -889,11 +928,14 @@ function renderOrders() {
     renderOrderSummary();
     if (!list.length) {
         $('#orderGrid').innerHTML = '<div class="pkg-empty">暂无订单</div>';
+        renderMore('orderMore', 'orders', 0, '笔', 'orderGrid');
         return;
     }
-    $('#orderGrid').innerHTML = list.map(o =>
+    const shown = expanded.orders ? list : list.slice(0, DASH_PAGE);
+    $('#orderGrid').innerHTML = shown.map(o =>
         StudyOrder.cardHtml(o, {className: 'pkg-card order-card'})
     ).join('');
+    renderMore('orderMore', 'orders', list.length, '笔', 'orderGrid');
 }
 
 /* 订单卡片头上方的汇总：已支付订单的实付与优惠合计 */
@@ -907,8 +949,8 @@ function renderOrderSummary() {
     }
     const total = paid.reduce((s, o) => s + Number(o.payRealMoney || 0), 0);
     const discount = paid.reduce((s, o) => s + Number(o.discountPrice || 0), 0);
-    const bits = [`累计实付 ¥${total.toFixed(2)}`];
-    if (discount > 0) bits.push(`已优惠 ¥${discount.toFixed(2)}`);
+    const bits = [`累计实付 ${StudyFormat.money(total)}`];
+    if (discount > 0) bits.push(`已优惠 ${StudyFormat.money(discount)}`);
     el.textContent = bits.join(' · ');
 }
 
@@ -917,9 +959,11 @@ function renderReserveTable() {
     $('#reserveCount').textContent = list.length ? `${list.length} 条` : '';
     if (!list.length) {
         setEmpty('tbReserve', 6, $('#reserveStatus').value ? `暂无${$('#reserveStatus').value}预约` : '暂无预约');
+        renderMore('reserveMore', 'reserves', 0, '条', 'tbReserve');
         return;
     }
-    $('#tbReserve').innerHTML = list.map(r => {
+    const shown = expanded.reserves ? list : list.slice(0, DASH_PAGE);
+    $('#tbReserve').innerHTML = shown.map(r => {
         const seatParts = [];
         if (r.areaName) seatParts.push(`<span class="muted">${esc(r.areaName)}</span>`);
         if (r.seatNumber) seatParts.push(`<span class="seat-no">${esc(r.seatNumber)}</span>`);
@@ -938,20 +982,19 @@ function renderReserveTable() {
             : '<span class="muted">—</span>'}</span></td>
         </tr>`;
     }).join('');
+    renderMore('reserveMore', 'reserves', list.length, '条', 'tbReserve');
 }
 
 function renderSignTable() {
     const all = state.signs;
-    const list = state.signsExpanded ? all : all.slice(0, SIGN_PAGE);
     $('#signCount').textContent = all.length ? `${all.length} 条` : '';
-    const toggle = $('#btnToggleSigns');
-    toggle.hidden = all.length <= SIGN_PAGE;
-    toggle.textContent = state.signsExpanded ? '收起' : `展开全部（${all.length}）`;
-    if (!list.length) {
+    if (!all.length) {
         setEmpty('tbSign', 7, '暂无签到记录');
+        renderMore('signMore', 'signs', 0, '条', 'tbSign');
         return;
     }
-    $('#tbSign').innerHTML = list.map(r => {
+    const shown = expanded.signs ? all : all.slice(0, DASH_PAGE);
+    $('#tbSign').innerHTML = shown.map(r => {
         const vas = r.venueAreaSeat || {};
         const seatParts = [];
         if (vas.areaName) seatParts.push(`<span class="muted">${esc(vas.areaName)}</span>`);
@@ -970,6 +1013,7 @@ function renderSignTable() {
             <td class="nw" data-label="扣费"><span class="td-val">${pay}</span></td>
         </tr>`;
     }).join('');
+    renderMore('signMore', 'signs', all.length, '条', 'tbSign');
 }
 
 /* ========================= 数据加载 ========================= */
@@ -1006,8 +1050,10 @@ async function loadSeat() {
         let venue = null;
         try {
             const sel = await api('venue/reserve/select');
-            venue = ((sel && sel.venueList) || [])[0] || null;
+            state.venueOptions = (sel && sel.venueList) || [];
+            venue = state.venueOptions[0] || null;
         } catch (e) {
+            state.venueOptions = [];
             venue = null;
         }
         let lng = venue && venue.venueLng;
@@ -1024,17 +1070,39 @@ async function loadSeat() {
         if (lng == null || lat == null) {
             state.seat = null;
             state.seatError = '未获取到门店坐标，实时在座信息暂不可用';
+            state.seatVenueName = '';
         } else {
             const info = await api('sign/index', {query: {currentLng: lng, currentLat: lat, venueId: vid}});
             state.seat = info || null;
             state.seatError = info ? '' : '未获取到签到信息';
-            const seatVenueId = (info && info.userSign && info.userSign.venue && info.userSign.venue.id)
-                || (info && info.seatCurrent && info.seatCurrent.venueId);
+            const signList = info && Array.isArray(info.userSignInfoList) ? info.userSignInfoList : [];
+            const firstSign = (info && info.userSign) || signList[0] || null;
+            const seatVenueId = (info && info.seatCurrent && info.seatCurrent.venueId)
+                || (firstSign && firstSign.venueId)
+                || (firstSign && firstSign.venue && firstSign.venue.id)
+                || null;
             if (seatVenueId != null) state.venueId = seatVenueId;
+            /* 在座信息不直接带门店名：先从响应里的门店列表与门店下拉里按 ID 找 */
+            const venueCandidates = [
+                firstSign && firstSign.venue,
+                info && info.venueNearest,
+                ...(info && Array.isArray(info.venueNearestList) ? info.venueNearestList : []),
+                ...state.venueOptions
+            ].filter(Boolean);
+            const matchedVenue = seatVenueId == null ? null
+                : venueCandidates.find(v => String(v.id) === String(seatVenueId));
+            state.seatVenueName = (matchedVenue && matchedVenue.venueName)
+                || (firstSign && firstSign.venue && firstSign.venue.venueName)
+                || '';
+            if (!state.seatVenueName && seatVenueId != null) {
+                const d = await api('venue/reserve/detail', {query: {venueId: seatVenueId}}).catch(() => null);
+                state.seatVenueName = (d && d.venueName) || '';
+            }
         }
     } catch (e) {
         state.seat = null;
         state.seatError = e.message;
+        state.seatVenueName = '';
     }
     renderSession();
     renderNext();
@@ -1169,10 +1237,20 @@ $$('.seg-btn').forEach(btn => {
 });
 
 $('#btnRefreshAll').addEventListener('click', loadAll);
-$('#reserveStatus').addEventListener('change', loadReserves);
-$('#btnToggleSigns').addEventListener('click', () => {
-    state.signsExpanded = !state.signsExpanded;
-    renderSignTable();
+$('#reserveStatus').addEventListener('change', () => {
+    expanded.reserves = false;
+    loadReserves();
+});
+document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-expand]');
+    if (!btn) return;
+    const key = btn.dataset.expand;
+    if (!(key in expanded)) return;
+    expanded[key] = !expanded[key];
+    if (key === 'packages') renderPackages();
+    else if (key === 'orders') renderOrders();
+    else if (key === 'reserves') renderReserveTable();
+    else if (key === 'signs') renderSignTable();
 });
 $('#tbReserve').addEventListener('click', e => {
     const btn = e.target.closest('[data-cancel]');

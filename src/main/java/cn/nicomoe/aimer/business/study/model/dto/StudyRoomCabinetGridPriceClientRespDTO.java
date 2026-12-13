@@ -13,33 +13,13 @@ import java.math.BigDecimal;
 public class StudyRoomCabinetGridPriceClientRespDTO {
 
     /**
-     * 格口ID
-     */
-    private Integer gridId;
-
-    /**
-     * 格口编号
-     */
-    private String gridCode;
-
-    /**
      * 最早可租日期 yyyy-MM-dd
      */
     private String startDate;
 
     /**
-     * 最晚可租日期 yyyy-MM-dd
+     * 每日单价（元）
      */
-    private String endDate;
-
-    /**
-     * 价格（元）
-     */
-    private BigDecimal price;
-
-    /**
-     * 租用类型
-     */
-    private Integer leaseType;
+    private BigDecimal dailyUnitPrice;
 
 }

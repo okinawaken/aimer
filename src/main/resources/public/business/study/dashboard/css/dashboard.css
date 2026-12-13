@@ -168,7 +168,24 @@
 /* ---------- 版面栅格 ---------- */
 .dash-grid.even {
     grid-template-columns: 1fr 1.15fr;
-    align-items: start;
+    align-items: stretch;
+}
+
+/* 学习日历与常去门店同高：日历卡片用弹性布局把热图与本月小结撑满整张卡 */
+.dash-grid.even > .dash-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.dash-grid.even > .dash-card > #heatWrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+
+.dash-grid.even > .dash-card > .vb-list {
+    flex: 1 1 auto;
+    justify-content: space-between;
 }
 
 .dash > .card {
@@ -239,10 +256,25 @@
 }
 
 .session-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     margin-top: 10px;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.65;
+}
+
+.session-venue {
+    color: var(--ink-2);
+    font-weight: 500;
+}
+
+.session-venue .k {
+    margin-right: 5px;
+    color: var(--muted);
+    font-weight: 400;
 }
 
 .session-elapsed {
@@ -819,6 +851,9 @@
 
 /* ---------- 学习日历 ---------- */
 .heat-scroll {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
     padding: 12px 20px 0;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -827,8 +862,36 @@
 
 .heat {
     display: inline-flex;
+    flex: none;
     gap: 4px;
     margin: 0 auto;
+}
+
+.heat-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 20px 0;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+}
+
+.heat-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.heat-stats .k {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.heat-stats .v {
+    color: var(--ink);
+    font: 600 19px/1.25 var(--font-display);
+    font-variant-numeric: tabular-nums;
 }
 
 .heat-col {
@@ -986,6 +1049,8 @@
 }
 
 .pkg-mini {
+    display: flex;
+    flex-direction: column;
     padding: 15px 17px;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
@@ -1003,11 +1068,16 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
+    margin-bottom: 12px;
 }
 
 .pkg-mini-name {
     flex: 1 1 auto;
     min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     color: var(--ink);
     font-size: 13px;
     font-weight: 600;
@@ -1024,7 +1094,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 14px;
-    margin-top: 12px;
+    margin-top: auto;
     padding-top: 10px;
     border-top: 1px dashed var(--line);
 }
@@ -1041,9 +1111,56 @@
     color: var(--ink);
     font-size: 13px;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* 有效期独占一行，紧凑日期不再被截断 */
+.pkg-mini-meta > .pkg-mini-expiry {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+}
+
+.pkg-mini-meta > .pkg-mini-expiry .v {
+    margin-top: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 窄屏卡片表格里的空态占满整行 */
+.data-table.dash-table td.empty {
+    grid-column: 1 / -1;
+    padding: 28px 0;
+    text-align: center;
+}
+
+/* ---------- 看板折叠条 ---------- */
+.dash-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 20px 16px;
+    font-size: 12px;
+}
+
+.dash-more[hidden] {
+    display: none;
+}
+
+.dash-more.bar {
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+}
+
+.dash-more .btn {
+    height: 32px;
 }
 
 /* ---------- 入场：只在加载时播放一次 ---------- */
@@ -1215,23 +1332,34 @@
         text-align: left;
     }
 
-    /* 移动端套餐卡已是整行宽，三列更紧凑 */
-    .pkg-mini-meta {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
     .heat-scroll {
         padding-left: 16px;
         padding-right: 16px;
         text-align: left;
     }
 
+    .heat-stats {
+        margin-left: 16px;
+        margin-right: 16px;
+    }
+
     .heat-foot,
     .vb-list,
     .pkg-grid,
+    .dash-more,
     .chart-summary {
         padding-left: 16px;
         padding-right: 16px;
+    }
+
+    .dash-more.bar {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .dash-more .btn {
+        height: 44px;
+        padding: 0 16px;
     }
 
     .session-body-pad,

@@ -5,6 +5,8 @@ import cn.nicomoe.aimer.business.study.model.dto.StudyRoomBuyV2PackageConfirmCli
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 订单草稿的服务端存储结构（Redis JSON）。
  */
@@ -47,6 +49,16 @@ public class StudyRoomAiAssistantOrderDraftBO {
      * 购买数量
      */
     private Integer purchaseNum;
+
+    /**
+     * 单价（元）
+     */
+    private BigDecimal unitPrice;
+
+    /**
+     * 合计金额（元）
+     */
+    private BigDecimal totalPrice;
 
     /**
      * 创建草稿时的执行身份指纹（token 与 appid 的哈希），执行身份变化后草稿失效

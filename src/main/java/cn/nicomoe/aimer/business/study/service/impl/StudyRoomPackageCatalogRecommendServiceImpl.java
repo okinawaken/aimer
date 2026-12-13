@@ -1,41 +1,33 @@
 package cn.nicomoe.aimer.business.study.service.impl;
 
-import cn.nicomoe.aimer.business.study.model.dto.StudyRoomPackageCatalogInfoDTO;
 import cn.nicomoe.aimer.business.study.service.StudyRoomPackageCatalogRecommendService;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 套餐推荐信息计算服务实现：按上游可用时长说明换算每小时价格。
+ * 套餐推荐信息计算服务实现：按上游可用时长说明换算总小时数。
  */
 @Service
 public class StudyRoomPackageCatalogRecommendServiceImpl implements StudyRoomPackageCatalogRecommendService {
 
     @Override
-    public BigDecimal calculatePriceHour(StudyRoomPackageCatalogInfoDTO catalogInfoDTO) {
+    public Integer calculateTotalHours(String consumeUseNumDesc) {
         try {
-            Matcher matcher = Pattern.compile("(\\d+)\\s*(小时|天|月|次)").matcher(catalogInfoDTO.getConsumeUseNumDesc());
+            Matcher matcher = Pattern.compile("(\\d+)\\s*(小时|天|月|次)").matcher(consumeUseNumDesc);
             if (matcher.find()) {
-                BigDecimal quantity = new BigDecimal(matcher.group(1));
-                BigDecimal unitHours = switch (matcher.group(2)) {
-                    case "次" -> null;
-                    case "天" -> BigDecimal.valueOf(24);
-                    case "月" -> BigDecimal.valueOf(720);
-                    default -> BigDecimal.ONE;
+                int quantity = Integer.parseInt(matcher.group(1));
+                return switch (matcher.group(2)) {
+                    case "小时" -> quantity;
+                    case "天" -> quantity * 24;
+                    case "月" -> quantity * 720;
+                    default -> 0;
                 };
-                if (Objects.nonNull(unitHours)) {
-                    BigDecimal totalHours = quantity.multiply(unitHours);
-                    return catalogInfoDTO.getPrice().divide(totalHours, 6, RoundingMode.HALF_UP);
-                }
             }
-            return null;
+            return 0;
         } catch (Exception e) {
-            return null;
+            return 0;
         }
     }
 }

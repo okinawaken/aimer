@@ -98,8 +98,9 @@ function setBusy(btn, text) {
     };
 }
 
-async function api(path, {method = 'GET', query, body} = {}) {
-    const url = new URL('erupt-api/business/study/' + String(path).replace(/^\//, ''), BASE);
+async function api(path, {method = 'GET', query, body, base, forbidden} = {}) {
+    const root = base ? String(base).replace(/\/?$/, '/') : 'erupt-api/business/study/';
+    const url = new URL(root + String(path).replace(/^\//, ''), BASE);
     if (query) for (const [k, v] of Object.entries(query)) {
         if (v !== '' && v !== null && v !== undefined) url.searchParams.set(k, v);
     }
@@ -118,7 +119,7 @@ async function api(path, {method = 'GET', query, body} = {}) {
         }
         throw new Error('登录已失效');
     }
-    if (res.status === 403) throw new Error('无权限：请为该菜单授权');
+    if (res.status === 403) throw new Error(forbidden || '无权限：请为该菜单授权');
     const json = await res.json().catch(() => null);
     if (res.status >= 500) throw new Error((json && (json.message || json.error)) || ('服务异常 ' + res.status));
     if (json && json.success === false) throw new Error(json.message || '操作失败');
@@ -143,6 +144,9 @@ function esc(v) {
 
 /* 各页面共用的展示格式化；金额返回纯文本，调用方负责 esc */
 const StudyFormat = {
+    /* 千分位数字格式化，供各页面复用同一实例 */
+    int: new Intl.NumberFormat('zh-CN'),
+
     /* LocalDateTime 的 "T" 分隔与后端 yyyy-MM-dd HH:mm:ss 统一成空格分隔 */
     dateTime(v) {
         if (!v) return '—';
@@ -159,7 +163,134 @@ const StudyFormat = {
     minutesOfTime(v) {
         const m = String(v == null ? '' : v).match(/(\d{1,2}):(\d{2})/);
         return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    },
+
+    /* 从日期时间或时间文本中提取 "HH:mm"；取不到时原样返回 */
+    hhmm(v) {
+        const s = String(v == null ? '' : v);
+        const m = s.match(/(\d{1,2}:\d{2})/);
+        return m ? m[1] : s;
+    },
+
+    /* 详情信息网格中的 k/v 项，供各页面抽屉与面板复用 */
+    detailItem(k, v) {
+        const text = (v === null || v === undefined || v === '') ? '—' : v;
+        return '<div class="item"><div class="k">' + esc(k) + '</div><div class="v">' + esc(text) + '</div></div>';
     }
 };
 
 window.StudyFormat = StudyFormat;
+
+/* ==========================================================================
+ * 剪贴板：优先 navigator.clipboard，非安全上下文回退到 textarea
+ * ========================================================================== */
+const StudyClipboard = {
+    /**
+     * 复制文本；成功/失败时按需 toast。
+     * @param {String} text
+     * @param {{ok?:String, fail?:String}} [options]
+     * @returns {Promise<Boolean>}
+     */
+    async copy(text, options) {
+        const opts = options || {};
+        if (!text) return false;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            if (opts.ok) toast(opts.ok);
+            return true;
+        } catch (e) {
+            toast(opts.fail || '复制失败，请手动选择内容后复制', false);
+            return false;
+        }
+    }
+};
+
+window.StudyClipboard = StudyClipboard;
+
+/* ==========================================================================
+ * 无障碍：弹层内 Tab / Shift+Tab 焦点循环
+ * ========================================================================== */
+const FOCUSABLE_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), '
+    + 'textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+const StudyA11y = {
+    /**
+     * 把 Tab 焦点限制在容器内；在首/尾元素上循环。
+     * @param {HTMLElement} container
+     * @param {KeyboardEvent} event
+     * @returns {Boolean} 是否接管了本次按键
+     */
+    trapFocus(container, event) {
+        if (!container || !event || event.key !== 'Tab') return false;
+        const items = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR))
+            .filter(el => el.tabIndex >= 0 && (el.offsetWidth > 0 || el.offsetHeight > 0));
+        if (!items.length) return false;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+            return true;
+        }
+        if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+            return true;
+        }
+        return false;
+    }
+};
+
+window.StudyA11y = StudyA11y;
+
+/* ==========================================================================
+ * 页头：统一日期文案与右上角日期/水印
+ * ========================================================================== */
+const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+function pad2(n) {
+    return String(n).padStart(2, '0');
+}
+
+const StudyHero = {
+    /**
+     * 填充页头日期与水印。未提供的选择器自动跳过。
+     * @param {{title?:String, text?:String, date?:Date, dateSelector?:String|false,
+     *          watermarkSelector?:String|false, daySelector?:String|false,
+     *          monthSelector?:String|false}} [options]
+     */
+    init(options) {
+        const opts = options || {};
+        const d = opts.date instanceof Date ? opts.date : new Date();
+        const weekday = WEEKDAY_NAMES[d.getDay()];
+        const fullDate = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + weekday;
+
+        const dateEl = opts.dateSelector === false ? null : $(opts.dateSelector || '#heroDate');
+        if (dateEl) {
+            if (opts.text) dateEl.textContent = opts.text;
+            else if (opts.title) dateEl.textContent = opts.title + ' · ' + fullDate;
+        }
+
+        const dayEl = opts.daySelector === false ? null : $(opts.daySelector || '#heroDay');
+        if (dayEl) dayEl.textContent = pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+
+        const monthEl = opts.monthSelector === false ? null : $(opts.monthSelector || '#heroMonth');
+        if (monthEl) monthEl.textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 · ' + weekday;
+
+        const watermarkEl = opts.watermarkSelector === false ? null : $(opts.watermarkSelector || '#heroWatermark');
+        if (watermarkEl) watermarkEl.textContent = pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+    }
+};
+
+window.StudyHero = StudyHero;

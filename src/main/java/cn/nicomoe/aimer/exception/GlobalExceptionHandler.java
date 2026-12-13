@@ -25,7 +25,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(value = EruptWebApiRuntimeException.class)
     public R<Void> handleBusinessException(EruptWebApiRuntimeException e) {
-        log.warn("业务异常：{}", e.getMessage());
+        log.error("业务异常：{}", e.getMessage());
         return R.error(e.getMessage());
     }
 

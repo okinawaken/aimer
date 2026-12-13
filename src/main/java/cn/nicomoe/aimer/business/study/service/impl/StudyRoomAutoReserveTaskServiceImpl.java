@@ -13,7 +13,7 @@ import cn.nicomoe.aimer.business.study.model.query.StudyRoomAutoReserveTaskQuery
 import cn.nicomoe.aimer.business.study.repository.StudyRoomAutoReserveTaskRepository;
 import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveTaskRecordService;
 import cn.nicomoe.aimer.business.study.service.StudyRoomAutoReserveTaskService;
-import cn.nicomoe.aimer.business.study.service.StudyRoomVenueService;
+import cn.nicomoe.aimer.business.study.service.client.StudyRoomVenueClientService;
 import cn.nicomoe.aimer.model.dto.PageResultDTO;
 import cn.nicomoe.aimer.util.CheckUtils;
 import cn.nicomoe.aimer.util.GsonUtils;
@@ -36,7 +36,7 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
 
     private final StudyRoomAutoReserveTaskRepository taskRepository;
     private final StudyRoomAutoReserveTaskRecordService recordService;
-    private final StudyRoomVenueService venueService;
+    private final StudyRoomVenueClientService venueClientService;
     private final ApplicationEventPublisher eventPublisher;
     private final EruptDao eruptDao;
 
@@ -54,7 +54,8 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
 
     @Override
     public StudyRoomAutoReserveTaskInfoDTO get(Long userId, Long id) {
-        return this.toInfoDTO(this.getTaskDo(id, userId));
+        StudyRoomAutoReserveTaskDO taskDo = this.getTaskDo(id, userId);
+        return this.toInfoDTO(taskDo);
     }
 
     @Override
@@ -67,7 +68,7 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(Long userId, StudyRoomAutoReserveTaskReqDTO req) {
-        StudyRoomVenueClientRespDTO venueClientRespDTO = venueService.reserveVenueDetail(req.getVenueId());
+        StudyRoomVenueClientRespDTO venueClientRespDTO = venueClientService.reserveVenueDetail(req.getVenueId());
         CheckUtils.throwIfNull(venueClientRespDTO, "未查询到门店数据");
         StudyRoomAutoReserveTaskConfigBO configBO = MapstructUtils.convert(req, StudyRoomAutoReserveTaskConfigBO.class);
 
@@ -85,7 +86,7 @@ public class StudyRoomAutoReserveTaskServiceImpl implements StudyRoomAutoReserve
     @Transactional(rollbackFor = Exception.class)
     public void update(Long userId, StudyRoomAutoReserveTaskReqDTO req, Long id) {
         StudyRoomAutoReserveTaskDO taskDO = this.getTaskDo(id, userId);
-        StudyRoomVenueClientRespDTO venueClientRespDTO = venueService.reserveVenueDetail(req.getVenueId());
+        StudyRoomVenueClientRespDTO venueClientRespDTO = venueClientService.reserveVenueDetail(req.getVenueId());
         CheckUtils.throwIfNull(venueClientRespDTO, "未查询到门店数据");
         StudyRoomAutoReserveTaskConfigBO configBO = MapstructUtils.convert(req, StudyRoomAutoReserveTaskConfigBO.class);
 
