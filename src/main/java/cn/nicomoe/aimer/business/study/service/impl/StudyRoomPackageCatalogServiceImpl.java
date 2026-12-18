@@ -1,7 +1,6 @@
 package cn.nicomoe.aimer.business.study.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
@@ -54,9 +53,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import java.util.stream.LongStream;
 
 @Slf4j
 @Service
@@ -142,13 +139,9 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             try {
                 StudyRoomBuyV2PackageListClientRespDTO packageListRespDTO = packageV2ClientService.buyV2PackageList(userId, new StudyRoomBuyV2PackageListClientReqDTO());
                 Set<Long> onSalePackageIdSet = CollUtil.emptyIfNull(packageListRespDTO.getPackageList()).stream().map(StudyRoomPackageItemClientRespDTO::getId).collect(Collectors.toSet());
-                List<Long> packageIdList = LongStream.rangeClosed(req.getStartPackageId(), req.getEndPackageId())
-                        .boxed()
-                        .toList();
-                CompletableFuture<?>[] futureList = ListUtil.split(packageIdList, 1000).stream()
-                        .map(subPackageIdList -> CompletableFuture.runAsync(() -> subPackageIdList.forEach(packageId -> this.doExecute(userId, packageId, onSalePackageIdSet)), taskExecutor))
-                        .toArray(CompletableFuture[]::new);
-                CompletableFuture.allOf(futureList).join();
+                for (long packageId = req.getEndPackageId(); packageId >= req.getStartPackageId(); packageId--) {
+                    this.doExecute(userId, packageId, onSalePackageIdSet);
+                }
             } catch (Exception e) {
                 log.error("套餐批量生成任务执行失败，userId={}，req={}", userId, GsonUtils.toJson(req), e);
             } finally {
@@ -189,7 +182,6 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
     private void doExecute(Long userId, Long packageId, Set<Long> onSalePackageIdSet) {
         try {
             StudyRoomBuyV2PackageDetailClientRespDTO detailDTO = packageV2ClientService.buyV2PackageDetail(userId, packageId);
-            Integer shelfStatus = this.detectShelfStatus(userId, packageId, detailDTO.getPackageType());
             StudyRoomPackageCatalogDO existCatalogDO = catalogRepository.findByPackageId(packageId);
 
             StudyRoomPackageCatalogDO catalogDO = Objects.nonNull(existCatalogDO) ? existCatalogDO : new StudyRoomPackageCatalogDO();
@@ -197,7 +189,6 @@ public class StudyRoomPackageCatalogServiceImpl implements StudyRoomPackageCatal
             catalogDO.setPackageName(detailDTO.getPackageName());
             catalogDO.setPackageType(detailDTO.getPackageType());
             catalogDO.setPackageTypeStr(detailDTO.getPackageTypeStr());
-            catalogDO.setShelfStatus(shelfStatus);
             catalogDO.setOnSale(onSalePackageIdSet.contains(packageId) ? StudyRoomPackageOnSaleStatusEnum.ON_SALE.getValue() : StudyRoomPackageOnSaleStatusEnum.NOT_ON_SALE.getValue());
             catalogDO.setPrice(detailDTO.getPackageAccountPriceYuan());
             catalogDO.setOriginalPrice(detailDTO.getOriginalPriceYuan());

@@ -1,7 +1,6 @@
 package cn.nicomoe.aimer.business.study.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.nicomoe.aimer.business.study.constant.StudyRoomCacheConstants;
@@ -44,8 +43,6 @@ import xyz.erupt.jpa.dao.EruptLambdaQuery;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.LongStream;
 
 @Slf4j
 @Service
@@ -123,13 +120,9 @@ public class StudyRoomTokenRecordServiceImpl implements StudyRoomTokenRecordServ
                 return;
             }
             try {
-                List<Long> userIdList = LongStream.rangeClosed(req.getStartUserId(), req.getEndUserId())
-                        .boxed()
-                        .toList();
-                CompletableFuture<?>[] futureList = ListUtil.split(userIdList, 1000).stream()
-                        .map(subUserIdList -> CompletableFuture.runAsync(() -> subUserIdList.forEach(this::doExecute), taskExecutor))
-                        .toArray(CompletableFuture[]::new);
-                CompletableFuture.allOf(futureList).join();
+                for (long userId = req.getEndUserId(); userId >= req.getStartUserId(); userId--) {
+                    this.doExecute(userId);
+                }
             } catch (Exception e) {
                 log.error("Token 批量生成任务执行失败，req={}", GsonUtils.toJson(req), e);
             } finally {
